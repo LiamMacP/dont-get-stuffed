@@ -3673,6 +3673,7 @@ const clearPress=(()=>{
       AudioGame.wake();heldKeys.add(code);press(bindings[code]);return
     }
     if(!live&&(code==='Enter'||code==='NumpadEnter'||code==='Space')){
+      if(e.target.tagName==='A')return;
       if(e.repeat||performance.now()<lockedUntil){e.preventDefault();return}
       if(e.target.tagName==='BUTTON')return;
       const id=actionTarget();if(id){e.preventDefault();$(id)?.click()}

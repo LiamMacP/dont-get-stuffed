@@ -33,6 +33,19 @@ button:active,.pad.held{scale:.95;translate:0 .1em;filter:brightness(.94)}
  #cover{mask-image:linear-gradient(90deg,transparent,#000 3%,#000 96%,transparent)}
 }
 .homeActions{position:absolute;left:19.2%;top:59.1%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1.28cqw;white-space:nowrap}
+#stage:not([data-screen="home"]) #repoLink{display:none}
+#repoLink{
+ position:absolute;left:max(12px,1.6cqw,var(--inset-left));top:max(7px,1.4cqw,var(--inset-top));
+ display:inline-flex;align-items:center;gap:.3em;min-height:44px;padding:0 .78em;
+ background:#091c40e6;border-radius:2em;color:var(--cream);font:400 clamp(16px,1.6cqw,24px)/1 var(--font);
+ text-decoration:none;touch-action:manipulation
+}
+#repoLink svg{width:.9em;height:.9em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#repoLink:hover,#repoLink:active{color:var(--gold);text-decoration:underline;text-underline-offset:.14em}
+#repoLink:focus-visible{outline:3px solid #ffdb41;outline-offset:1px}
+@media(max-width:600px),(max-height:520px),(max-width:960px) and (min-aspect-ratio:3/2){
+ #repoLink{inset:auto auto max(4px,var(--inset-bottom)) 50%;transform:translateX(-50%)}
+}
 .big,.small,.pad,.circle{position:relative;font:400 2.1cqw/1 var(--font);letter-spacing:.012em;text-transform:uppercase;gap:.35em;white-space:nowrap;border-radius:1em}
 .big{
   font-size:2.65cqw;min-width:21cqw;min-height:5.85cqw;padding:.4em 1em .53em;color:#fff9dc;
@@ -379,16 +392,20 @@ kbd svg{width:1.45cqw;height:1.45cqw}
 
 /* Phone cover. Reserve both safe areas, then fit the full painted poster
    between the top controls and the two rows of actions. */
-@media(max-width:600px) and (max-aspect-ratio:4/5){
+@media(max-width:600px) and (orientation:portrait){
  #stage{
    --cover-top:calc(var(--inset-top) + 56px);
    --play-size:clamp(56px,8.3svh,77px);
    --menu-size:clamp(45px,5.9svh,55px);
    --menu-gap:clamp(12px,1.9svh,18px);
-   --menu-edge:max(3.9svh,calc(var(--inset-bottom) + 9px));
+   --menu-edge:calc(var(--inset-bottom) + 52px);
    --menu-height:calc(var(--play-size) + var(--menu-gap) + var(--menu-size) + var(--menu-edge));
    --art-space:calc(100svh - var(--cover-top) - var(--menu-height) + 35px);
  }
+ #keyArt{top:calc(var(--cover-top) + var(--art-space)/2);height:min(56.25cqw,var(--art-space));transform:translateY(-50%)}
+ #repoLink{background:none}
+}
+@media(max-width:600px) and (max-aspect-ratio:4/5){
  #cover{background:linear-gradient(#031b4a,#082b67 40%,#6291e5 74%,#285499 86%,#092353)}
  #cover::before{display:none}
  #poster{display:block;position:absolute;left:0;top:var(--cover-top);width:100%;height:var(--art-space);container:postcard / size}
@@ -397,6 +414,8 @@ kbd svg{width:1.45cqw;height:1.45cqw}
    width:min(100cqw,66.666667cqh);aspect-ratio:2 / 3;
    mask-image:linear-gradient(transparent,#000 1.2%,#000 90%,transparent)
  }
+}
+@media(max-width:600px) and (orientation:portrait){
  #homeScreen{inset:auto 0 var(--menu-edge);height:auto;transform:none}
  .homeActions{position:static;display:grid;grid-template-columns:auto auto;gap:var(--menu-gap) 2.4vw;justify-content:center;justify-items:center;transform:none}
  .homeActions .play{grid-column:1/-1;width:64vw;max-width:302px;height:var(--play-size);min-height:0;font-size:clamp(33px,10vw,45px)}
