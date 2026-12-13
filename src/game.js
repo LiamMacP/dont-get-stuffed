@@ -3717,13 +3717,15 @@ function seed(){
 function loadArt(img){
   const retry=img.hasAttribute('src');
   if(retry&&(!img.complete||img.naturalWidth))return;
-  img.onload=()=>{
+  // A still results screen gets no animation frame after an async decode.
+  const ready=()=>{
     if(img===village?screen!=='final':screen==='final')redrawStill()
   };
+  if(!img.decode)img.onload=ready;
   const src=img.dataset.src;
   // WebKit can reuse a failed response for the same URL on replay.
   img.src=retry&&!src.startsWith('data:')?src+'?retry='+Date.now():src;
-  if(img.decode)img.decode().catch(()=>{})
+  if(img.decode)img.decode().then(ready,()=>{})
 }
 function show(which,content='',message='') {
   if(pocket.open)pocket.close();
