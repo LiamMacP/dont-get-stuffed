@@ -33,18 +33,21 @@ button:active,.pad.held{scale:.95;translate:0 .1em;filter:brightness(.94)}
  #cover{mask-image:linear-gradient(90deg,transparent,#000 3%,#000 96%,transparent)}
 }
 .homeActions{position:absolute;left:19.2%;top:59.1%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1.28cqw;white-space:nowrap}
-#stage:not([data-screen="home"]) #repoLink{display:none}
-#repoLink{
- position:absolute;left:max(12px,1.6cqw,var(--inset-left));top:max(7px,1.4cqw,var(--inset-top));
- display:inline-flex;align-items:center;gap:.3em;min-height:44px;padding:0 .78em;
- background:#091c40e6;border-radius:2em;color:var(--cream);font:400 clamp(16px,1.6cqw,24px)/1 var(--font);
- text-decoration:none;touch-action:manipulation
+#stage:not([data-screen="home"]) #homeLinks{display:none}
+#homeLinks{position:absolute;left:max(12px,1.25cqw,var(--inset-left));top:max(6px,.8cqw,var(--inset-top));display:flex;align-items:center;gap:clamp(8px,1cqw,20px)}
+#homeLinks a{display:grid;place-items:center;min-height:44px;border-radius:12px;touch-action:manipulation}
+#repoLink{width:44px}
+#repoLink svg{width:clamp(26px,2.65cqw,40px);height:auto;padding:3px;background:var(--blue);border-radius:50%}
+#homeLinks a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#homeLinks a:hover{filter:brightness(1.1)}
+#homeLinks a:active{scale:.96}
+@media(max-width:600px),(max-height:540px),(max-width:1020px) and (min-aspect-ratio:3/2){
+ #homeLinks{inset:auto auto max(4px,var(--inset-bottom)) 50%;transform:translateX(-50%);gap:2px}
 }
-#repoLink svg{width:.9em;height:.9em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-#repoLink:hover,#repoLink:active{color:var(--gold);text-decoration:underline;text-underline-offset:.14em}
-#repoLink:focus-visible{outline:3px solid #ffdb41;outline-offset:1px}
-@media(max-width:600px),(max-height:520px),(max-width:960px) and (min-aspect-ratio:3/2){
- #repoLink{inset:auto auto max(4px,var(--inset-bottom)) 50%;transform:translateX(-50%)}
+/* Move into the right gutter only once it clears the turkey's feet. */
+@media(min-aspect-ratio:9/4) and (max-height:540px){
+ #stage[data-screen="home"]{overflow:visible}
+ #homeLinks{right:calc(max(8px,var(--inset-right)) - (100vw - 100cqw)/2);left:auto;transform:none}
 }
 .big,.small,.pad,.circle{position:relative;font:400 2.1cqw/1 var(--font);letter-spacing:.012em;text-transform:uppercase;gap:.35em;white-space:nowrap;border-radius:1em}
 .big{
@@ -407,7 +410,6 @@ kbd svg{width:1.45cqw;height:1.45cqw}
    --art-space:calc(100svh - var(--cover-top) - var(--menu-height) + 35px);
  }
  #keyArt{top:calc(var(--cover-top) + var(--art-space)/2);height:min(56.25cqw,var(--art-space));transform:translateY(-50%)}
- #repoLink{background:none}
 }
 @media(max-width:600px) and (max-aspect-ratio:4/5){
  #cover{background:linear-gradient(#031b4a,#082b67 40%,#6291e5 74%,#285499 86%,#092353)}

@@ -41,3 +41,4 @@ To check commit headers locally, review [the hook](.githooks/commit-msg) and run
 - Northern Software Limited releases the single-player code under the [MIT licence](LICENSE).
 - The five illustrations and game icon have [separate terms](docs/licences.txt). You can host them with the game, including a modified version. Keep the notices with your copy.
 - Lilita One and Nunito retain their [SIL Open Font Licences](docs/licences.txt).
+- The GitHub logo is a trademark of GitHub, Inc.
