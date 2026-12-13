@@ -170,8 +170,10 @@
   <a id="motivLink" href="https://apps.apple.com/app/apple-store/id6777924283?pt=127109066&amp;ct=Stuffed%20Game&amp;mt=8" target="_blank" rel="noopener noreferrer" title="Get Motiv on the App Store" aria-label="Get Motiv on the App Store (opens in a new tab)">
     <img src="motiv-christmas.svg" width="1389" height="507" alt="Motiv" fetchpriority="low">
   </a>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "4e7d70e5b1ec4fb2af0f69cd0ad7d42e"}'></script><!-- End Cloudflare Web Analytics -->
 </template>
 <script>
+  // A fork serving the Pages directory must not send visits to our site.
   if (location.origin === 'https://stuffed.northernsoftware.co.uk') {
     const links = document.getElementById('official');
     document.getElementById('homeLinks').prepend(document.importNode(links.content, true));
