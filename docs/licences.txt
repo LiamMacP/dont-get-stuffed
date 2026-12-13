@@ -1,4 +1,4 @@
-Don't Get Stuffed! · Single-player game code
+Don't Get Stuffed! · Game code
 
 MIT License
 
