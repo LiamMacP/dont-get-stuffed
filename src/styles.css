@@ -206,7 +206,11 @@ kbd svg{width:1.45cqw;height:1.45cqw}
 .numbers h2{margin:0;font:400 2.14cqw/1.1 var(--font);max-width:20cqw;overflow-wrap:anywhere}
 .numbers strong{display:block;color:#a21c32;font:400 3.7cqw/1 var(--font);white-space:nowrap}
 .numbers strong span{font-size:2cqw}
-.detail{font-size:1.56cqw}
+.detail{display:flex;align-items:center;justify-content:center;font-size:1.56cqw}
+.detail>span{white-space:nowrap}
+.detail>span+span{margin-left:.8em;padding-left:.8em;border-left:1px solid #d9ae72}
+.detail b{font-weight:inherit}
+.statLabel{display:none}
 .restored{color:#9f2034;white-space:nowrap}
 .restored svg{width:1.23em;height:1.23em;vertical-align:-.22em}
 .best{display:flex;gap:.7cqw;align-items:center;justify-content:center;width:100%;border-top:.16cqw dashed #ca925b;padding:1.18cqw 0 1.57cqw;margin-top:1cqw;font:400 1.98cqw/1.15 var(--font);color:#076345;text-align:left}
@@ -811,6 +815,51 @@ kbd svg{width:1.45cqw;height:1.45cqw}
 #sameCourse,.boardCourse{position:relative}
 #sameCourse::after,.boardCourse::after{content:"";position:absolute;inset:-.46em -.26em}
 .boardCourse::after{top:-1.6em}
+
+/* Keep the numbers legible even with the browser bars open. */
+@media(max-width:600px) and (orientation:portrait){
+ [data-screen="final"] .sheet{flex-direction:column;align-items:center;justify-content:start;padding:calc(var(--inset-top) + 84px) 0 calc(var(--inset-bottom) + 16px)}
+ [data-screen="final"] .board{
+   position:relative;top:auto;flex:none;margin:auto 0 0;zoom:1;width:min(92vw,454px);
+   border:3px solid var(--ink);border-radius:24px;padding:clamp(22px,3.6dvh,32px) 3.2vw clamp(12px,2dvh,18px);
+   font-size:clamp(14px,3.7vw,17px)
+ }
+ [data-screen="final"] .board h1{font-size:clamp(30px,8.7vw,40px)}
+ [data-screen="final"] .board .close{width:44px;height:44px;top:-18px;right:-10px;border-width:2px}
+ [data-screen="final"] .joke{font-size:1em}
+ [data-screen="final"] .scoreRow{gap:12px;padding-top:4px;margin-top:7px}
+ .scoreRow canvas{width:auto;height:clamp(56px,9dvh,82px)}
+ .numbers h2{max-width:52vw;font-size:1.2em}
+ .numbers strong{font-size:2.36em}
+ .numbers strong span{font-size:.55em}
+ .detail{width:100%;margin-block:5px;font:900 clamp(12px,3.3vw,15px)/1.2 var(--body);text-transform:capitalize}
+ .detail>span{flex:1}
+ .detail>span+span{margin:0;padding:0}
+ .detail b{display:block;font:400 clamp(20px,5.5vw,26px)/1.12 var(--font)}
+ .statLabel{display:block}
+ .restored svg{width:.92em;height:.92em;vertical-align:-.06em}
+ [data-screen="final"] .best{font-size:1.14em;gap:5px;margin-top:4px;padding-block:7px 9px}
+ [data-screen="final"] .best>svg{width:1.7em;height:1.7em}
+ [data-screen="final"] .best .sub{font-size:clamp(12px,3.2vw,14px);line-height:1.15}
+ #sameCourse{font-size:14px;padding:3px 8px;border-radius:12px;min-height:44px;gap:2px}
+ #sameCourse b{font-size:14px}
+ #runMedals{min-height:44px;gap:5px;padding:4px 6px 6px;margin-bottom:10px;font-size:1.1em;border-radius:14px}
+ #runMedals span{font-size:.88em}
+ #runMedals svg:first-child{width:25px;height:29px}
+ #runMedals svg:last-child{width:14px;height:14px}
+ [data-screen="final"] :is(.launch,.actions){width:100%;gap:8px}
+ [data-screen="final"] .actions{margin-top:9px}
+ [data-screen="final"] .launch button,[data-screen="final"] .actions .small{flex:1;min-height:44px;min-width:0;padding-inline:5px}
+ [data-screen="final"] #again{min-width:0;font-size:clamp(17px,4.8vw,22px);padding-inline:3px}
+ [data-screen="final"] .launch .shopLink,[data-screen="final"] .actions .small{font-size:clamp(15px,4.2vw,18px)}
+ [data-screen="final"] .launch .shopLink{gap:3px}
+}
+@media(max-width:360px) and (orientation:portrait){
+ [data-screen="final"] .best>svg,[data-screen="final"] .launch .shopLink>svg{display:none}
+ [data-screen="final"] .best{font-size:15px}
+ [data-screen="final"] .best .sub{font-size:11.5px}
+ #runMedals{font-size:14px}
+}
 
 /* A single preview anchors the picker and the optional wardrobe. */
 [data-screen="setup"] .board{
