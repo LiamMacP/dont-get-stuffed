@@ -22,7 +22,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open [localhost](http://127.0.0.1:8000/). The game runs in the browser. It needs no account, database or application server. Saves and high scores belong to the browser and site where you play.
 
-For GitHub Pages, use the self-hosting ZIP in your own repository. It omits our custom domain and the Motiv promotion. Only the official site loads the promotion. If you use a fork, remove `docs/CNAME` before enabling Pages and configure your own address.
+For GitHub Pages, use the self-hosting ZIP in your own repository. It omits our custom domain, the Motiv promotion and Cloudflare Web Analytics. Only the official site loads the promotion and analytics. If you use a fork, remove `docs/CNAME` before enabling Pages and configure your own address.
 
 ## Edit the game
 
