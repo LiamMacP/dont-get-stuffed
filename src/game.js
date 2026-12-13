@@ -690,7 +690,7 @@ function createScores({storage=()=>localStorage,key='dgs-endless-v1',source='',o
   const valid=p=>p&&typeof p.name==='string'&&p.name===clean(p.name)&&p.name&&Number.isInteger(p.player)&&p.player>=0&&p.player<Wardrobe.count;
   const validScore=p=>valid(p)&&[p.score,p.cookies,p.metres].every(n=>Number.isSafeInteger(n)&&n>=0)&&p.score===p.metres+p.cookies*10&&Number.isFinite(p.time)&&p.time>=0;
   const fresh=()=>({recent:[],classic:[],kids:[],balance:0,owned:[],medals:[],source,imports:[],look:null});
-  let data=fresh(),saved=true;
+  let data=fresh(),saved=true,stored=null;
   const rows=kids=>data[kids?'kids':'classic'];
   const best=(kids,name)=>rows(kids).find(p=>id(p.name)===id(name));
   const rank=(kids,score)=>1+rows(kids).filter(p=>p.score>score).length;
@@ -698,6 +698,9 @@ function createScores({storage=()=>localStorage,key='dgs-endless-v1',source='',o
     if(!saved)return;
     try{
       const s=storage().getItem(key);
+      // Check for writes from other tabs before reusing the validated tables.
+      if(s===stored)return;
+      stored=s;
       if(!s){data=fresh();return}
       const obj=JSON.parse(s);
       data=fresh();
@@ -723,7 +726,10 @@ function createScores({storage=()=>localStorage,key='dgs-endless-v1',source='',o
   const pack=()=>({pass:StarPass.encode(data),look:equipped()??null});
   function save(notify=false){
     if(notify&&onChange)assignSource();
-    if(saved)try{storage().setItem(key,JSON.stringify(data))}catch{saved=false}
+    if(saved)try{
+      stored=JSON.stringify(data);
+      storage().setItem(key,stored)
+    }catch{saved=false}
     if(notify&&onChange)onChange(pack())
   }
   function snapshot(){
@@ -854,7 +860,7 @@ function createScores({storage=()=>localStorage,key='dgs-endless-v1',source='',o
     return saved
   }
   function clearGame(){
-    data=fresh();
+    data=fresh();stored=null;
     for(const cache of [bags,featured])for(const key of Object.keys(cache))delete cache[key];
     try{storage().removeItem(key);saved=true}catch{saved=false}
     return saved
