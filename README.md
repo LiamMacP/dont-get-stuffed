@@ -32,9 +32,11 @@ To share a modified game, keep `src/` and `docs/` side by side and link to `src/
 
 ## Contributing
 
-Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for new commits. Start with a type, an optional scope and a short summary, such as `feat(menu): link to GitHub` or `fix: restore saved scores`. Mark breaking changes with `!` before the colon.
+Keep each commit focused on one change. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for new commits. Start with a type, an optional scope and a short summary, such as `feat(menu): link to GitHub` or `fix: restore saved scores`. Mark breaking changes with `!` before the colon.
 
 To check commit headers locally, review [the hook](.githooks/commit-msg) and run `git config --local core.hooksPath .githooks` in your clone. This selects the project's hooks for that checkout.
+
+The official site publishes from `/docs` on `gh-pages`. Merging to `main` does not deploy. A maintainer advances `gh-pages` to the tested release commit.
 
 ## Licences
 
