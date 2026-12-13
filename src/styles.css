@@ -932,12 +932,16 @@ kbd svg{width:1.45cqw;height:1.45cqw}
 #touchOption,#holdOption{border-top:2px dashed #dfb474;min-height:60px;font-size:17px}
 #touchOption b,#holdOption b{font-size:clamp(19px,5vw,24px)}
 @media(max-height:440px) and (orientation:landscape){
- #audioPanel:has(#touchOption:not([hidden])){width:min(92vw,590px);padding:20px 18px 12px}
- #mixSection:has(#touchOption:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;max-height:calc(100dvh - 80px);overflow-y:auto}
- #mixSection:has(#touchOption:not([hidden])) .channel{border:0;min-width:0;padding-block:3px;column-gap:6px}
- #touchOption:has(+[hidden]),#holdOption+.soundActions{grid-column:1/-1}
+ #audioPanel:has(#mixSection:not([hidden])){width:min(92vw,590px);padding:20px 18px 16px}
+ /* Keep scrollable controls, including their focus rings, inside the dialog. */
+ #mixSection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;max-height:calc(100dvh - 84px);padding:10px;margin:-10px;overflow-y:auto;scroll-padding:10px}
+ #mixSection .channel{border:0;min-width:0;padding-block:3px;column-gap:6px}
+ #mixSection .channel label{font-size:clamp(19px,3.35vw,24px)}
+ #touchOption:has(+[hidden]),.soundActions{grid-column:1/-1}
  #touchOption,#holdOption{min-height:49px;font-size:16px}
- #holdOption+.soundActions{margin-top:3px}
+ .soundActions{margin-top:7px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+ #audioPanel .soundActions button{font-size:clamp(15px,3.1vw,19px);padding-inline:5px}
+ #audioPanel .soundActions button:focus-visible{outline-offset:3px}
 }
 [data-screen="pause"] .actions{width:100%;gap:.75em;margin-top:1.3em}
 [data-screen="pause"] .actions button{min-width:0;min-height:max(48px,2.8em);padding:.44em .72em .52em}
