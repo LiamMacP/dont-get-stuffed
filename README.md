@@ -22,7 +22,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open [localhost](http://127.0.0.1:8000/). The game runs in the browser. It needs no account, database or application server. Saves and high scores belong to the browser and site where you play.
 
-For GitHub Pages, use the self-hosting ZIP in your own repository. It omits our custom domain. If you use a fork, remove `docs/CNAME` before enabling Pages and configure your own address.
+For GitHub Pages, use the self-hosting ZIP in your own repository. It omits our custom domain and the Motiv promotion. Only the official site loads the promotion. If you use a fork, remove `docs/CNAME` before enabling Pages and configure your own address.
 
 ## Edit the game
 
@@ -41,4 +41,4 @@ To check commit headers locally, review [the hook](.githooks/commit-msg) and run
 - Northern Software Limited releases the single-player code under the [MIT licence](LICENSE).
 - The five illustrations and game icon have [separate terms](docs/licences.txt). You can host them with the game, including a modified version. Keep the notices with your copy.
 - Lilita One and Nunito retain their [SIL Open Font Licences](docs/licences.txt).
-- The GitHub logo is a trademark of GitHub, Inc.
+- The GitHub logo is a trademark of GitHub, Inc. The festive Motiv logo is separate from the MIT-licensed game code and the game artwork.
