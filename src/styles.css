@@ -34,16 +34,16 @@ button:active,.pad.held{scale:.95;translate:0 .1em;filter:brightness(.94)}
 }
 .homeActions{position:absolute;left:19.2%;top:59.1%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1.28cqw;white-space:nowrap}
 #stage:not([data-screen="home"]) #homeLinks{display:none}
-#stage[data-screen="home"]{
-  --link-size:clamp(30px,min(3.8vw,8.6dvh),54px);
-  --home-edge:max(12px,1.4vw,var(--inset-right));
-  --corner:calc(max(8px,1dvh) + var(--inset-bottom));
-  overflow:visible
+#stage{
+  --home-pad:clamp(12px,1.4vw,24px);
+  --home-bottom:calc(var(--home-pad) + var(--inset-bottom))
 }
+#stage[data-screen="home"]{--link-size:clamp(30px,min(3.8vw,8.6dvh),54px);overflow:visible}
 /* Follow the viewport edge even when the poster is narrower. */
-#stage[data-screen="home"] :is(#options,#homeLinks){right:calc(50% - 50vw + var(--home-edge))}
+#stage[data-screen="home"] :is(#options,#homeLinks){right:calc(50% - 50vw + var(--inset-right) + var(--home-pad))}
+#stage[data-screen="home"] #options{top:calc(var(--inset-top) + var(--home-pad))}
 #homeLinks{
-  position:absolute;bottom:var(--corner);
+  position:absolute;bottom:var(--home-bottom);
   display:flex;align-items:center;gap:clamp(2px,calc(var(--link-size) - 35px),12px)
 }
 /* Keep at least 44px of touch area even on shallow screens. */
@@ -68,7 +68,7 @@ button:active,.pad.held{scale:.95;translate:0 .1em;filter:brightness(.94)}
    Reserve only the extra room needed by the buttons and safe area. */
 @media(min-aspect-ratio:3/2){
  #stage[data-screen="home"]{
-   --lift:max(0px,calc(var(--link-size) + var(--corner) - 5.6dvh));
+   --lift:max(0px,calc(var(--link-size) + var(--home-bottom) - 5.6dvh));
    width:min(100vw,calc((100dvh - var(--lift))*16/9));background:#0a1d41
  }
  [data-screen="home"] #keyArt{top:calc((100% - var(--lift))/2);mask-image:linear-gradient(transparent,#000 1.5%,#000 94%,transparent)}
@@ -332,7 +332,7 @@ kbd svg{width:1.45cqw;height:1.45cqw}
 }
 @media(max-width:600px) and (orientation:portrait){
  #options{top:calc(var(--inset-top) + 9px);right:12px;gap:9px}
- #stage[data-screen="home"] #options{left:12px}
+ #stage[data-screen="home"] #options{left:calc(var(--inset-left) + var(--home-pad))}
  #shop{margin-right:auto}
  .shopLink{font-size:18px;min-height:44px}
  #touch{bottom:max(6.5dvh,calc(var(--inset-bottom) + 16px));padding:0 4.3vw}
@@ -425,11 +425,11 @@ kbd svg{width:1.45cqw;height:1.45cqw}
    between the top controls and the two rows of actions. */
 @media(max-width:600px) and (orientation:portrait){
  #stage{
-   --cover-top:calc(var(--inset-top) + 56px);
+   --cover-top:calc(var(--inset-top) + var(--home-pad) + 47px);
    --play-size:clamp(56px,8.3svh,77px);
    --menu-size:clamp(45px,5.9svh,55px);
    --menu-gap:clamp(12px,1.9svh,18px);
-   --menu-edge:calc(var(--inset-bottom) + 60px);
+   --menu-edge:calc(var(--home-bottom) + 52px);
    --menu-height:calc(var(--play-size) + var(--menu-gap) + var(--menu-size) + var(--menu-edge));
    --art-space:calc(100svh - var(--cover-top) - var(--menu-height) + 35px);
  }
@@ -559,8 +559,7 @@ kbd svg{width:1.45cqw;height:1.45cqw}
 @media(max-width:393px) and (orientation:portrait){
  #stage[data-screen="home"]:has(#fullscreen:not([hidden])) #medals span{display:none}
  #medals{padding-inline:.52em;min-width:44px}
- #stage[data-screen="home"]{--home-edge:max(9px,var(--inset-right))}
- #stage[data-screen="home"] #options{gap:6px;left:9px}
+ #stage[data-screen="home"] #options{gap:6px}
 }
 @media(max-width:350px) and (orientation:portrait){
  #medals span{display:none}
