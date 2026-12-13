@@ -6,6 +6,8 @@ Outrun the chef, duck under the laundry and grab as many star biscuits as you ca
 
 Jump with ↑, W or Space. Slide with ↓ or S. On a phone, swipe up or down, or use the on-screen buttons.
 
+Use the full-screen button to hide the browser controls where supported. On iPhone, save your Star pass from the shop first. In Safari, tap **Share → Add to Home Screen**, enable **Open as Web App** if shown and tap **Add**. Launch the game from its star icon. If your biscuits and outfits are missing, import your Star pass.
+
 ## Host your own copy
 
 1. Download and extract the ZIP above.

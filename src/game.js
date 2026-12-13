@@ -3702,10 +3702,12 @@ let sleeping=false,lastFrame=0,paintTime=0,lockedUntil=0,courseDraft='';
 let previews=[];
 // Only the LAN distribution installs a race client.
 let family=null;
-const fullOK=document.fullscreenEnabled||document.webkitFullscreenEnabled;
-const installed=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-const phoneHelp=!installed&&location.protocol!=='file:'&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if(!fullOK&&phoneHelp)option(fullButton,'full','How to play full screen');
+const root=document.documentElement;
+const requestFull=(document.fullscreenEnabled&&root.requestFullscreen)||(document.webkitFullscreenEnabled&&root.webkitRequestFullscreen);
+const installed=navigator.standalone||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+const appleMobile=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const phoneHelp=location.protocol!=='file:'&&(appleMobile||navigator.maxTouchPoints>0);
+if(!requestFull&&phoneHelp)option(fullButton,'full','How to play full screen');
 const actionTarget=()=>({home:'play',setup:$('outfitDone')?.hidden===false?'outfitDone':'start',shop:'shopDone',help:'got',scores:'boardAction',awards:'awardsDone',final:'again',pause:'resume'})[screen];
 function seed(){
   return window.crypto?.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]:(Math.random()*2**32)>>>0
@@ -4237,16 +4239,19 @@ pocket.onclose=()=>{if(!pocket.open)$('pocketBody').replaceChildren()};
 function fullActive(){return document.fullscreenElement||document.webkitFullscreenElement}
 function fullChange(){option(fullButton,fullActive()?'small':'full',fullActive()?'Exit full screen':'Enter full screen');fit()}
 function fullGuide(){
+  const steps=appleMobile
+    ? 'Open this page in <b>Safari</b>. Tap <b>Share</b>, then <b>Add to Home Screen</b>. Turn on <b>Open as Web App</b> if shown and tap <b>Add</b>.'
+    : 'Open the browser menu and choose <b>Install app</b> or <b>Add to Home Screen</b> if available.';
   openPocket('Full screen',
-    '<p class="fullHelp">If you see white edges, open this page in Safari and tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>'+
-    '<p class="fullHelp">Turn on <b>Open as Web App</b> and tap <b>Add</b>. Launch the star icon to play.</p>'+
-    '<p class="fullHelp">Copy your Star pass first to bring your biscuits with you.</p>')
+    '<p class="fullHelp">This tab can’t hide the browser controls. Launch the game from your Home Screen instead.</p>'+
+    '<p class="fullHelp">'+steps+'</p>'+
+    '<p class="fullHelp">Save your <b>Star pass</b> in the shop first. Then open the star icon to play.</p>')
 }
 fullButton.onclick=async()=>{
-  if(!fullOK)return fullGuide();
+  if(!requestFull)return fullGuide();
   try {
     if(fullActive())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);
-    else await(stage.requestFullscreen||stage.webkitRequestFullscreen).call(stage,{navigationUI:'hide'});
+    else await requestFull.call(root,{navigationUI:'hide'});
   }catch{if(phoneHelp)fullGuide();else fullButton.hidden=true}
 };
 document.addEventListener('fullscreenchange',fullChange);
