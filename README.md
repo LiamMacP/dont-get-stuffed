@@ -28,6 +28,12 @@ The [src](src/) folder contains the readable single-player game. It shares the [
 
 To share a modified game, keep `src/` and `docs/` side by side and link to `src/`. The optimised version in `docs/` stays unchanged. This release covers single-player play. The separate LAN lobby server is outside its scope.
 
+## Contributing
+
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for new commits. Start with a type, an optional scope and a short summary, such as `feat(menu): link to GitHub` or `fix: restore saved scores`. Mark breaking changes with `!` before the colon.
+
+To check commit headers locally, review [the hook](.githooks/commit-msg) and run `git config --local core.hooksPath .githooks` in your clone. This selects the project's hooks for that checkout.
+
 ## Licences
 
 - Northern Software Limited releases the single-player code under the [MIT licence](LICENSE).
