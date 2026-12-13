@@ -2626,6 +2626,7 @@ function fit() {
   resultTop=.52-Math.min(.03,bottomInset/(2*h));
   stage.style.setProperty('--result-top',resultTop*100+'%');
   stage.style.setProperty('--score-zoom',Math.min(2.18,(h*(1-resultTop)-bottomInset-10)/(.438*w)));
+  if(screen==='final')fitResult();
   resizeBuffer(w);
   hud.invalidate()
 }
@@ -2919,10 +2920,15 @@ function blendEndSky(img,y,w,h,bg){
   const radius=Math.min(h*.14,194,y*1.55);
   c.drawImage(strip,0,y-radius,w,radius*2)
 }
+// On phones the controls keep their natural size. Fit the art to the space
+// above them once on entry or resize, never in the animation loop.
+function fitResult(){
+  if(phoneZoom>1)resultTop=board.offsetTop/stage.clientHeight
+}
 function drawEnding(){
   // Keep the oven or carrot clear of the scores, even on a portrait tablet.
   const img=$(kids?'carrot':'roast'),portrait=height>=W;
-  const h=portrait?Math.min(W*.91,height*.558):Math.min(984,height);
+  const h=portrait?Math.min(W*.91,Math.max(W*9/16,height*(resultTop+.035))):Math.min(984,height);
   const w=portrait?h*16/9:W;
   const y=portrait?Math.max(0,height*(resultTop-.01)-h):(height-h)/2;
   const bg=kids?'#0e2455':'#101d42';
@@ -3751,7 +3757,7 @@ function show(which,content='',message='') {
   $('lesson').hidden=!training;
   $('pause').hidden=!playing||!!family?.playing;$('touch').hidden=!(playing||training);
   $('scene').setAttribute('aria-label',result?(kids?'The smiling chef hands the turkey a giant carrot.':'The chef pulls the Christmas turkey out of the oven.'):'Snowy Christmas chase');
-  fullButton.hidden=playing||training||installed||!fullOK&&!phoneHelp;$('options').hidden=false;
+  fullButton.hidden=playing||training||installed||!requestFull&&!phoneHelp;$('options').hidden=false;
   if(playing)placeScores();
   $('announce').textContent=message;
   const back=$('back');if(back)back.onclick=home;
@@ -3765,6 +3771,7 @@ function show(which,content='',message='') {
     paintPreview()
   } else previews=[];
   if(document.activeElement instanceof HTMLElement&&document.activeElement!==document.body)document.activeElement.blur();
+  if(result)fitResult();
   drawFrame()
 }
 function paintPreview(){
@@ -4088,13 +4095,14 @@ function finishRun(){
 }
 function showResult(){
   const r=record,mode=kids?'Kids':'Classic';
-  const hearts=r.heartsWon?' &nbsp; · &nbsp; <span class="restored" title="Hearts restored">'+icon('heart')+' +'+r.heartsWon+'<span class="sr"> hearts restored</span></span>':'';
+  const hearts=r.heartsWon?'<span class="restored" title="Hearts restored"><b>'+icon('heart')+' +'+r.heartsWon+'</b><span class="sr"> hearts restored</span><span class="statLabel" aria-hidden="true">Restored</span></span>':'';
   const mark=r.improved?'New personal best!':'Personal best · '+r.best+' pts';
   show('final','<h1>'+(kids?'Snack time!':'Stuffed!')+'</h1>'+closeBtn+
     '<p class="joke">'+r.joke+'</p>'+
     '<div class="scoreRow">'+portrait(r.player,kids?'win':'idle')+
     '<div class="numbers"><h2>'+safe(nickname)+'</h2><strong>'+r.score+' <span>pts</span></strong></div></div>'+
-    '<p class="detail">'+r.metres+' m &nbsp; · &nbsp; '+r.cookies+' biscuit'+(r.cookies===1?'':'s')+' &nbsp; · &nbsp; '+timeLabel(r.time)+hearts+'</p>'+
+    '<p class="detail"><span><b>'+r.metres+'</b> metres</span><span><b>'+r.cookies+'</b> biscuit'+(r.cookies===1?'':'s')+'</span>'+
+    '<span><b>'+timeLabel(r.time)+'</b><span class="statLabel">Time</span></span>'+hearts+'</p>'+
     '<div class="best">'+icon('trophy')+'<div>'+mark+'<p class="sub">#'+r.rank+' on the '+mode+' leaderboard</p></div>'+
     '<button id="sameCourse" aria-label="Replay course '+r.code+'"><span>'+icon('rematch')+' Replay</span><b>'+r.code+'</b></button></div>'+
     awardButton(r)+
