@@ -1122,6 +1122,7 @@ function paintWing(look){
   line('M-47 5 L-29 0 M-35 16 L-22 11 M-37 -9 Q-18 -19 -6 -11',p[2],2.5);
   line('M-34 -11 Q-22 -16 -14 -15',p[3],2.6);
   if(look.coat===5)art('M-48 -9 Q-41 4 -38 16 L-29 15 Q-31 0 -40 -13Z M-23 -16 L-13 -16 Q-5 -7 -3 13 L-13 19 Q-12 3 -23 -16Z',paper,null);
+  wingPattern(look.coat);
 }
 function paintScarf(look){
   const scarf=Wardrobe.colours[look.colour][4];
@@ -1129,12 +1130,20 @@ function paintScarf(look){
   art('M-66 -10 L-67 8 L-56 10 L-55 -7Z M-40 -8 L-39 8 L-30 4 L-31 -11Z M-17 -13 L-16 3 L-7 6 L-7 -11Z','#fff1b6',null);
   line('M-77 -10 l-7 -3 M-77 -4 l-7 -2 M-77 1 l-8 1',ink,2.4);
 }
+function paintHead(look,slide){
+  const p=plumes[look.coat];
+  if(!slide){
+    art('M-21 19 Q-1 30 18 23 Q25 30 18 42 Q-1 48 -25 35 Q-28 25 -21 19Z',Wardrobe.colours[look.colour][4]);
+    art('M-14 24 L-15 37 L-7 40 L-5 27Z M5 28 L4 42 L12 41 L13 27Z','#fff0b6',null);
+  }
+  art('M-25 5 C-32 -20 -18 -33 4 -29 Q28 -28 28 1 Q21 29 0 25 L-6 28 L-11 23 Q-16 26 -19 23 L-20 18 Q-30 18 -25 5Z',p[1]);
+  art('M-19 2 Q-22 -26 -4 -25 Q21 -21 19 7 Q9 25 -11 16Z',p[3],null);
+}
 let runningLook;
 function turkey(x,y,scale,player,ph,time,pose='run',hurt=0,vy=0) {
   const slide=pose==='slide',air=pose==='jump',idle=pose==='idle',win=pose==='win',ouch=hurt>.35||pose==='sad';
   const wave=sin(ph), bounce=slide?0:air?0:idle||win?sin(time*4)*2:Math.abs(wave)*6;
   const look=runningLook?.player===player?runningLook.look:Wardrobe.look(player),p=plumes[look.coat];
-  const scarf=Wardrobe.colours[look.colour][4];
   const racing=!idle||screen==='count';
   if(racing&&runningLook?.look!==look)runningLook={player,look};
   group(x,y,0,scale);
@@ -1157,13 +1166,9 @@ function turkey(x,y,scale,player,ph,time,pose='run',hurt=0,vy=0) {
   if(racing)(runningLook.scarf??=paintedPart(-91,-23,104,44,()=>paintScarf(look)))();
   else paintScarf(look);
   end();
-  if(!slide){
-    art('M-21 19 Q-1 30 18 23 Q25 30 18 42 Q-1 48 -25 35 Q-28 25 -21 19Z',scarf);
-    art('M-14 24 L-15 37 L-7 40 L-5 27Z M5 28 L4 42 L12 41 L13 27Z','#fff0b6',null);
-  }
-  // Head, eyes and pompom
-  art('M-25 5 C-32 -20 -18 -33 4 -29 Q28 -28 28 1 Q21 29 0 25 L-6 28 L-11 23 Q-16 26 -19 23 L-20 18 Q-30 18 -25 5Z',p[1]);
-  art('M-19 2 Q-22 -26 -4 -25 Q21 -21 19 7 Q9 25 -11 16Z',p[3],null);
+  // The scarf band and head move together. Keep the hat, eyes and jaw live.
+  if(racing&&!slide)(runningLook.head??=paintedPart(-35,-35,70,84,()=>paintHead(look,false)))();
+  else paintHead(look,slide);
   group(-4,-18,slide?-.20:sin(ph*2)*.055,1,slide?.57:1);
   if(racing)(runningLook.hat??=paintedPart(-90,-104,172,142,()=>headwear(look,0)))();
   else headwear(look,ph);
@@ -1200,7 +1205,7 @@ function turkey(x,y,scale,player,ph,time,pose='run',hurt=0,vy=0) {
   group(-7,0,(slide?.18:win?1.72:air?.61+.52*sin(time*26):.13+.48*wave),1,slide?.64:1);
   if(racing)(runningLook.wing??=paintedPart(-65,-24,86,55,()=>paintWing(look)))();
   else paintWing(look);
-  wingPattern(look.coat,reduced?0:time);
+  if(look.coat>=12)wingStars(look.coat,reduced?0:time);
   end();end();end();
 }
 function mitten(x,y,angle) {
@@ -1432,7 +1437,7 @@ function extraTail(coat){
       art('M-5 -56 L0 -66 L5 -58 L0 -53Z','#b4fff8',null);twinkle(-1,-34,6,paper);break;
   }
 }
-function wingPattern(coat,t){
+function wingPattern(coat){
   if(coat===8)for(const x of [-39,-23,-7])oval(x,-2,2.5,5,ink,null,0,.4);
   if(coat===9)art('M-50 -8 Q-36 2 -40 16 L-31 16 Q-26 4 -38 -14Z M-24 -16 Q-13 -7 -18 17 L-7 14 Q-1 0 -12 -14Z','#332436',null);
   if(coat===10||coat===12){
@@ -1441,9 +1446,15 @@ function wingPattern(coat,t){
     line('M-23 5 L-20 8 M-11 -2 L-6 -4','#fa2878',3.2)
   }
   if(coat===11)art('M-49 8 L-32 -8 L-34 -1 L-9 -6 L-35 11 L-32 4Z','#ffec71',null);
-  if(coat===6||coat===7||coat>=12)for(const [x,y] of [[-35,1],[-10,-4],[-21,11]])
-    twinkle(x,y,coat>=12?5+2*sin(5*t+x):4,coat===7?gold:coat===6?'#a7ffed':paper)
+  if(coat===6||coat===7)wingStars(coat,0)
 }
+function wingStars(coat,t){
+  c.beginPath();
+  for(const [x,y] of wingPoints)starPath(x,y,coat>=12?5+2*sin(5*t+x):4);
+  c.fillStyle=coat===7?gold:coat===6?'#a7ffed':paper;
+  c.fill()
+}
+const wingPoints=[[-35,1],[-10,-4],[-21,11]];
 ;
 // scenery.js
 const W=1440,F=Chase.FLOOR, X=Chase.X;
