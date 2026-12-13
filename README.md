@@ -1,0 +1,35 @@
+# Don't Get Stuffed!
+
+Outrun the chef, duck under the laundry and grab as many star biscuits as you can. Every run has a course code. Give a friend the same code and see who lasts longer.
+
+**[Play the game](https://stuffed.northernsoftware.co.uk/)** · **[Download the self-hosting ZIP](https://github.com/LiamMacP/dont-get-stuffed/releases/latest/download/Dont-Get-Stuffed-web.zip)**
+
+Jump with ↑, W or Space. Slide with ↓ or S. On a phone, swipe up or down, or use the on-screen buttons.
+
+## Host your own copy
+
+1. Download and extract the ZIP above.
+2. Upload the contents together to a static web host. Keep `index.html` at the top of your game folder, alongside the images, fonts, scripts and licence notices.
+3. Open that folder's URL. The game works at the root of a domain or in a subdirectory.
+
+To try it locally, run this in the extracted folder with Python 3 installed.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [localhost](http://127.0.0.1:8000/). The game runs in the browser. It needs no account, database or application server. Saves and high scores belong to the browser and site where you play.
+
+For GitHub Pages, use the self-hosting ZIP in your own repository. It omits our custom domain. If you use a fork, remove `docs/CNAME` before enabling Pages and configure your own address.
+
+## Edit the game
+
+The [src](src/) folder contains the readable single-player game. It shares the [images and fonts](docs/) with the optimised build. Run the same Python command from the repository root and open [the editable game](http://127.0.0.1:8000/src/). Edit `src/game.js`, `src/styles.css` or `src/index.html` and reload. No build step is needed.
+
+To share a modified game, keep `src/` and `docs/` side by side and link to `src/`. The optimised version in `docs/` stays unchanged. This release covers single-player play. The separate LAN lobby server is outside its scope.
+
+## Licences
+
+- Northern Software Limited releases the single-player code under the [MIT licence](LICENSE).
+- The five illustrations and game icon have [separate terms](docs/licences.txt). You can host them with the game, including a modified version. Keep the notices with your copy.
+- Lilita One and Nunito retain their [SIL Open Font Licences](docs/licences.txt).
