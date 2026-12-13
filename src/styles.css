@@ -28,28 +28,50 @@ button:active,.pad.held{scale:.95;translate:0 .1em;filter:brightness(.94)}
  #stage:is([data-screen="home"],[data-screen="help"]){width:min(100vw,177.778dvh)}
  #keyArt{mask-image:none}
 }
-@media(min-aspect-ratio:19/10){
+@media(min-aspect-ratio:17/10){
  #stage:is([data-screen="home"],[data-screen="help"]){background:#0a1d41}
  #cover{mask-image:linear-gradient(90deg,transparent,#000 3%,#000 96%,transparent)}
 }
 .homeActions{position:absolute;left:19.2%;top:59.1%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1.28cqw;white-space:nowrap}
 #stage:not([data-screen="home"]) #homeLinks{display:none}
-#homeLinks{position:absolute;left:max(12px,1.25cqw,var(--inset-left));top:max(6px,.8cqw,var(--inset-top));display:flex;align-items:center;gap:clamp(8px,1cqw,20px)}
-#homeLinks a{display:grid;place-items:center;min-height:44px;border-radius:12px;touch-action:manipulation}
-#homeLinks img{display:block;width:clamp(116px,12cqw,216px);height:auto}
-#repoLink{width:44px}
-#repoLink svg{width:clamp(26px,2.65cqw,40px);height:auto;padding:3px;background:var(--blue);border-radius:50%}
-#homeLinks a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-#homeLinks a:hover{filter:brightness(1.1)}
-#homeLinks a:active{scale:.96}
-@media(max-width:600px),(max-height:540px),(max-width:1020px) and (min-aspect-ratio:3/2){
- #homeLinks{inset:auto auto max(4px,var(--inset-bottom)) 50%;transform:translateX(-50%);gap:2px}
- #homeLinks img{width:clamp(86px,14cqw,113px)}
+#stage[data-screen="home"]{
+  --link-size:clamp(30px,min(3.8vw,8.6dvh),54px);
+  --home-edge:max(12px,1.4vw,var(--inset-right));
+  --corner:calc(max(8px,1dvh) + var(--inset-bottom));
+  overflow:visible
 }
-/* Move into the right gutter only once it clears the turkey's feet. */
-@media(min-aspect-ratio:9/4) and (max-height:540px){
- #stage[data-screen="home"]{overflow:visible}
- #homeLinks{right:calc(max(8px,var(--inset-right)) - (100vw - 100cqw)/2);left:auto;transform:none}
+/* Follow the viewport edge even when the poster is narrower. */
+#stage[data-screen="home"] :is(#options,#homeLinks){right:calc(50% - 50vw + var(--home-edge))}
+#homeLinks{
+  position:absolute;bottom:var(--corner);
+  display:flex;align-items:center;gap:clamp(2px,calc(var(--link-size) - 35px),12px)
+}
+/* Keep at least 44px of touch area even on shallow screens. */
+#homeLinks a{display:grid;place-items:center;place-content:end;min-width:44px;min-height:44px;touch-action:manipulation}
+#homeLinks a::before,#homeLinks img,#repoLink svg{grid-area:1/1}
+#homeLinks a::before{
+  content:"";box-sizing:border-box;width:var(--link-size);height:var(--link-size);border-radius:999px;
+  border:2px solid var(--cream);background:linear-gradient(#244b8f,#102960 80%,#091842);
+  box-shadow:0 2px 4px 1px #091335b8,inset 0 2px 2px #6087c5
+}
+#homeLinks #motivLink::before{width:calc(var(--link-size)*3)}
+#homeLinks img{width:calc(var(--link-size)*2.36);height:auto}
+#repoLink svg{width:calc(var(--link-size)*.62);height:auto}
+#homeLinks a:focus-visible{outline:none}
+#homeLinks a:focus-visible::before{outline:3px solid var(--gold);outline-offset:2px}
+@media(hover:hover){#homeLinks a:hover::before{border-color:var(--gold);filter:brightness(1.15)}}
+#homeLinks a:active{translate:0 1px;scale:.96}
+@media(orientation:portrait){
+ #stage[data-screen="home"]{--link-size:clamp(40px,5vw,52px)}
+}
+/* The turkey's front foot ends just above the last 7% of the snow.
+   Reserve only the extra room needed by the buttons and safe area. */
+@media(min-aspect-ratio:3/2){
+ #stage[data-screen="home"]{
+   --lift:max(0px,calc(var(--link-size) + var(--corner) - 5.6dvh));
+   width:min(100vw,calc((100dvh - var(--lift))*16/9));background:#0a1d41
+ }
+ [data-screen="home"] #keyArt{top:calc((100% - var(--lift))/2);mask-image:linear-gradient(transparent,#000 1.5%,#000 94%,transparent)}
 }
 .big,.small,.pad,.circle{position:relative;font:400 2.1cqw/1 var(--font);letter-spacing:.012em;text-transform:uppercase;gap:.35em;white-space:nowrap;border-radius:1em}
 .big{
@@ -62,7 +84,7 @@ button:active,.pad.held{scale:.95;translate:0 .1em;filter:brightness(.94)}
 .big svg{width:.8em;height:.8em;filter:drop-shadow(.04em .075em .015em #9c2232)}
 .play{font-size:4.45cqw;min-height:7.26cqw;min-width:23.4cqw;padding:.21em .66em .32em;border-width:.073em;letter-spacing:.025em;gap:.24em;box-shadow:0 .055em .02em .064em #3f172d,0 .2em .21em -.02em #15275987,inset 0 .055em .01em #ff9968}
 .small{background:linear-gradient(#fffdeb 10%,#ffedbe 84%,#e7b566 85%);border:.135em solid #192043;color:#1a2a51;box-shadow:0 .135em .28em #08245348;min-height:3.9cqw;font-size:1.65cqw;padding:.49em 1.06em .62em}
-.help,.ranks{min-width:18.4cqw;font-size:1.81cqw;text-transform:none;}
+.help,.ranks{min-height:max(3.9cqw,calc(var(--link-size,30px) + 2px));min-width:18.4cqw;font-size:1.81cqw;text-transform:none;}
 .ranks{background:linear-gradient(#ffef96,#ffcb3e 84%,#f39c28 85%)}
 .ranks svg{width:1.23em;height:1.23em}
 #options{position:absolute;right:max(1.6cqw,env(safe-area-inset-right));top:max(1.4cqw,env(safe-area-inset-top));display:flex;gap:1cqw}
@@ -149,7 +171,7 @@ kbd svg{width:1.45cqw;height:1.45cqw}
 .circle{border-radius:50%}
 @media(max-height:520px) and (orientation:landscape){
  .homeActions{gap:1.5cqw}
- .help,.ranks{min-height:4.7cqw;font-size:2.05cqw}
+ .help,.ranks{min-height:max(4.7cqw,calc(var(--link-size,30px) + 2px));font-size:2.05cqw}
  .big:not(.play){min-height:5.5cqw}
  .board{margin-top:4.3cqw}
  .pad{border-width:2px}
@@ -407,12 +429,11 @@ kbd svg{width:1.45cqw;height:1.45cqw}
    --play-size:clamp(56px,8.3svh,77px);
    --menu-size:clamp(45px,5.9svh,55px);
    --menu-gap:clamp(12px,1.9svh,18px);
-   --menu-edge:calc(var(--inset-bottom) + 52px);
+   --menu-edge:calc(var(--inset-bottom) + 60px);
    --menu-height:calc(var(--play-size) + var(--menu-gap) + var(--menu-size) + var(--menu-edge));
    --art-space:calc(100svh - var(--cover-top) - var(--menu-height) + 35px);
  }
  #keyArt{top:calc(var(--cover-top) + var(--art-space)/2);height:min(56.25cqw,var(--art-space));transform:translateY(-50%)}
- #homeLinks img{width:116px}
 }
 @media(max-width:600px) and (max-aspect-ratio:4/5){
  #cover{background:linear-gradient(#031b4a,#082b67 40%,#6291e5 74%,#285499 86%,#092353)}
@@ -515,7 +536,6 @@ kbd svg{width:1.45cqw;height:1.45cqw}
 [data-screen="final"] .board{padding-block:3.17cqw 1.68cqw}
 @media(max-height:520px) and (orientation:landscape){
  #medals{font-size:16px;min-height:44px}
- [data-screen="home"] #options{right:max(12px,calc(env(safe-area-inset-right) - (100vw - 100cqw) / 2))}
  [data-screen="final"] #options{right:auto;left:max(12px,env(safe-area-inset-left))}
  [data-screen="final"] .board{margin-top:6.75cqw;margin-bottom:1.5cqw}
  #runMedals{font-size:1.85cqw;margin-bottom:.95cqw;min-height:4.4cqw}
@@ -539,7 +559,8 @@ kbd svg{width:1.45cqw;height:1.45cqw}
 @media(max-width:393px) and (orientation:portrait){
  #stage[data-screen="home"]:has(#fullscreen:not([hidden])) #medals span{display:none}
  #medals{padding-inline:.52em;min-width:44px}
- #stage[data-screen="home"] #options{gap:6px;left:9px;right:9px}
+ #stage[data-screen="home"]{--home-edge:max(9px,var(--inset-right))}
+ #stage[data-screen="home"] #options{gap:6px;left:9px}
 }
 @media(max-width:350px) and (orientation:portrait){
  #medals span{display:none}
