@@ -4,6 +4,15 @@ Outrun the chef, dodge the laundry and grab as many star biscuits as you can.
 
 **[Play solo in your browser](https://stuffed.northernsoftware.co.uk/)** · **[Download both modes](https://github.com/LiamMacP/dont-get-stuffed/releases/latest/download/Dont-Get-Stuffed.zip)**
 
+<details>
+<summary>For grown-ups · Unlock Classic mode</summary>
+
+Choose **Play → Classic** and enter `2512` (Christmas Day, 25/12) on the keypad. The **Course code** field is for sharing a route.
+
+The game starts in **Kids mode**. Both modes run at the same speed. In Classic, the chef serves roast turkey instead of sharing a carrot.
+
+</details>
+
 The website is single-player. For multiplayer or self-hosting, download and extract **`Dont-Get-Stuffed.zip`** from the [latest release](https://github.com/LiamMacP/dont-get-stuffed/releases/latest). GitHub’s automatic source archives omit the multiplayer host.
 
 You can move or rename either folder. Keep its files together.
