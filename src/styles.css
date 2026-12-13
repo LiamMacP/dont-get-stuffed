@@ -59,7 +59,7 @@ button:active,.pad.held{scale:.95;translate:0 .1em;filter:brightness(.94)}
 #repoLink svg{width:calc(var(--link-size)*.62);height:auto}
 #homeLinks a:focus-visible{outline:none}
 #homeLinks a:focus-visible::before{outline:3px solid var(--gold);outline-offset:2px}
-@media(hover:hover){#homeLinks a:hover::before{border-color:var(--gold);filter:brightness(1.15)}}
+@media(hover:hover){#homeLinks a:hover::before{border-color:var(--gold)}}
 #homeLinks a:active{translate:0 1px;scale:.96}
 @media(orientation:portrait){
  #stage[data-screen="home"]{--link-size:clamp(40px,5vw,52px)}
