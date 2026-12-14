@@ -2477,11 +2477,12 @@ function createHud(layer){
       }
     }
   }
-  function phoneHud(r){
+  function phoneHud(r,top,keepPlayer){
     group(0,topInset+36);
-    group(56,0,0,1.95);
-    drawName(nickname,0,22,42,413);meter(r);end();
-    const top=height>2300?339:269;
+    if(!keepPlayer){
+      group(56,0,0,1.95);
+      drawName(nickname,0,22,42,413);meter(r);end();
+    }
     textAt(r.metres+' m',55,top,112,paper,night,11,'left');
     textAt(r.score+' pts',1385,top,96,gold,night,10,'right');
     const pace=(Math.floor(r.pace*10)/10).toFixed(1)+'×';
@@ -2498,15 +2499,17 @@ function createHud(layer){
   let hudDirty=true;
   function invalidate(){hudDirty=true}
   document.fonts.addEventListener('loadingdone',invalidate);
-  let points,hp,shield,magnet,second,pace,healing;
+  let playerName,points,hp,shield,magnet,second,pace,healing;
   function draw(r){
     const seconds=Math.floor(r.time),speed=Math.floor(r.pace*10);
     const left=Math.max(0,Math.ceil((r.magnetEndTick-r.ticks)*Chase.STEP));
     const pulse=r.time-r.healedAt<1.65;
-    if(!hudDirty&&!healing&&!pulse&&points===r.score&&hp===r.hp&&shield===r.shield&&
-       left===magnet&&second===seconds&&pace===speed)return;
+    const samePlayer=!hudDirty&&!healing&&!pulse&&playerName===nickname&&
+      hp===r.hp&&shield===r.shield&&left===magnet;
+    if(samePlayer&&points===r.score&&second===seconds&&pace===speed)return;
+    const tallPhone=phoneZoom>1&&height>2300;
     if(hudDirty){
-      const size=phoneZoom>1?topInset+(height>2300?610:540):height>=1200?340:176;
+      const size=phoneZoom>1?topInset+(tallPhone?610:540):height>=1200?340:176;
       const rows=Math.ceil(size*scene.height/height);
       if(layer.width!==scene.width)layer.width=scene.width;
       if(layer.height!==rows)layer.height=rows;
@@ -2515,13 +2518,19 @@ function createHud(layer){
       hudContext.lineCap=hudContext.lineJoin='round';
       hudDirty=false
     }
-    points=r.score;hp=r.hp;shield=r.shield;magnet=left;second=seconds;pace=speed;healing=pulse;
+    playerName=nickname;points=r.score;hp=r.hp;shield=r.shield;magnet=left;
+    second=seconds;pace=speed;healing=pulse;
+    // Only tall phones leave a gap at y=270 between the hearts and the score.
+    const keepPlayer=tallPhone&&samePlayer;
     const prev=c;
     c=hudContext;
-    try{c.clearRect(0,0,W+1,height);paintHud(r)}finally{c=prev}
+    try{
+      c.clearRect(0,keepPlayer?topInset+270:0,W+1,height);
+      if(phoneZoom>1)phoneHud(r,tallPhone?339:269,keepPlayer);
+      else wideHud(r)
+    }finally{c=prev}
   }
-  function paintHud(r) {
-    if(phoneZoom>1){phoneHud(r);return}
+  function wideHud(r) {
     const tall=height>=1200, sy=tall?Math.min(138,padY*.23+12):0;
     group(0,sy);
     group(phoneWide?nameEdge:34,phoneWide?22:32,0,tall?1.22:1);
