@@ -1,0 +1,133 @@
+/* A snow-side notice shares the empty space between the player's thumbs. */
+#trailNews {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 47%;
+  z-index: 1;
+  pointer-events: none;
+  font: 400 clamp(15px, 1.87cqw, 32px)/1.03 var(--font);
+}
+#trailNews > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  border: 0.1em solid var(--ink);
+  border-radius: 0.73em;
+  padding: 0.3em 0.79em 0.37em;
+  box-shadow:
+    0 0.15em 0.24em #10276148,
+    inset 0 0.08em 0.06em #fff9e1aa;
+}
+#trailNews svg {
+  width: 1.05em;
+  height: 1.05em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.medalFlash {
+  background: linear-gradient(#fff5bd, #ffdb53 78%, #ffbc33);
+  color: #162046;
+}
+.medalFlash small {
+  display: block;
+  font: 900 0.61em/1.25 var(--body);
+  color: #8c1a2e;
+}
+.medalFlash strong {
+  font-weight: 400;
+  display: block;
+}
+#trailNews .medalFlash svg {
+  width: 1.75em;
+  height: 1.96em;
+  transform: rotate(-10deg);
+  stroke-width: 2.3;
+}
+.routeFork,
+.arrival {
+  background: linear-gradient(#264a83, #102758);
+  color: var(--cream);
+}
+.routeFork span {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  white-space: nowrap;
+}
+.routeFork span + span {
+  margin-left: 0.3em;
+  padding-left: 0.65em;
+  border-left: 1px solid #7396c7;
+}
+.routeFork svg,
+.arrival svg {
+  color: var(--gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #trailNews > div {
+    animation: slipIn 0.18s ease-out;
+  }
+  .medalFlash svg {
+    animation: awardPin 0.37s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes slipIn {
+    from {
+      transform: translateY(0.5em);
+      opacity: 0;
+    }
+  }
+  @keyframes awardPin {
+    from {
+      transform: rotate(-52deg) scale(0.46);
+    }
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  #trailNews {
+    top: auto;
+    transform: translateX(-50%);
+    bottom: calc(100% + 3dvh);
+    max-width: 94%;
+    font-size: clamp(17px, 4.8cqw, 25px);
+  }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 620px) {
+  #trailNews {
+    bottom: calc(100% + 2dvh);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #trailNews {
+    max-width: 31%;
+    font-size: clamp(14px, 2.06cqw, 20px);
+  }
+  #trailNews > div {
+    padding: 0.31em 0.49em 0.36em;
+    gap: 0.33em;
+  }
+  #trailNews .routeFork {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2em;
+    padding-inline: 0.9em;
+  }
+  .routeFork span + span {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .medalFlash small {
+    font-size: 0.74em;
+  }
+}
+[data-screen='count'] #trailNews {
+  display: none;
+}

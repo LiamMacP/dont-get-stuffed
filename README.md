@@ -58,13 +58,13 @@ Anyone who can reach the lobby can join or watch. **Keep it on private Wi-Fi** a
 
 ## Host single-player
 
-Find `index.html` in the extracted `Single Player` folder. Upload **only the contents of that folder** to your static host. Keep all files together, including licence notices. Open the site root or the subdirectory you chose, such as `/games/stuffed/`.
+Use the extracted `Single Player` folder or the [built game](docs/) from this repository. Upload **only the contents of that folder** to your static host. Keep the `assets/` directory and licence notices with the game. Open the site root or the subdirectory you chose, such as `/games/stuffed/`.
 
-For **[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)**, put the files at the root of your own repository. In **Settings → Pages**, choose **Deploy from a branch**, select your branch and `/(root)`, then save. If publishing a fork from `/docs`, remove `docs/CNAME` first.
+For **[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)**, put the files at the root of your own repository. In **Settings → Pages**, choose **Deploy from a branch**, select your branch and `/(root)`, then save. Leave out the official `CNAME` when copying the site. If building a fork, remove or replace `public/CNAME` before rebuilding.
 
 ### Preview locally
 
-Open a terminal in the folder containing `index.html` and start [Python’s local web server](https://docs.python.org/3/library/http.server.html).
+Open a terminal in the extracted `Single Player` folder or in `docs/` and start [Python’s local web server](https://docs.python.org/3/library/http.server.html).
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
@@ -75,6 +75,8 @@ Open [the game on this computer](http://127.0.0.1:8000/). Press **Ctrl+C** to st
 ## Play the same course
 
 Jump with ↑, W or Space. Slide with ↓ or S. On a phone, swipe up or down, or tap the buttons. Hold Slide for longer obstacles.
+
+After losing a heart, the gold ring protects you for one second. Another hit during that second still breaks your streak. You can keep collecting biscuits.
 
 For a solo challenge, use the same version, choose **Play** and enter a shared **Course code** such as `SPROUT` (up to eight letters or numbers). You’ll get the same obstacles and route choices. In Family Race, the host chooses for everyone.
 
@@ -93,28 +95,59 @@ Use the full-screen button where supported. On iPhone, save your Star pass first
 
 ## Edit the game
 
-This repository includes the [single-player source](src/) and [shared assets](docs/). The multiplayer host ships as a ready-to-run bundle in the release ZIP.
+The single-player game uses TypeScript, Canvas and Vite. Use the Node.js version in [`.node-version`](.node-version) and run these commands from the repository root.
 
-1. Clone or extract the repository. In the folder containing both `src/` and `docs/`, run the [local preview command](#preview-locally).
-2. Open [the editable game](http://127.0.0.1:8000/src/). Edit `src/game.js`, `src/styles.css` or `src/index.html` and reload. No build step is needed.
-3. To share your changes, keep `src/` and `docs/` side by side and link to `src/`. The optimised game in `docs/` stays unchanged.
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL Vite prints. Changes reload as you edit. Players need only a browser and a static host. The Family Race host ships separately in the release ZIP.
+
+| To change | Start here |
+| --- | --- |
+| Page markup, startup and the animation loop | [index.html](index.html), [main.ts](src/main.ts), [loop.ts](src/loop.ts) |
+| Course codes, obstacles and the 120 Hz simulation | [src/engine/](src/engine/) |
+| Starting a round, handling hits and saving the result | [round.ts](src/round.ts), [play.ts](src/play.ts) |
+| Outfits, medals, scores and Star passes | [src/progression/](src/progression/) |
+| Canvas drawings, camera layout and HUD | [src/rendering/](src/rendering/) |
+| Menus, controls, audio and styles | [src/ui/](src/ui/), [src/controls/](src/controls/), [src/audio/](src/audio/), [src/styles/](src/styles/) |
+| Illustrations, fonts, manifest and licence notices | [public/](public/) |
+
+**Treat `docs/` as generated output.** Run `npm run build` to type-check and replace it with the production site. Vite bundles the TypeScript and CSS and copies `public/` into the site. Run `npm run preview` to play that build locally. Include the updated `docs/` files with your source changes, including any removed bundles.
 
 ## Contributing
 
-Run `node --test test/site.test.mjs` from the repository root with the Node.js version in [`.node-version`](.node-version). No npm install is needed. GitHub Actions runs the same checks on pull requests and pushes to `main`, covering JavaScript syntax, local assets and the hashes in published filenames.
+Run `npm run check` before opening a pull request. [CI](.github/workflows/ci.yml) runs the same checks and a Chromium test on pull requests, pushes to `main` and before each Pages release.
+
+| Command | What it does |
+| --- | --- |
+| `npm run typecheck` | Check the TypeScript source and Vite configuration in strict mode. |
+| `npm run lint` | Run ESLint on source, tests and configuration. |
+| `npm run format` | Apply Prettier. Use `npm run format:check` to check without writing. |
+| `npm test` | Run the Node tests and compare every file in `docs/` with a fresh in-memory production build. |
+| `npm run test:browser` | Play the built game under a subdirectory in headless Chromium and verify that a score survives a reload. |
+
+For a quick rules check while editing, run `node --test test/game.test.mjs test/motion.test.mjs test/progression.test.mjs`. These tests import the TypeScript directly. They cover both fork choices, hit recovery, frame timing, medals, leaderboards, saved outfits and Star pass transfers.
+
+To run the browser test locally, install Chromium once with `npx playwright install --only-shell chromium`. Repeat after updating Playwright. The test starts and stops its own preview server and uses a temporary browser profile.
 
 Keep each commit focused on one change. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) such as `fix(menu): keep icons visible on hover`. To check commit titles locally, review [the hook](.githooks/commit-msg) and run `git config --local core.hooksPath .githooks` in your clone.
 
 To release the official site, merge a separate pull request from `main` into `gh-pages`. [Deploy to GitHub Pages](.github/workflows/pages.yml) reruns the [CI checks](.github/workflows/ci.yml) on the release commit and publishes only `docs/`. To redeploy, select **Run workflow** on the same workflow and choose `gh-pages`.
 
-Keep **Settings → Pages → Source** set to **GitHub Actions** and restrict the `github-pages` environment to the `gh-pages` branch. The test and packaging jobs have read-only access. Only the deployment job can publish to Pages and request an identity token. Pin external actions to full commit SHAs. Dependabot checks for updates weekly.
+Keep **Settings → Pages → Source** set to **GitHub Actions** and restrict the `github-pages` environment to the `gh-pages` branch. The test and packaging jobs have read-only access. Only the deployment job can publish to Pages and request an identity token. Pin external actions to full commit SHAs.
+
+[Dependabot](.github/dependabot.yml) checks npm packages and GitHub Actions weekly. Routine releases become eligible after seven days. [GitHub excludes security updates from this cooldown](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown). Dependabot skips TypeScript 7.x until the installed `typescript-eslint` supports it. Remove the `typescript` ignore rule when that support lands.
+
+If a tooling update changes the production output, run `npm ci` and `npm run build` on the update branch and include the regenerated `docs/` files.
 
 Use [Issues](https://github.com/LiamMacP/dont-get-stuffed/issues) for gameplay bugs. Please [report security issues privately](SECURITY.md).
 
 ## Licences
 
 - Northern Software Limited releases the game code under the [MIT licence](LICENSE).
-- The five illustrations and game icon have [separate terms](docs/licences.txt). You may host them with the game, including a modified version. Keep the notices with your copy.
-- Lilita One and Nunito retain their [SIL Open Font Licences](docs/licences.txt).
+- The five illustrations and game icon have [separate terms](public/licences.txt). You may host them with the game, including a modified version. Keep the notices with your copy.
+- Lilita One and Nunito retain their [SIL Open Font Licences](public/licences.txt).
 - `Licences.txt` beside `host.cjs` includes the notices for ws, uqr and fflate.
 - The GitHub logo is a trademark of GitHub, Inc. The festive Motiv logo is separate from the MIT-licensed game code and the game artwork.
