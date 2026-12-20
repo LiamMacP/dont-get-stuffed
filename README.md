@@ -105,7 +105,9 @@ Run `node --test test/site.test.mjs` from the repository root with the Node.js v
 
 Keep each commit focused on one change. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) such as `fix(menu): keep icons visible on hover`. To check commit titles locally, review [the hook](.githooks/commit-msg) and run `git config --local core.hooksPath .githooks` in your clone.
 
-The official site publishes from `/docs` on `gh-pages`. A separate release pull request promotes tested changes from `main`.
+To release the official site, merge a separate pull request from `main` into `gh-pages`. [Deploy to GitHub Pages](.github/workflows/pages.yml) reruns the [CI checks](.github/workflows/ci.yml) on the release commit and publishes only `docs/`. To redeploy, select **Run workflow** on the same workflow and choose `gh-pages`.
+
+Keep **Settings → Pages → Source** set to **GitHub Actions** and restrict the `github-pages` environment to the `gh-pages` branch. The test and packaging jobs have read-only access. Only the deployment job can publish to Pages and request an identity token. Pin external actions to full commit SHAs. Dependabot checks for updates weekly.
 
 Use [Issues](https://github.com/LiamMacP/dont-get-stuffed/issues) for gameplay bugs. Please [report security issues privately](SECURITY.md).
 
