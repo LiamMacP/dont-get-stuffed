@@ -20,25 +20,58 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   package:
-    name: Package the site
+    name: Prepare the release and rollback
     needs: check
     permissions:
+      actions: read
       contents: read
+    outputs:
+      fallback: ${{ steps.baseline.outputs.fallback }}
+      previous: ${{ steps.baseline.outputs.previous }}
+      attempt: ${{ github.run_attempt }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Identify the last release that passed live verification
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/pages-baseline.mjs
+      - name: Extract the verified site without rebuilding it
+        env:
+          FALLBACK: ${{ steps.baseline.outputs.fallback }}
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/rollback"
+          git archive "$FALLBACK:docs" | tar -x -C "$RUNNER_TEMP/rollback"
+          test -s "$RUNNER_TEMP/rollback/index.html"
+          echo "Prepared rollback to $FALLBACK." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the verified fallback
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          name: rollback-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rollback
       - name: Upload the published game
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
+          name: release-${{ github.run_attempt }}
           path: docs
 
   deploy:
     name: Deploy the site
     needs: package
+    outputs:
+      attempt: ${{ github.run_attempt }}
     permissions:
       pages: write
       id-token: write
@@ -51,19 +84,27 @@ jobs:
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: release-${{ needs.package.outputs.attempt }}
 
   verify:
     name: Verify the live game
-    needs: deploy
+    needs: [package, deploy]
     permissions:
       contents: read
+    env:
+      RELEASE_SHA: ${{ github.sha }}
+      PREVIOUS_RELEASE: ${{ needs.package.outputs.fallback }}
+    outputs:
+      live: ${{ steps.live.outcome }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Check out the release and its previous Pages build
+    timeout-minutes: 15
+    steps: &verify-site
+      - name: Check out the deployed release and its history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -75,6 +116,45 @@ jobs:
       - name: Install Chromium and WebKit
         run: npx playwright install --with-deps --only-shell chromium webkit
       - name: Check live files, gameplay and saved scores
+        id: live
+        run: timeout 9m npm run test:live
+
+  rollback:
+    name: Restore the last verified site
+    needs: [package, deploy, verify]
+    # A retry of just the failed checks must never undo a later deployment.
+    if: >-
+      ${{ failure() && !cancelled() && needs.deploy.result == 'success' &&
+          needs.deploy.outputs.attempt == github.run_attempt &&
+          needs.verify.result == 'failure' && needs.verify.outputs.live == 'failure' }}
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.restore.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Republish the pre-staged site
+        id: restore
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: rollback-${{ needs.package.outputs.attempt }}
+      - name: Record the restored revision
         env:
-          PREVIOUS_RELEASE: HEAD^1
-        run: npm run test:live
+          FALLBACK: ${{ needs.package.outputs.fallback }}
+        run: echo "Restored $FALLBACK after the live checks failed for $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+
+  verify-rollback:
+    name: Verify the restored game
+    needs: [package, rollback]
+    if: ${{ !cancelled() && needs.rollback.result == 'success' }}
+    permissions:
+      contents: read
+    env:
+      RELEASE_SHA: ${{ needs.package.outputs.fallback }}
+      PREVIOUS_RELEASE: ${{ needs.package.outputs.previous }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps: *verify-site
