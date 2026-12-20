@@ -126,17 +126,36 @@ Run `npm run check` before opening a pull request. [CI](.github/workflows/ci.yml
 | `npm run lint` | Run ESLint on source, tests and configuration. |
 | `npm run format` | Apply Prettier. Use `npm run format:check` to check without writing. |
 | `npm test` | Run the Node tests and compare every file in `docs/` with a fresh in-memory production build. |
-| `npm run test:browser` | Play the built game under a subdirectory in headless Chromium and verify that a score survives a reload. |
+| `npm run test:browser` | Play a local build under a subdirectory in Chromium and test how the release check handles stale or missing files. |
+| `npm run test:live` | Compare the official site with `docs/`, play both modes and check that a score from the previous release still loads. |
 
 For a quick rules check while editing, run `node --test test/game.test.mjs test/motion.test.mjs test/progression.test.mjs`. These tests import the TypeScript directly. They cover both fork choices, hit recovery, frame timing, medals, leaderboards, saved outfits and Star pass transfers.
 
-To run the browser test locally, install Chromium once with `npx playwright install --only-shell chromium`. Repeat after updating Playwright. The test starts and stops its own preview server and uses a temporary browser profile.
+To run the local browser tests, install Chromium once with `npx playwright install --only-shell chromium`. Repeat after updating Playwright. The tests start and stop their own preview servers and use temporary browser profiles.
 
 Keep each commit focused on one change. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) such as `fix(menu): keep icons visible on hover`. To check commit titles locally, review [the hook](.githooks/commit-msg) and run `git config --local core.hooksPath .githooks` in your clone.
 
-To release the official site, merge a separate pull request from `main` into `gh-pages`. [Deploy to GitHub Pages](.github/workflows/pages.yml) reruns the [CI checks](.github/workflows/ci.yml) on the release commit and publishes only `docs/`. To redeploy, select **Run workflow** on the same workflow and choose `gh-pages`.
+### Release and verify the official site
 
-Keep **Settings → Pages → Source** set to **GitHub Actions** and restrict the `github-pages` environment to the `gh-pages` branch. The test and packaging jobs have read-only access. Only the deployment job can publish to Pages and request an identity token. Pin external actions to full commit SHAs.
+Merge a separate pull request from `main` into `gh-pages`. [Deploy to GitHub Pages](.github/workflows/pages.yml) reruns the [CI checks](.github/workflows/ci.yml) on the release commit and publishes only `docs/`. To redeploy, select **Run workflow** on the same workflow and choose `gh-pages`.
+
+After publication, **Verify the live game** runs with read-only access. It waits for the homepage and public files at the domain in `docs/CNAME` to match the release byte for byte. It then plays SPROUT in Kids mode on desktop Chromium and Classic mode in WebKit with iPhone emulation. The checks cover touch practice, pause and resume, the 119-point score after a reload, browser errors and failed requests. The tests use isolated profiles and block the analytics beacon.
+
+For the upgrade check, the job serves the previous Pages commit's `docs/` locally, plays a chase and loads that test player's saved score on the live leaderboard. A failure marks the workflow red after publication. The site stays live. Inspect the failing check and rerun the failed job if the issue was temporary.
+
+To repeat the checks locally, use a checkout whose `docs/` matches the live release. Git and `tar` are needed for the previous build. After `npm ci`, run
+
+```sh
+git fetch origin gh-pages
+npx playwright install --only-shell chromium webkit
+npm run test:live
+```
+
+The local command reads the previous release from `origin/gh-pages^1`. Set `PREVIOUS_RELEASE` to test another commit.
+
+Keep **Settings → Pages → Source** set to **GitHub Actions** and restrict the `github-pages` environment to the `gh-pages` branch. Only the deployment job can publish to Pages and request an identity token. Pin external actions to full commit SHAs.
+
+### Maintenance
 
 [Dependabot](.github/dependabot.yml) checks npm packages and GitHub Actions weekly. Routine releases become eligible after seven days. [GitHub excludes security updates from this cooldown](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown). Dependabot skips TypeScript 7.x until the installed `typescript-eslint` supports it. Remove the `typescript` ignore rule when that support lands.
 

@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
     "test:browser": "node --test test/browser/*.test.mjs",
+    "test:live": "node --test test/live/*.test.mjs",
     "lint": "eslint src test vite.config.ts eslint.config.js",
     "format": "prettier --write src test vite.config.ts eslint.config.js index.html",
     "format:check": "prettier --check src test vite.config.ts eslint.config.js index.html",
