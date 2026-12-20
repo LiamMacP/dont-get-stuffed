@@ -70,7 +70,8 @@ function resetSavedData(all: boolean) {
         if (!Travel.clear()) saved = false;
         if (!AudioGame.restoreDefaults()) saved = false;
         if (!TouchFeedback.reset()) saved = false;
-        view.steady = reduced;
+        view.steadyPreference = null;
+        view.autoSteady = reduced;
         resizeBuffer(stage.clientWidth);
         try {
           localStorage.removeItem('dgs-practised');

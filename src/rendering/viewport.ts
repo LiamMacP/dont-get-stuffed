@@ -43,19 +43,11 @@ export function fit() {
   hud.invalidate();
 }
 export function resizeBuffer(w: number) {
-  // Keep the menus and results sharp. In Performance mode, limit only
-  // the chase canvas and leave the controls at the display resolution.
-  const performanceRun =
-    view.steady && ['play', 'count', 'end', 'pause', 'practice'].includes(game.screen);
-  // Fit two samples per CSS pixel on phones and native 1080p on desktop.
-  // The slow-frame fallback and Performance mode keep their old budgets.
-  const pixels = performanceRun
-    ? 680000
-    : view.lighterPaint
-      ? 780000
-      : view.phoneZoom > 1 || view.phoneWide
-        ? 1500000
-        : 2080000;
+  // Limit only the chase canvas. Menus and results keep their normal resolution.
+  const chase = ['play', 'count', 'end', 'pause', 'practice'].includes(game.screen);
+  let pixels = view.phoneZoom > 1 || view.phoneWide ? 1500000 : 2080000;
+  if (chase && view.steady) pixels = 680000;
+  else if (chase && view.lighterPaint) pixels = 780000;
   view.density = Math.min(
     1.4,
     Math.sqrt(pixels / (W * view.height)),

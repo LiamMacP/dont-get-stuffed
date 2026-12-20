@@ -10,7 +10,6 @@ import {
   line,
   oval,
   end,
-  lazySprite,
   useContext,
   clamp,
   grad,
@@ -58,8 +57,8 @@ export function snowfall(t: number, height: number, scroll = 0, title = false) {
   }
   c.globalAlpha = 1;
 }
-function fence(x: number, y: number, scale: number) {
-  group(x, y, 0, scale);
+function fence(x: number) {
+  group(x, 540);
   box(-6, -42, 174, 12, 4, '#514773', '#292a57', 2);
   box(-5, -47, 170, 8, 4, '#b4d5ff');
   box(-6, -18, 174, 10, 3, '#534679', '#282655', 2);
@@ -78,17 +77,32 @@ function fence(x: number, y: number, scale: number) {
   }
   end();
 }
-const fenceArt = lazySprite(
-  164 * 5 + 28,
-  92,
-  () => {
-    for (let i = 0; i < 5; i++) fence(14 + i * 164, 76, 1);
-  },
-  1.5,
-);
-let landscape: ReturnType<typeof prepareLandscape> & { route?: number; pan?: number };
-// Hold the moon and mountains still. Only the landmarks, fence and snow
-// need to scroll, so the sky needs just one screen of cached artwork.
+const snowWidth = 1490;
+function snowfield(width: number, bottom: number) {
+  c.beginPath();
+  c.moveTo(-2, 531);
+  for (let i = 0; i <= width + 5; i += 5)
+    c.lineTo(i, 532 + 6 * sin((3 * TAU * i) / snowWidth) + 3 * sin((7 * TAU * i) / snowWidth));
+  c.lineTo(width + 2, bottom + 2);
+  c.lineTo(-2, bottom + 2);
+  c.closePath();
+  paint(grad(527, 638, '#dcecff', '#adcfff', '#8eb7f0', '#c6e1fc'));
+  c.fillStyle = grad(574, Math.max(804, bottom), '#ffffff00', '#ecf8ff', '#b0d5ff', '#75a6ee');
+  c.fillRect(0, 574, width, bottom - 572);
+  for (let offset = 0; offset < width; offset += snowWidth) {
+    for (let i = 0; i < flecks.length; i++) {
+      const [x, y, r] = flecks[i];
+      const sy = 539 + y * (bottom - 524),
+        sx = x + 25 + offset;
+      if (i % 8 === 0) twinkle(sx, sy, 2 + r * 5, '#f3fbff');
+      else
+        oval(sx, sy, 3 + r * r * 24, 0.5 + r * 1.9, i % 2 ? '#ffffff6b' : '#628bd836', null, 0, -0.04);
+    }
+  }
+}
+let landscape: ReturnType<typeof prepareLandscape>;
+// Give each scrolling strip an extra repeat. The compositor can move it
+// at fractional positions without scaling and copying it on every frame.
 function prepareLandscape(top: number, bottom: number, scale: number) {
   const bh = 820 + Math.min(-top, 360),
     bw = bh * 2.5;
@@ -99,6 +113,9 @@ function prepareLandscape(top: number, bottom: number, scale: number) {
       prev = c;
     layer.width = Math.ceil(w * res);
     layer.height = Math.ceil(h * res);
+    layer.style.width = (100 * w) / visible + '%';
+    layer.style.height = (100 * h) / (bottom - top) + '%';
+    layer.style.top = (100 * (y - top)) / (bottom - top) + '%';
     useContext(layer.getContext('2d')!);
     c.scale(layer.width / w, layer.height / h);
     c.translate(0, -y);
@@ -123,50 +140,60 @@ function prepareLandscape(top: number, bottom: number, scale: number) {
     c.fillStyle = grad(310, 550, '#132a5400', '#263e8294');
     c.fillRect(0, 310, visible, 240);
   });
-  // The broad snow gradient has no lettering or fine edges. Keep the
-  // extra samples for the characters, obstacles and HUD.
+  const fenceWidth = 164;
+  const rail = strip(visible + fenceWidth, 464, 92, () => {
+    for (let x = -fenceWidth; x < visible + fenceWidth + 12; x += fenceWidth) fence(x);
+  });
+  const res = Math.min(0.8, scale * view.density);
   const snow = strip(
-    1490,
+    visible + snowWidth,
     516,
     bottom - 515,
-    () => {
-      c.beginPath();
-      c.moveTo(-2, 531);
-      for (let i = 0; i <= 1490; i += 5)
-        c.lineTo(i, 532 + 6 * sin((3 * TAU * i) / 1490) + 3 * sin((7 * TAU * i) / 1490));
-      c.lineTo(1490, bottom + 2);
-      c.lineTo(0, bottom + 2);
-      c.closePath();
-      paint(grad(527, 638, '#dcecff', '#adcfff', '#8eb7f0', '#c6e1fc'));
-      c.fillStyle = grad(574, Math.max(804, bottom), '#ffffff00', '#ecf8ff', '#b0d5ff', '#75a6ee');
-      c.fillRect(0, 574, 1490, bottom - 572);
-      for (let i = 0; i < 76; i++) {
-        const [x, y, r] = flecks[i];
-        const sy = 539 + y * (bottom - 524),
-          sx = x + 25;
-        if (i % 8 === 0) twinkle(sx, sy, 2 + r * 5, '#f3fbff');
-        else
-          oval(sx, sy, 3 + r * r * 24, 0.5 + r * 1.9, i % 2 ? '#ffffff6b' : '#628bd836', null, 0, -0.04);
-      }
-    },
-    Math.min(0.8, scale * view.density),
+    () => snowfield(visible + snowWidth, bottom),
+    res,
   );
-  // Leave the immutable sky behind the transparent action canvas. The
-  // browser can composite the same pixels without us copying them per tick.
-  sky.style.height = (100 * (low - top)) / (bottom - top) + '%';
-  sky.style.top = '0';
   const horizon = $('horizon');
-  horizon.replaceChildren(sky);
-  let fixed = null;
-  if (view.steady) {
-    // Only the lower part needs refreshing when a bridge changes district.
-    const edge = Math.max(top, 156);
-    fixed = strip(visible, edge, bottom - edge, () => {});
-    fixed.style.height = (100 * (bottom - edge)) / (bottom - top) + '%';
-    fixed.style.bottom = '0';
-    horizon.append(fixed);
+  horizon.replaceChildren(sky, rail, snow);
+  let district: HTMLCanvasElement | undefined;
+  let route = -1,
+    pan: number | undefined;
+  function move(layer: HTMLCanvasElement, offset: number, repeat: number) {
+    layer.style.transform =
+      'translate3d(' + (-100 * mod(offset, repeat)) / (visible + repeat) + '%,0,0)';
   }
-  return { sky, snow, top, bottom, scale, fixed };
+  function position(scroll: number) {
+    const run = game.run;
+    const next = run && !run.practice ? run.route : -1;
+    if (next !== route) {
+      route = next;
+      district?.remove();
+      district = undefined;
+      if (route !== -1) {
+        const width = visible + RouteArt.districtWidth;
+        district = strip(width, 280, 250, () => RouteArt.district(route, width), res);
+        rail.before(district);
+      }
+      pan = undefined;
+    }
+    if (pan !== scroll) {
+      if (district) move(district, scroll * 0.165, RouteArt.districtWidth);
+      move(rail, scroll * 0.24, fenceWidth);
+      move(snow, scroll * 0.56, snowWidth);
+      pan = scroll;
+    }
+    if (district && run) {
+      const fade = view.steady
+        ? 1
+        : run.fork
+          ? run.fork.time - run.time
+          : run.entered
+            ? run.time - run.entered
+            : 1;
+      const opacity = String(clamp(fade / 0.66, 0, 1));
+      if (district.style.opacity !== opacity) district.style.opacity = opacity;
+    }
+  }
+  return { top, bottom, scale, position };
 }
 export function backdrop(scroll: number, t: number) {
   const scale = view.phoneZoom > 1 ? 1.45 : 1;
@@ -178,31 +205,12 @@ export function backdrop(scroll: number, t: number) {
     c.fillRect(0, -view.padY, W, view.height);
     return;
   }
-  if (
-    !landscape ||
-    top !== landscape.top ||
-    bottom !== landscape.bottom ||
-    scale !== landscape.scale ||
-    Boolean(landscape.fixed) !== view.steady
-  ) {
+  if (!landscape || top !== landscape.top || bottom !== landscape.bottom || scale !== landscape.scale) {
     landscape = prepareLandscape(top, bottom, scale);
   }
   c.clearRect(-1, -view.padY - 1, W + 2, view.height + 2);
-  if (view.steady) {
-    const route = game.run && !game.run.practice ? game.run.route : -1;
-    if (landscape.route === route && landscape.pan === scroll) return;
-    const previous = c;
-    useContext(landscape.fixed!.getContext('2d')!);
-    try {
-      c.clearRect(-1, top - 1, visible + 2, bottom - top + 2);
-      drawHills(scroll, visible, bottom);
-      landscape.route = route;
-      landscape.pan = scroll;
-    } finally {
-      useContext(previous);
-    }
-    return;
-  }
+  landscape.position(scroll);
+  if (view.steady) return;
   group(0, F, 0, scale);
   c.translate(0, -F);
   c.beginPath();
@@ -212,15 +220,5 @@ export function backdrop(scroll: number, t: number) {
   }
   c.fillStyle = '#fff3cc';
   c.fill();
-  drawHills(scroll, visible, bottom);
   end();
-}
-function drawHills(scroll: number, visible: number, bottom: number) {
-  const snow = landscape.snow;
-  RouteArt.district(scroll, visible);
-  for (let x = -mod(scroll * 0.24, 820); x < visible + 12; x += 820)
-    c.drawImage(fenceArt(), x - 14, 464, 848, 92);
-  if (view.lighterPaint && !view.steady) c.imageSmoothingEnabled = false;
-  for (let x = -mod(scroll * 0.56, 1490); x < visible; x += 1490)
-    c.drawImage(snow, x, 516, 1491, bottom - 515);
 }
