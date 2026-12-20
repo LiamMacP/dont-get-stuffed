@@ -5,6 +5,10 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { Script } from 'node:vm';
 
+// Load the game rules up to the start of the canvas code.
+const [rules] = readFileSync('src/game.js', 'utf8').split('// actors.js');
+const { Chase, Medals } = new Script(rules + '\n({ Chase, Medals })', { filename: 'src/game.js' }).runInNewContext();
+
 function checkFile(referrer, path) {
   // Resolve URLs from the preview's repository root or the published docs/ root.
   const root = referrer.startsWith('docs/') ? 'docs/' : '';
@@ -57,4 +61,32 @@ test('published asset names match their SHA-256 prefixes', () => {
     const digest = hash('sha256', readFileSync(join('docs', name)));
     assert.equal(digest.slice(0, 12), match[1], name);
   }
+});
+
+test('losing a heart gives one second of protection that further collisions cannot extend', () => {
+  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+  const hits = [];
+  const step = () => Chase.tick(run, (kind, item) => {
+    if (kind === 'hit') hits.push(item.type);
+  });
+  const gift = () => ({ type: 'gift', shape: Chase.gifts[1], x: run.dist });
+  run.track = [gift()];
+  step();
+  assert.equal(run.hp, 2);
+
+  // Touch a line on the last protected tick, then another gift exactly one second after the hit.
+  const expiry = run.ticks + 1 / Chase.STEP;
+  while (run.ticks < expiry - 2) step();
+  run.track = [
+    { type: 'line', action: 'slide', shape: Chase.lines[0], x: run.dist },
+    { type: 'cookie', x: run.dist, y: 72 },
+  ];
+  step();
+  assert.equal(run.hp, 2);
+  assert.equal(run.cookies, 1);
+
+  run.track.push(gift());
+  step();
+  assert.equal(run.hp, 1);
+  assert.deepEqual(hits, ['gift', 'gift']);
 });
