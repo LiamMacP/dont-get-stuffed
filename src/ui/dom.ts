@@ -12,7 +12,7 @@ type InputId =
   | 'effectsVolume';
 type ElementFor<Id> = Id extends InputId
   ? HTMLInputElement
-  : Id extends 'scene' | 'hudLayer'
+  : Id extends 'scene' | 'hudLayer' | 'scoreLayer'
     ? HTMLCanvasElement
     : Id extends 'village' | 'carrot' | 'roast'
       ? HTMLImageElement

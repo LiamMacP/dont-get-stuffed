@@ -109,22 +109,26 @@ function prepareLandscape(top: number, bottom: number, scale: number) {
   const visible = W / scale,
     low = 550;
   function strip(w: number, y: number, h: number, paintIt: () => void, res = scale * view.density) {
-    const layer = document.createElement('canvas'),
-      prev = c;
+    const layer = document.createElement('canvas');
     layer.width = Math.ceil(w * res);
     layer.height = Math.ceil(h * res);
     layer.style.width = (100 * w) / visible + '%';
     layer.style.height = (100 * h) / (bottom - top) + '%';
     layer.style.top = (100 * (y - top)) / (bottom - top) + '%';
-    useContext(layer.getContext('2d')!);
-    c.scale(layer.width / w, layer.height / h);
-    c.translate(0, -y);
+    const ctx = layer.getContext('2d')!;
+    ctx.scale(layer.width / w, layer.height / h);
+    ctx.translate(0, -y);
+    paintStrip(ctx, paintIt);
+    return layer;
+  }
+  function paintStrip(ctx: CanvasRenderingContext2D, paintIt: () => void) {
+    const prev = c;
+    useContext(ctx);
     try {
       paintIt();
     } finally {
       useContext(prev);
     }
-    return layer;
   }
   const sky = strip(visible, top, low - top, () => {
     // The moon is two thirds of the way across the original landscape.
@@ -154,9 +158,14 @@ function prepareLandscape(top: number, bottom: number, scale: number) {
   );
   const horizon = $('horizon');
   horizon.replaceChildren(sky, rail, snow);
+  const width = visible + RouteArt.districtWidth;
   let district: HTMLCanvasElement | undefined;
   let route = -1,
     pan: number | undefined;
+  function paintDistrict() {
+    c.clearRect(0, 280, width + 1, 251);
+    RouteArt.district(route, width);
+  }
   function move(layer: HTMLCanvasElement, offset: number, repeat: number) {
     layer.style.transform =
       'translate3d(' + (-100 * mod(offset, repeat)) / (visible + repeat) + '%,0,0)';
@@ -166,11 +175,13 @@ function prepareLandscape(top: number, bottom: number, scale: number) {
     const next = run && !run.practice ? run.route : -1;
     if (next !== route) {
       route = next;
-      district?.remove();
-      district = undefined;
-      if (route !== -1) {
-        const width = visible + RouteArt.districtWidth;
-        district = strip(width, 280, 250, () => RouteArt.district(route, width), res);
+      // Reuse the same large bitmap from bridge to bridge.
+      if (route === -1) {
+        district?.remove();
+        district = undefined;
+      } else if (district) paintStrip(district.getContext('2d')!, paintDistrict);
+      else {
+        district = strip(width, 280, 250, paintDistrict, res);
         rail.before(district);
       }
       pan = undefined;
