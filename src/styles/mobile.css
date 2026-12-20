@@ -1,0 +1,596 @@
+/* Touch controls sit clear of the phone's screen cutout and home bar. */
+#stage {
+  --inset-top: env(safe-area-inset-top, 0px);
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
+  --inset-left: env(safe-area-inset-left, 0px);
+  --inset-right: env(safe-area-inset-right, 0px);
+}
+@media (pointer: coarse) {
+  .pad {
+    transition: none;
+    -webkit-touch-callout: none;
+  }
+  #options .circle,
+  #skip {
+    min-height: 44px;
+  }
+  #options .circle {
+    min-width: 44px;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #options {
+    top: calc(var(--inset-top) + 9px);
+    right: 12px;
+    gap: 9px;
+  }
+  #stage[data-screen='home'] #options {
+    left: calc(var(--inset-left) + var(--home-pad));
+  }
+  #shop {
+    margin-right: auto;
+  }
+  .shopLink {
+    font-size: 18px;
+    min-height: 44px;
+  }
+  #touch {
+    bottom: max(6.5dvh, calc(var(--inset-bottom) + 16px));
+    padding: 0 4.3vw;
+  }
+  .pad {
+    width: 43.3vw;
+    height: clamp(74px, 10.6dvh, 98px);
+    font-size: clamp(25px, 7.4vw, 38px);
+    padding: 0 2px 4px;
+    border-radius: 19px;
+    border: 3px solid var(--cream);
+    box-shadow:
+      0 4px 0 2px var(--ink),
+      0 10px 12px #08245340,
+      inset 0 2px 1px #99c2ff;
+  }
+  #jump {
+    box-shadow:
+      0 4px 0 2px #102641,
+      0 10px 12px #08245340,
+      inset 0 2px 1px #99efc3;
+  }
+  #skip {
+    top: calc(var(--inset-top) + 9px);
+    left: 12px;
+    font-size: 17px;
+  }
+  #ready {
+    bottom: max(8dvh, calc(var(--inset-bottom) + 18px));
+    min-height: 60px;
+    font-size: 25px;
+  }
+  .coaching {
+    top: max(14dvh, calc(var(--inset-top) + 66px));
+  }
+  .coaching h1 {
+    font-size: clamp(26px, 7vw, 38px);
+  }
+  .coaching p {
+    font-size: clamp(16px, 4.4vw, 22px);
+    max-width: 84cqw;
+  }
+  .homeActions {
+    gap: 14px;
+  }
+  .homeActions .play {
+    min-height: 66px;
+    min-width: 55vw;
+    font-size: clamp(31px, 9.5vw, 45px);
+  }
+  .ranks,
+  .help {
+    min-height: 47px;
+    min-width: 52vw;
+    font-size: clamp(18px, 5vw, 23px);
+  }
+  #homeScreen {
+    top: calc(46% + 15cqw);
+  }
+  #keyArt {
+    top: 46%;
+  }
+  [data-screen='setup'] #options,
+  [data-screen='shop'] #options,
+  [data-screen='scores'] #options,
+  [data-screen='help'] #options {
+    display: none;
+  }
+  .sheet {
+    padding: max(4px, var(--inset-top)) 0 var(--inset-bottom);
+    overscroll-behavior: contain;
+  }
+  .board .close {
+    width: 42px;
+    height: 42px;
+    top: -12px;
+    right: -9px;
+    min-width: 0;
+    min-height: 0;
+  }
+  [data-screen='shop'] .board {
+    width: min(91.5vw, 470px);
+    zoom: 1;
+    padding: clamp(24px, 3.8vh, 39px) 3.2vw 20px;
+    margin: 37px auto 13px;
+    border-width: 3px;
+    border-radius: 26px;
+  }
+  [data-screen='shop'] .board h1 {
+    font-size: clamp(28px, 7.75vw, 42px);
+  }
+  [data-screen='shop'] .modes {
+    width: 100%;
+    margin: 12px 0 6px;
+    border-radius: 14px;
+    padding: 3px;
+    gap: 3px;
+  }
+  [data-screen='shop'] .mode {
+    flex: 1;
+    min-width: 0;
+    min-height: 43px;
+    font-size: clamp(16px, 4.6vw, 21px);
+    gap: 6px;
+    border-radius: 10px;
+  }
+  .mode svg {
+    width: 1.42em;
+    height: 1.42em;
+  }
+  .tin {
+    font-size: 25px;
+  }
+  #saving {
+    font-size: 15px;
+    margin-top: 5px;
+  }
+  .wares {
+    margin-top: 10px;
+  }
+  .offer {
+    padding: 12px 0 10px;
+    gap: 7px;
+    border-width: 2px;
+    border-radius: 16px;
+  }
+  .offer canvas {
+    width: 100%;
+    height: auto;
+  }
+  .offer b,
+  .offer span {
+    font-size: clamp(15px, 4.1vw, 20px);
+  }
+  .offer .owned {
+    font-size: clamp(13px, 3.6vw, 17px);
+  }
+  #quip {
+    font-size: 16px;
+    margin-top: 17px;
+    min-height: 2.6em;
+  }
+  [data-screen='shop'] .actions {
+    gap: 10px;
+    margin-top: 15px;
+    width: 100%;
+  }
+  [data-screen='shop'] #buy,
+  #buy:disabled {
+    flex: 1;
+    min-height: 51px;
+    padding-inline: 0.32em;
+    font-size: clamp(16px, 4.35vw, 21px);
+  }
+  #shopDone {
+    font-size: 15px;
+    min-height: 47px;
+    padding-inline: 0.72em;
+  }
+  [data-screen='final'] .launch .shopLink {
+    font-size: 1.66cqw;
+  }
+  [data-screen='final'] .launch button {
+    min-height: 5.6cqw;
+  }
+  [data-screen='final'] .actions .small {
+    min-height: 5.2cqw;
+    font-size: 1.7cqw;
+  }
+  [data-screen='final'] .board .close,
+  [data-screen='help'] .board .close,
+  [data-screen='scores'] .board .close {
+    width: 5cqw;
+    height: 5cqw;
+    top: -1.7cqw;
+    right: -1.45cqw;
+  }
+  [data-screen='scores'] .board {
+    width: 53cqw;
+    padding-top: 4.7cqw;
+  }
+  [data-screen='scores'] .mode,
+  [data-screen='scores'] .pages button,
+  [data-screen='help'] .actions button {
+    min-height: 6.6cqw;
+  }
+  [data-screen='help'] .board .close,
+  [data-screen='scores'] .board .close {
+    width: 6.35cqw;
+    height: 6.35cqw;
+    right: -1.35cqw;
+    top: -2.65cqw;
+  }
+  [data-screen='scores'] .sub {
+    font-size: 1.83cqw;
+    margin-block: 1.3cqw 2cqw;
+  }
+  .entry {
+    grid-template-columns: 8% 18% minmax(0, 1fr) max-content;
+    padding: 0.7cqw 0.85cqw;
+    font-size: 2.27cqw;
+  }
+  .entry .position,
+  .entry canvas,
+  .entry b {
+    grid-row: 1 / 3;
+  }
+  .entry canvas {
+    width: 7.7cqw;
+    height: auto;
+  }
+  .entry strong,
+  .entry .metres {
+    grid-column: 4;
+    padding-left: 0.85cqw;
+    white-space: nowrap;
+  }
+  .entry strong {
+    grid-row: 1;
+    font-size: 2.62cqw;
+  }
+  .entry .metres {
+    grid-row: 2;
+    font-size: 1.9cqw;
+  }
+}
+@media (max-height: 740px) and (orientation: portrait) {
+  .homeActions {
+    gap: 10px;
+  }
+  .homeActions .play {
+    min-height: 55px;
+  }
+  #keyArt {
+    top: 43%;
+  }
+  #homeScreen {
+    top: calc(43% + 15cqw);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Extend the village through the safe areas. Keep menu layout within
+    the old width so it still fits beside a cutout or browser controls. */
+  #stage:is(
+    [data-screen='setup'],
+    [data-screen='shop'],
+    [data-screen='scores'],
+    [data-screen='awards']
+  ) {
+    width: 100vw;
+  }
+  :is([data-screen='setup'], [data-screen='shop'], [data-screen='scores'], [data-screen='awards'])
+    #sheet {
+    container-type: inline-size;
+    padding-inline: max(var(--inset-left), 50vw - 97dvh) max(var(--inset-right), 50vw - 97dvh);
+    background: linear-gradient(90deg, #0a1d41, transparent 12%, transparent 88%, #0a1d41), #0717388c;
+  }
+  #stage:is(
+    [data-screen='play'],
+    [data-screen='count'],
+    [data-screen='end'],
+    [data-screen='practice'],
+    [data-screen='pause']
+  ) {
+    width: min(100vw, 235dvh);
+  }
+  #touch {
+    padding: 0 max(4vw, var(--inset-right)) 0 max(4vw, var(--inset-left));
+    bottom: max(4.4dvh, calc(var(--inset-bottom) + 8px));
+  }
+  .pad {
+    min-width: 29vw;
+    min-height: clamp(54px, 15dvh, 68px);
+    font-size: clamp(21px, 3.3vw, 29px);
+    border-radius: 14px;
+  }
+  #options {
+    right: max(12px, var(--inset-right));
+    top: 7px;
+    gap: 8px;
+  }
+  #shop {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  #skip {
+    font-size: 15px;
+    top: 7px;
+    left: max(9px, env(safe-area-inset-left));
+  }
+  .coaching {
+    top: 4%;
+    width: 54%;
+  }
+  .coaching h1 {
+    font-size: clamp(21px, 3.65cqw, 32px);
+  }
+  .coaching p {
+    font-size: clamp(14px, 1.97cqw, 19px);
+    margin-top: 5px;
+  }
+  #ready {
+    min-height: 49px;
+    font-size: 20px;
+  }
+  [data-screen='setup'] #options,
+  [data-screen='shop'] #options,
+  [data-screen='scores'] #options,
+  [data-screen='help'] #options {
+    display: none;
+  }
+  [data-screen='shop'] .board {
+    zoom: 1;
+    width: 74cqw;
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 1.6cqw;
+    padding: 3.1cqw 2.3cqw 1.45cqw;
+    margin: 3.95cqw auto 1.6cqw;
+  }
+  [data-screen='shop'] .board > :is(.modes, .wares, #quip, .actions) {
+    grid-column: 1/-1;
+  }
+  [data-screen='shop'] .modes {
+    margin: 0.72cqw 0 0.64cqw;
+  }
+  [data-screen='shop'] .actions,
+  #quip {
+    margin-top: 0.7cqw;
+  }
+  [data-screen='shop'] .mode {
+    min-width: 18cqw;
+    font-size: 2.22cqw;
+    min-height: 4.95cqw;
+  }
+  #saving,
+  #quip {
+    font-size: 1.82cqw;
+  }
+  .offer b {
+    font-size: 2.31cqw;
+  }
+  .offer span {
+    font-size: 2.15cqw;
+  }
+  #shopDone,
+  #buy,
+  #buy:disabled {
+    font-size: 2.18cqw;
+    min-height: 5.6cqw;
+  }
+  [data-screen='final'] .actions .small {
+    font-size: 1.72cqw;
+    min-height: 4.25cqw;
+  }
+}
+
+/* Phone cover. Reserve both safe areas, then fit the full painted poster
+   between the top controls and the two rows of actions. */
+@media (max-width: 600px) and (orientation: portrait) {
+  #stage {
+    --cover-top: calc(var(--inset-top) + var(--home-pad) + 47px);
+    --play-size: clamp(56px, 8.3svh, 77px);
+    --menu-size: clamp(45px, 5.9svh, 55px);
+    --menu-gap: clamp(12px, 1.9svh, 18px);
+    --menu-edge: calc(var(--home-bottom) + 52px);
+    --menu-height: calc(var(--play-size) + var(--menu-gap) + var(--menu-size) + var(--menu-edge));
+    --art-space: calc(100svh - var(--cover-top) - var(--menu-height) + 35px);
+  }
+  #keyArt {
+    top: calc(var(--cover-top) + var(--art-space) / 2);
+    height: min(56.25cqw, var(--art-space));
+    transform: translateY(-50%);
+  }
+}
+@media (max-width: 600px) and (max-aspect-ratio: 4/5) {
+  #cover {
+    background: linear-gradient(#031b4a, #082b67 40%, #6291e5 74%, #285499 86%, #092353);
+  }
+  #cover::before {
+    display: none;
+  }
+  #poster {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: var(--cover-top);
+    width: 100%;
+    height: var(--art-space);
+    container: postcard / size;
+  }
+  #poster #keyArt {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    transform: none;
+    height: auto;
+    width: min(100cqw, 66.666667cqh);
+    aspect-ratio: 2 / 3;
+    mask-image: linear-gradient(transparent, #000 1.2%, #000 90%, transparent);
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #homeScreen {
+    inset: auto 0 var(--menu-edge);
+    height: auto;
+    transform: none;
+  }
+  .homeActions {
+    position: static;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: var(--menu-gap) 2.4vw;
+    justify-content: center;
+    justify-items: center;
+    transform: none;
+  }
+  .homeActions .play {
+    grid-column: 1/-1;
+    width: 64vw;
+    max-width: 302px;
+    height: var(--play-size);
+    min-height: 0;
+    font-size: clamp(33px, 10vw, 45px);
+  }
+  .homeActions :is(.help, .ranks) {
+    min-width: 0;
+    font-size: clamp(16px, 4.65vw, 21px);
+    height: var(--menu-size);
+    min-height: 0;
+    padding: 0.35em 0.67em 0.48em;
+  }
+  .homeActions .help {
+    width: 38vw;
+    max-width: 192px;
+  }
+  .homeActions .ranks {
+    width: 47vw;
+    max-width: 224px;
+  }
+}
+/* Frame the whole poster if the actual space left by the controls and
+   safe areas is too short to fit the painting at full width. */
+@container postcard (aspect-ratio > 2/3) {
+  #poster #keyArt {
+    width: min(92cqw, calc(66.666667cqh - 19px));
+    mask-image: none;
+    border-radius: 18px;
+    box-shadow:
+      0 0 0 2.5px #fff3c7,
+      0 0 0 5px #141a39,
+      0 9px 14px #0712348a;
+  }
+}
+
+/* Three costumes to a shelf, with enough room to see every accessory. */
+[data-screen='shop'] .board {
+  width: 63cqw;
+  padding-block: 3.45cqw 1.9cqw;
+}
+.wares,
+.offer {
+  touch-action: pan-y;
+}
+.browse {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1cqw;
+  margin-top: 0.58cqw;
+}
+.browse button {
+  width: 3.7cqw;
+  height: 3.7cqw;
+  min-width: 44px;
+  min-height: 44px;
+}
+#shelfCount {
+  display: block;
+  font: 400 1.66cqw/1.15 var(--font);
+  color: #9f2034;
+}
+#quip {
+  font-size: 1.39cqw;
+  line-height: 1.22;
+  min-height: 1.22em;
+  margin: 0.26cqw auto 0;
+}
+[data-screen='shop'] .actions {
+  margin-top: 1.07cqw;
+}
+@media (max-aspect-ratio: 1/1) {
+  [data-screen='shop'] .board {
+    width: 56cqw;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  [data-screen='shop'] .board {
+    width: min(92vw, 470px);
+    padding-block: clamp(23px, 3.3dvh, 38px) 19px;
+  }
+  .browse {
+    gap: 6px;
+    margin-top: 13px;
+  }
+  #shelfCount {
+    font-size: 18px;
+  }
+  #quip {
+    font-size: clamp(14px, 3.75vw, 17px);
+    margin-top: 4px;
+    min-height: 3.7em;
+  }
+  [data-screen='shop'] .actions {
+    margin-top: 10px;
+  }
+  [data-screen='shop'] .offer {
+    padding-inline: 0;
+    min-width: 0;
+  }
+  [data-screen='shop'] .offer b {
+    font-size: clamp(14px, 4.15vw, 21px);
+    white-space: nowrap;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-screen='shop'] .board {
+    width: 78cqw;
+    padding: 3.1cqw 2.3cqw 1.45cqw;
+  }
+  .browse {
+    grid-column: 1/-1;
+    margin-top: 0.25cqw;
+  }
+  #shelfCount {
+    font-size: 2cqw;
+  }
+  #quip {
+    font-size: 1.8cqw;
+    min-height: 1.2em;
+  }
+  [data-screen='shop'] .actions {
+    margin-top: 0.38cqw;
+  }
+  .offer canvas {
+    width: 10.6cqw;
+    height: 9.275cqw;
+  }
+  #saving .passLink {
+    position: relative;
+    min-height: 1.25em;
+    font-size: max(15px, 1em);
+  }
+  #saving .passLink::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+}

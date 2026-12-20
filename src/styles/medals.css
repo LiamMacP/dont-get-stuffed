@@ -1,0 +1,720 @@
+/* Medal collection and post-run ribbon. */
+#medals {
+  min-height: 3.85cqw;
+  background: linear-gradient(#fffef4, #ffeac1 83%, #e8b267 84%);
+  font-size: 1.77cqw;
+  padding: 0.28em 0.65em 0.4em;
+  gap: 0.24em;
+  text-transform: none;
+}
+#medals svg {
+  width: 1.4em;
+  height: 1.48em;
+}
+#runMedals {
+  display: flex;
+  gap: 0.52cqw;
+  width: 100%;
+  border: 0.14cqw solid #1c2246;
+  border-radius: 1.6cqw;
+  font: 400 1.58cqw/1.1 var(--font);
+  color: #16274b;
+  background: #ffe8a9;
+  min-height: 3.95cqw;
+  margin-bottom: 1.32cqw;
+  box-shadow:
+    inset 0 -0.35cqw 0.08cqw #e8b756,
+    0 0.2cqw 0.2cqw #52264335;
+  padding: 0.16cqw 0.65cqw 0.4cqw;
+}
+#runMedals b {
+  font-weight: 400;
+}
+#runMedals span {
+  font: 900 1.25cqw/1.05 var(--body);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#runMedals svg:first-child {
+  width: 2.75cqw;
+  height: 3cqw;
+}
+#runMedals svg:last-child {
+  width: 1.44cqw;
+  height: 1.44cqw;
+}
+#runMedals.justWon {
+  background: linear-gradient(#fff19d, #ffcb35);
+  box-shadow:
+    inset 0 -0.34cqw 0.06cqw #e79a2d,
+    0 0.2cqw 0.26cqw #52264345;
+}
+#runMedals.justWon b {
+  color: #8f1c2d;
+  flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #runMedals.justWon svg:first-child {
+    animation: pinMedal 0.52s 0.2s cubic-bezier(0.14, 0.86, 0.26, 1.3) both;
+  }
+  @keyframes pinMedal {
+    from {
+      transform: translateY(-24%) rotate(-28deg) scale(0.3);
+      opacity: 0;
+    }
+    to {
+      transform: rotate(-7deg);
+    }
+  }
+}
+[data-screen='final'] .best {
+  padding-block: 0.72cqw 0.86cqw;
+  margin-top: 0.58cqw;
+}
+[data-screen='final'] .scoreRow {
+  margin-top: 0.6cqw;
+  padding-top: 0.31cqw;
+}
+[data-screen='final'] .board {
+  padding-block: 3.17cqw 1.68cqw;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #medals {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  [data-screen='final'] #options {
+    right: auto;
+    left: max(12px, env(safe-area-inset-left));
+  }
+  [data-screen='final'] .board {
+    margin-top: 6.75cqw;
+    margin-bottom: 1.5cqw;
+  }
+  #runMedals {
+    font-size: 1.85cqw;
+    margin-bottom: 0.95cqw;
+    min-height: 4.4cqw;
+  }
+  #runMedals span {
+    font-size: 1.46cqw;
+  }
+}
+@container (max-width:690px) {
+  @media (max-height: 520px) and (orientation: landscape) {
+    #stage[data-screen='home'] #options {
+      gap: 6px;
+    }
+    #stage[data-screen='home']:has(#fullscreen:not([hidden])) #medals span {
+      display: none;
+    }
+    #medals {
+      min-width: 44px;
+      padding-inline: 0.48em;
+    }
+    #shop {
+      font-size: 15px;
+      padding-inline: 0.5em;
+    }
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #medals {
+    font-size: 16px;
+    min-height: 44px;
+    margin-right: auto;
+  }
+  #shop {
+    margin-right: 0;
+    font-size: clamp(15px, 4.2vw, 18px);
+  }
+  #runMedals {
+    min-height: 4.95cqw;
+    font-size: 1.82cqw;
+    margin-bottom: 1.3cqw;
+  }
+  #runMedals span {
+    font-size: 1.43cqw;
+  }
+  #runMedals svg:first-child {
+    width: 3.5cqw;
+    height: 3.9cqw;
+  }
+}
+@media (max-width: 393px) and (orientation: portrait) {
+  #stage[data-screen='home']:has(#fullscreen:not([hidden])) #medals span {
+    display: none;
+  }
+  #medals {
+    padding-inline: 0.52em;
+    min-width: 44px;
+  }
+  #stage[data-screen='home'] #options {
+    gap: 6px;
+  }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  #medals span {
+    display: none;
+  }
+  #shop {
+    padding-inline: 0.47em;
+    font-size: 15px;
+  }
+}
+[data-screen='awards'] #options {
+  display: none;
+}
+[data-screen='awards'] .sheet {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: hidden;
+  padding: max(38px, calc(var(--inset-top) + 31px)) max(14px, env(safe-area-inset-right))
+    max(21px, calc(var(--inset-bottom) + 14px)) max(14px, env(safe-area-inset-left));
+}
+[data-screen='awards'] .board {
+  zoom: 1;
+  margin: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: min(100%, 902px);
+  height: min(100%, 815px);
+  min-height: 0;
+  min-width: 0;
+  padding: clamp(27px, 3.6dvh, 37px) clamp(13px, 2vw, 29px) 16px;
+  border-width: 4px;
+  border-radius: 29px;
+  gap: 11px;
+  font-size: 16px;
+}
+[data-screen='awards'] .board h1 {
+  font-size: clamp(29px, min(7vw, 6.7dvh), 59px);
+  max-width: 95%;
+}
+[data-screen='awards'] .close {
+  width: 45px;
+  height: 45px;
+  right: -9px;
+  top: -13px;
+}
+.bookTop,
+.bookPlayer,
+.bookCount,
+.bookTools,
+.bookFilters,
+.albumFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bookTop,
+.bookTools,
+.albumFoot {
+  justify-content: space-between;
+}
+.bookPlayer {
+  min-width: 0;
+  gap: 4px;
+}
+.bookPlayer canvas {
+  width: 72px;
+  height: 63px;
+  flex: none;
+}
+.singleName {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.bookCount {
+  font: 400 23px/1 var(--font);
+  color: #8b2332;
+  text-align: left;
+  white-space: nowrap;
+}
+.bookCount b {
+  font-weight: 400;
+}
+.bookCount > svg,
+.bookEmpty > svg {
+  width: 43px;
+  height: 48px;
+  stroke: var(--ink);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.progressTrack {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 9px;
+  border-radius: 5px;
+  background: #dec499;
+  box-shadow: inset 0 1px 2px #63381555;
+}
+.progressTrack i {
+  display: block;
+  background: #0a8361;
+  height: 100%;
+  border-radius: inherit;
+}
+.bookCount .progressTrack {
+  height: 11px;
+  margin-top: 5px;
+}
+.pickPlayer,
+.pickGroup {
+  position: relative;
+  width: auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.pickPlayer select,
+.pickGroup select {
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--ink);
+  cursor: pointer;
+  font: 400 18px var(--font);
+  text-overflow: ellipsis;
+  border: 2px solid #c58839;
+  border-radius: 12px;
+  background: #fffbeb;
+  padding: 4px 30px 6px 11px;
+  max-width: 100%;
+  min-height: 44px;
+  color-scheme: light;
+}
+.pickPlayer select {
+  font: 900 17px var(--body);
+}
+.pickGroup select {
+  width: 224px;
+}
+.pickGroup svg,
+.pickPlayer svg {
+  pointer-events: none;
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%) rotate(90deg);
+  width: 14px;
+  height: 14px;
+  stroke: var(--ink);
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bookFilters {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 14px;
+  border: 1px solid #c89c5b;
+  background: #eedcaf;
+}
+.bookFilters button {
+  white-space: nowrap;
+  font: 400 17px var(--font);
+  min-height: 38px;
+  min-width: 64px;
+  padding-inline: 12px;
+  border-radius: 10px;
+}
+.bookFilters button[aria-pressed='true'] {
+  background: linear-gradient(#2e518b, #192d58);
+  color: var(--cream);
+  box-shadow:
+    0 2px 3px #11173352,
+    inset 0 2px 1px #5c7fa7;
+}
+#album {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-color: #a87039 #efdaa9;
+  scrollbar-width: thin;
+  border-block: 2px solid #c59757;
+  background: #fffae9;
+  outline-offset: 0;
+  text-align: left;
+}
+#album:focus-visible,
+[data-screen='awards'] select:focus-visible,
+.bookFilters button:focus-visible {
+  outline: 3px solid #2457a1;
+}
+#album h2 {
+  margin: 0;
+  font: 400 18px/1.15 var(--font);
+  color: #903120;
+  padding: 6px 11px;
+  background: #ffe1a5;
+}
+#album ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.medalRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 14px;
+  min-width: 0;
+}
+.medalRow:nth-child(n + 3) {
+  border-top: 1px dashed #bd9258;
+}
+.medalRow:nth-child(even) {
+  border-left: 1px dashed #bd9258;
+}
+.medalText {
+  flex: 1;
+  min-width: 0;
+}
+#album h3 {
+  font: 400 21px/1.06 var(--font);
+  margin: 0;
+}
+#album p {
+  font: 800 15px/1.25 var(--body);
+  color: #51425a;
+  margin: 4px 0;
+  text-wrap: pretty;
+}
+.medalProgress,
+.gotIt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 900 13px/1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.medalProgress {
+  color: #54405a;
+}
+.medalProgress .progressTrack {
+  max-width: 110px;
+  width: 36%;
+  height: 7px;
+}
+.gotIt {
+  color: #056044;
+  gap: 4px;
+}
+.gotIt svg {
+  width: 16px;
+  height: 16px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.medallion {
+  position: relative;
+  isolation: isolate;
+  width: 56px;
+  height: 66px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding-bottom: 10px;
+}
+.medallion:before,
+.medallion:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+.medallion:before {
+  inset: 20px 6px 0;
+  clip-path: polygon(23% 0, 77% 0, 100% 100%, 77% 88%, 64% 99%, 50% 60%, 36% 99%, 24% 88%, 0 100%);
+  background: linear-gradient(90deg, #9d153b, #fa2447 34%, #990e2b 55%, #f3394c);
+}
+.medallion:after {
+  inset: 0 0 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: linear-gradient(130deg, #fffdcf 8%, #ffcd40 60%, #f49626);
+  border: 2px solid #592533;
+  box-shadow:
+    inset 0 0 0 3px #fff5a0,
+    inset 0 0 0 5px #cf6720,
+    0 2px 2px #37152962;
+}
+.medallion svg {
+  height: 62%;
+  width: 62%;
+  stroke: var(--ink);
+  fill: none;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.locked .medallion {
+  filter: grayscale(1) sepia(0.13);
+  opacity: 0.73;
+}
+.unlocked h3 {
+  color: #076443;
+}
+.albumFoot p {
+  font-size: 14px;
+  color: #5b4654;
+}
+#awardsDone {
+  font-size: 18px;
+  min-height: 44px;
+  min-width: 128px;
+  gap: 7px;
+  text-transform: none;
+}
+.bookEmpty {
+  text-align: center;
+  padding: 35px 20px;
+}
+.bookEmpty > svg {
+  margin-bottom: 12px;
+}
+@media (max-width: 720px) {
+  [data-screen='awards'] .board {
+    padding-inline: 10px;
+    gap: 9px;
+    border-radius: 23px;
+    border-width: 3px;
+    padding-bottom: 11px;
+  }
+  [data-screen='awards'] .sheet {
+    padding-inline: 12px;
+  }
+  [data-screen='awards'] .close {
+    width: 41px;
+    height: 41px;
+    top: -14px;
+  }
+  .bookPlayer {
+    gap: 2px;
+  }
+  .bookPlayer canvas {
+    width: 50px;
+    height: 44px;
+  }
+  .bookCount {
+    font-size: 17px;
+  }
+  .bookCount > svg {
+    display: none;
+  }
+  .singleName {
+    font-size: 16px;
+  }
+  .pickPlayer select {
+    font-size: 16px;
+    padding-left: 6px;
+    padding-right: 22px;
+    width: 100%;
+    min-width: 0;
+  }
+  .pickGroup {
+    flex: 1;
+    min-width: 0;
+  }
+  .pickGroup select {
+    font-size: 16px;
+    width: 100%;
+    padding-inline: 8px 20px;
+  }
+  .pickGroup svg,
+  .pickPlayer svg {
+    right: 6px;
+    width: 12px;
+    height: 12px;
+  }
+  .bookTools {
+    gap: 6px;
+  }
+  .bookFilters {
+    gap: 0;
+    padding: 2px;
+  }
+  .bookFilters button {
+    padding-inline: 7px;
+    min-height: 39px;
+    min-width: 38px;
+    font-size: 16px;
+  }
+  #album ul {
+    grid-template-columns: 1fr;
+  }
+  .medalRow {
+    padding: 11px 5px;
+    gap: 9px;
+  }
+  .medalRow:nth-child(even) {
+    border-left: 0;
+  }
+  .medalRow + .medalRow {
+    border-top: 1px dashed #bd9258;
+  }
+  .medallion {
+    width: 46px;
+    height: 56px;
+  }
+  #album h3 {
+    font-size: 19px;
+  }
+  #album h2 {
+    font-size: 16px;
+  }
+  #album p {
+    font-size: 14px;
+  }
+  .albumFoot {
+    gap: 6px;
+  }
+  .albumFoot p {
+    font-size: 13px;
+    text-align: left;
+  }
+  #awardsDone {
+    font-size: 16px;
+    padding-inline: 12px;
+    min-width: 102px;
+  }
+}
+@media (max-width: 370px) {
+  .bookPlayer canvas {
+    display: none;
+  }
+  .bookFilters button {
+    font-size: 15px;
+    padding-inline: 5px;
+    min-width: 32px;
+  }
+  .bookCount {
+    font-size: 15px;
+  }
+  .pickGroup select {
+    font-size: 15px;
+    padding-left: 4px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-screen='awards'] .sheet {
+    padding-block: 29px max(13px, var(--inset-bottom));
+  }
+  [data-screen='awards'] .board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 6px 12px;
+    padding: 22px 12px 10px;
+    border-width: 3px;
+    border-radius: 22px;
+  }
+  [data-screen='awards'] .board h1 {
+    font-size: 30px;
+  }
+  [data-screen='awards'] .close {
+    width: 40px;
+    height: 40px;
+    top: -20px;
+    right: 6px;
+  }
+  .bookPlayer canvas {
+    width: 42px;
+    height: 37px;
+  }
+  .singleName,
+  .bookCount {
+    font-size: 16px;
+  }
+  .bookCount > svg,
+  .albumFoot {
+    display: none;
+  }
+  .bookTools {
+    gap: 6px;
+  }
+  .pickPlayer select,
+  .pickGroup select {
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+    font-size: 16px;
+    padding-inline: 6px 21px;
+    min-height: 41px;
+  }
+  .pickGroup {
+    flex: 1;
+    min-width: 0;
+  }
+  .pickPlayer svg,
+  .pickGroup svg {
+    right: 6px;
+    width: 12px;
+    height: 12px;
+  }
+  .bookFilters {
+    padding: 2px;
+    gap: 0;
+  }
+  .bookFilters button {
+    font-size: 15px;
+    padding-inline: 6px;
+    min-height: 36px;
+    min-width: 31px;
+  }
+  #album {
+    grid-column: 1/-1;
+  }
+  #album ul {
+    grid-template-columns: 1fr 1fr;
+  }
+  .medallion {
+    width: 42px;
+    height: 52px;
+  }
+  .medalRow {
+    gap: 7px;
+    padding: 8px;
+  }
+  .medalRow:nth-child(even) {
+    border-left: 1px dashed #bd9258;
+  }
+  .medalRow:nth-child(2) {
+    border-top: 0;
+  }
+  #album h3 {
+    font-size: 17px;
+  }
+  #album p {
+    font-size: 13px;
+  }
+  #album h2 {
+    font-size: 16px;
+    padding: 4px 7px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 700px) {
+  [data-screen='awards'] .board {
+    grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.09fr);
+    column-gap: 8px;
+  }
+  .bookPlayer canvas {
+    display: none;
+  }
+  .bookTop {
+    gap: 5px;
+  }
+  .bookCount,
+  .pickPlayer select,
+  .pickGroup select {
+    font-size: 15px;
+  }
+  .bookFilters button {
+    padding-inline: 5px;
+  }
+}

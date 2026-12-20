@@ -1,0 +1,698 @@
+/* A number pad keeps the phone keyboard from covering the game. */
+#classicGate {
+  position: fixed;
+  width: min(90vw, 352px);
+  max-height: calc(100dvh - 50px);
+  overflow: visible;
+  margin: auto;
+  padding: 30px 22px 22px;
+  background: linear-gradient(178deg, #fff9e6, #fff0c6);
+  color: var(--ink);
+  border: 4px solid #1c2246;
+  border-radius: 26px;
+  box-shadow:
+    0 6px 0 #b7733e,
+    0 10px 21px #09123788;
+}
+#classicGate::backdrop,
+#pocket::backdrop {
+  background: #071738cb;
+}
+#gateTitle,
+#pocketTitle {
+  font: 400 clamp(29px, 7.9vw, 38px)/1 var(--font);
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -62%) rotate(-2deg);
+  margin: 0;
+  color: var(--gold);
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow:
+    0 0.07em 0 #cb3f30,
+    0 0.1em 0.02em #511932;
+  -webkit-text-stroke: 0.15em #201932;
+  paint-order: stroke fill;
+}
+#pocket {
+  position: fixed;
+  overflow: visible;
+  margin: auto;
+  width: min(89vw, 460px);
+  max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 40px);
+  padding: 0;
+  background: linear-gradient(178deg, #fff9e6, #fff0c6);
+  color: var(--ink);
+  border: 4px solid #1c2246;
+  border-radius: 26px;
+  box-shadow:
+    0 6px 0 #b7733e,
+    0 10px 21px #09123788;
+}
+#pocketBody {
+  display: grid;
+  gap: 15px;
+  max-height: calc(100dvh - 76px);
+  overflow: auto;
+  padding: 33px clamp(12px, 4.5vw, 24px) 20px;
+  font: 900 17px/1.3 var(--body);
+  text-align: center;
+  text-wrap: balance;
+}
+#pocketBody p {
+  margin: 0;
+}
+#pocketBody .fullHelp {
+  grid-column: 1/-1;
+}
+#pocketBody .fullHelp:last-child {
+  font-size: 0.88em;
+  color: #53465b;
+}
+#pocketDone {
+  top: -17px;
+  right: -14px;
+  width: 44px;
+  height: 44px;
+  border-width: 3px;
+}
+.passLink {
+  font: 400 max(16px, 1em)/1.1 var(--font);
+  color: #12396b;
+  gap: 0.38em;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  min-height: 2.1em;
+}
+.passLink svg,
+.passTotal svg {
+  width: 1.31em;
+  height: 1.31em;
+  transform: rotate(-8deg);
+}
+.passTotal {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  justify-content: center;
+  font: 400 27px/1 var(--font);
+  color: #9f2034;
+}
+.passTabs {
+  display: flex;
+  border-radius: 24px;
+  padding: 4px;
+  background: #f3d6a0;
+  box-shadow: inset 0 2px 4px #75442642;
+}
+.passTabs button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 22px;
+  font: 400 18px/1 var(--font);
+}
+.passTabs [aria-pressed='true'] {
+  background: #193464;
+  color: #fff9de;
+  box-shadow: 0 2px 5px #2c1b3840;
+}
+.passPanel {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  grid-column: 1/-1;
+}
+.passPanel label {
+  width: auto;
+}
+.fileActions button {
+  flex: 1;
+}
+#visitLobby {
+  min-width: 86px;
+  font-size: 19px;
+}
+@media (max-width: 365px) {
+  #visitForm {
+    flex-direction: column;
+  }
+  #lobbyAddress {
+    height: 46px;
+  }
+}
+.passPanel input::selection {
+  background: #18396b;
+  color: #ffedb7;
+}
+.passLine {
+  display: flex;
+  gap: 9px;
+  min-width: 0;
+}
+.passLine input {
+  color: var(--ink);
+  background: #fffef7;
+  border: 2px solid #ac7344;
+  border-radius: 13px;
+  padding: 0 10px;
+  min-width: 0;
+  width: 100%;
+  font: 900 16px var(--body);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.passLine input::placeholder {
+  color: #624455;
+  opacity: 1;
+}
+.passLine button {
+  font-size: 18px;
+  min-width: 110px;
+  min-height: 46px;
+  text-transform: none;
+  padding: 0.45em 0.5em 0.55em;
+}
+.passLine button:disabled {
+  filter: grayscale(0.78);
+  opacity: 0.72;
+  cursor: default;
+  scale: 1;
+}
+#passStatus {
+  color: #65341f;
+  font-size: 16px;
+  min-height: 2.6em;
+}
+#pocket :focus-visible,
+.passLink:focus-visible {
+  outline: 3px solid #176795;
+  outline-offset: 2px;
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  #pocket {
+    width: min(84vw, 610px);
+  }
+  #pocketBody {
+    gap: 9px 17px;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    font-size: 15px;
+    padding: 24px 16px 12px;
+  }
+  .passTotal {
+    font-size: 23px;
+  }
+  .passPanel {
+    gap: 9px;
+  }
+  .passTabs button {
+    font-size: 17px;
+    min-height: 34px;
+  }
+  .passPanel button {
+    min-height: 42px;
+  }
+  .passLine {
+    grid-column: 1/-1;
+  }
+  .passLine input {
+    width: auto;
+    flex: 1;
+  }
+  #passStatus,
+  #pocketBody .fullHelp {
+    grid-column: 1/-1;
+    min-height: 0;
+    font-size: 15px;
+  }
+}
+@media (orientation: landscape) and (max-height: 367px) {
+  #pocketBody {
+    gap: 6px 12px;
+    padding: 21px 14px 9px;
+  }
+  .passPanel {
+    gap: 6px;
+  }
+  .passPanel button {
+    min-height: 38px;
+    font-size: 16px;
+  }
+  #passStatus {
+    font-size: 14px;
+  }
+}
+.gateIntro {
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+.gateIntro svg {
+  width: 43px;
+  height: 43px;
+  transform: rotate(-6deg);
+}
+#gateMessage {
+  margin: 7px auto 0;
+  font: 900 17px/1.22 var(--body);
+  min-height: 2.44em;
+  max-width: 215px;
+  text-wrap: balance;
+}
+#gateDots {
+  display: flex;
+  gap: 15px;
+  margin: 16px auto 21px;
+}
+#gateDots i {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 2px solid #1c2246;
+  background: #fffef4;
+}
+#gateDots .filled {
+  background: #16614d;
+  box-shadow: inset 0 0 0 2px #fffef4;
+}
+#gatePad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+#gatePad button {
+  font-size: 24px;
+  min-height: 49px;
+  padding: 0 0 6px;
+  border: 2px solid var(--ink);
+  border-radius: 15px;
+}
+#gatePad button:focus-visible {
+  outline: 3px solid #ad1d31;
+  outline-offset: 1px;
+}
+#gatePad #gateCancel {
+  font-size: 16px;
+  background: linear-gradient(#ed3341, #b30928);
+  text-transform: none;
+  color: var(--cream);
+  padding: 0 0 2px;
+}
+#gatePad #eraseDigit {
+  background: linear-gradient(#2a4f8a, #10265a);
+  color: var(--cream);
+  padding: 0 0 2px;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #classicGate[open] {
+    display: grid;
+    width: min(89vw, 550px);
+    grid-template-columns: 40% 1fr;
+    gap: 13px;
+    align-items: center;
+    padding: 21px 14px 12px;
+  }
+  #gateTitle {
+    font-size: 31px;
+  }
+  #gatePad {
+    gap: 6px;
+  }
+  #gatePad button {
+    font-size: 21px;
+    min-height: clamp(36px, 14dvh, 51px);
+  }
+  #gateMessage {
+    font-size: 16px;
+  }
+  #gateDots {
+    margin-bottom: 0;
+  }
+}
+
+/* Let both instructions and their illustration fit on a short screen. */
+@media (min-aspect-ratio: 4/3) {
+  [data-screen='help'] .board {
+    width: 65cqw;
+    zoom: 1;
+    padding-block: 3.2cqw 1.65cqw;
+    margin: 4.56cqw auto 2cqw;
+  }
+  .rule {
+    padding: 0.19cqw 0;
+  }
+  [data-screen='help'] .actions {
+    margin-top: 1.25cqw;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-screen='help'] .board {
+    width: 74cqw;
+  }
+  .rule p {
+    font-size: 1.68cqw;
+  }
+  .rule b {
+    font-size: 2.45cqw;
+  }
+}
+
+/* Only the title screen offers saved game management. */
+[data-screen='home'] #audioPanel .soundActions {
+  gap: 9px;
+}
+[data-screen='home'] #audioPanel .soundActions button {
+  font-size: clamp(15px, 4.48vw, 19px);
+  padding-inline: clamp(7px, 2.25vw, 12px);
+}
+#manageData {
+  color: #9f1a31;
+  background: #fff9e6;
+}
+#dataSection {
+  display: grid;
+  gap: 12px;
+}
+#resetStatus {
+  margin: 4px 0 0;
+  text-align: center;
+  font: 900 16px/1.25 var(--body);
+  text-wrap: balance;
+}
+#clearBoards,
+#clearGame {
+  display: grid;
+  gap: 4px;
+  justify-content: start;
+  text-align: left;
+  border: 2px solid #192043;
+  background: #fffaf0;
+  box-shadow: 0 3px #ce935c;
+  border-radius: 18px;
+  padding: 12px 15px;
+}
+#dataSection b {
+  font: 400 22px/1.04 var(--font);
+}
+#dataSection span {
+  font: 800 15px/1.25 var(--body);
+}
+#clearGame {
+  border-color: #95243e;
+  background: #fff1e5;
+}
+#clearGame b {
+  color: #a31a33;
+}
+#backToMix {
+  justify-self: center;
+  margin-top: 5px;
+  min-height: 45px;
+  font-size: 18px;
+}
+@media (max-height: 465px) and (orientation: landscape) {
+  #audioPanel:has(#dataSection:not([hidden])) {
+    width: min(92vw, 620px);
+    padding: 21px 14px 10px;
+  }
+  #dataSection {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px 12px;
+  }
+  #resetStatus,
+  #backToMix {
+    grid-column: 1/3;
+  }
+  #resetStatus {
+    font-size: 15px;
+    margin: 0;
+  }
+  #clearGame,
+  #clearBoards {
+    padding: 10px 12px;
+    align-content: start;
+  }
+  #dataSection b {
+    font-size: 20px;
+  }
+  #dataSection span {
+    font-size: 14px;
+  }
+  #gateMessage {
+    font-size: 15px;
+  }
+}
+
+/* The same code is readable on the score slip and in the wardrobe. */
+#explain :focus-visible,
+.boardCourse:focus-visible,
+#sameCourse:focus-visible {
+  outline: 3px solid #166496;
+  outline-offset: 1px;
+}
+[data-screen='final'] .best {
+  gap: 0.55cqw;
+  font-size: 1.7cqw;
+}
+[data-screen='final'] .best > svg {
+  width: 2.82cqw;
+  height: 3cqw;
+  flex: none;
+}
+[data-screen='final'] .best .sub {
+  font-size: 1.19cqw;
+}
+#sameCourse {
+  align-self: stretch;
+  min-width: 10.4cqw;
+  flex-direction: column;
+  margin-left: auto;
+  background: #193968;
+  color: #fff9df;
+  border: 0.15cqw solid var(--ink);
+  border-radius: 1cqw;
+  font: 400 1.3cqw/1.1 var(--font);
+  padding: 0.22cqw 0.45cqw 0.27cqw;
+  gap: 0.11cqw;
+}
+#sameCourse span,
+.boardCourse {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+#sameCourse svg,
+.boardCourse svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+#sameCourse b {
+  font: 900 1.32cqw/1.05 var(--body);
+  letter-spacing: 0.025em;
+  color: #ffe081;
+}
+.boardCourse {
+  font: 900 1.23cqw/1.25 var(--body);
+  color: #204d80;
+  text-decoration: underline;
+  text-underline-offset: 0.13em;
+  min-height: 1.54em;
+}
+/* Long district names take two rows while the action pads stay fixed. */
+@media (max-width: 600px) and (orientation: portrait) {
+  #trailNews .routeFork {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.22em;
+    padding-inline: 1em;
+  }
+  .routeFork span + span {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .entry > div {
+    grid-row: 1 / 3;
+  }
+  .boardCourse {
+    font-size: 1.95cqw;
+  }
+}
+#sameCourse,
+.boardCourse {
+  position: relative;
+}
+#sameCourse::after,
+.boardCourse::after {
+  content: '';
+  position: absolute;
+  inset: -0.46em -0.26em;
+}
+.boardCourse::after {
+  top: -1.6em;
+}
+
+/* Keep the numbers legible even with the browser bars open. */
+@media (max-width: 600px) and (orientation: portrait) {
+  [data-screen='final'] .sheet {
+    flex-direction: column;
+    align-items: center;
+    justify-content: start;
+    padding: calc(var(--inset-top) + 84px) 0 calc(var(--inset-bottom) + 16px);
+  }
+  [data-screen='final'] .board {
+    position: relative;
+    top: auto;
+    flex: none;
+    margin: auto 0 0;
+    zoom: 1;
+    width: min(92vw, 454px);
+    border: 3px solid var(--ink);
+    border-radius: 24px;
+    padding: clamp(22px, 3.6dvh, 32px) 3.2vw clamp(12px, 2dvh, 18px);
+    font-size: clamp(14px, 3.7vw, 17px);
+  }
+  [data-screen='final'] .board h1 {
+    font-size: clamp(30px, 8.7vw, 40px);
+  }
+  [data-screen='final'] .board .close {
+    width: 44px;
+    height: 44px;
+    top: -18px;
+    right: -10px;
+    border-width: 2px;
+  }
+  [data-screen='final'] .joke {
+    font-size: 1em;
+  }
+  [data-screen='final'] .scoreRow {
+    gap: 12px;
+    padding-top: 4px;
+    margin-top: 7px;
+  }
+  .scoreRow canvas {
+    width: auto;
+    height: clamp(56px, 9dvh, 82px);
+  }
+  .numbers h2 {
+    max-width: 52vw;
+    font-size: 1.2em;
+  }
+  .numbers strong {
+    font-size: 2.36em;
+  }
+  .numbers strong span {
+    font-size: 0.55em;
+  }
+  .detail {
+    width: 100%;
+    margin-block: 5px;
+    font: 900 clamp(12px, 3.3vw, 15px)/1.2 var(--body);
+    text-transform: capitalize;
+  }
+  .detail > span {
+    flex: 1;
+  }
+  .detail > span + span {
+    margin: 0;
+    padding: 0;
+  }
+  .detail b {
+    display: block;
+    font: 400 clamp(20px, 5.5vw, 26px)/1.12 var(--font);
+  }
+  .statLabel {
+    display: block;
+  }
+  .restored svg {
+    width: 0.92em;
+    height: 0.92em;
+    vertical-align: -0.06em;
+  }
+  [data-screen='final'] .best {
+    font-size: 1.14em;
+    gap: 5px;
+    margin-top: 4px;
+    padding-block: 7px 9px;
+  }
+  [data-screen='final'] .best > svg {
+    width: 1.7em;
+    height: 1.7em;
+  }
+  [data-screen='final'] .best .sub {
+    font-size: clamp(12px, 3.2vw, 14px);
+    line-height: 1.15;
+  }
+  #sameCourse {
+    font-size: 14px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    min-height: 44px;
+    gap: 2px;
+  }
+  #sameCourse b {
+    font-size: 14px;
+  }
+  #runMedals {
+    min-height: 44px;
+    gap: 5px;
+    padding: 4px 6px 6px;
+    margin-bottom: 10px;
+    font-size: 1.1em;
+    border-radius: 14px;
+  }
+  #runMedals span {
+    font-size: 0.88em;
+  }
+  #runMedals svg:first-child {
+    width: 25px;
+    height: 29px;
+  }
+  #runMedals svg:last-child {
+    width: 14px;
+    height: 14px;
+  }
+  [data-screen='final'] :is(.launch, .actions) {
+    width: 100%;
+    gap: 8px;
+  }
+  [data-screen='final'] .actions {
+    margin-top: 9px;
+  }
+  [data-screen='final'] .launch button,
+  [data-screen='final'] .actions .small {
+    flex: 1;
+    min-height: 44px;
+    min-width: 0;
+    padding-inline: 5px;
+  }
+  [data-screen='final'] #again {
+    min-width: 0;
+    font-size: clamp(17px, 4.8vw, 22px);
+    padding-inline: 3px;
+  }
+  [data-screen='final'] .launch .shopLink,
+  [data-screen='final'] .actions .small {
+    font-size: clamp(15px, 4.2vw, 18px);
+  }
+  [data-screen='final'] .launch .shopLink {
+    gap: 3px;
+  }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  [data-screen='final'] .best > svg,
+  [data-screen='final'] .launch .shopLink > svg {
+    display: none;
+  }
+  [data-screen='final'] .best {
+    font-size: 15px;
+  }
+  [data-screen='final'] .best .sub {
+    font-size: 11.5px;
+  }
+  #runMedals {
+    font-size: 14px;
+  }
+}

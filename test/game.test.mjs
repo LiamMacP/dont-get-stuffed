@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Chase } from '../src/engine/chase.ts';
+import { Medals } from '../src/progression/achievements.ts';
+
+test('Catch Me in January needs 5,000 m in one chase and keeps previous awards', () => {
+  const medal = Medals.catalogue.find((m) => m.title === 'Catch Me in January');
+  assert.equal(Medals.earned({ metres: 4999 }, medal), false);
+  assert.equal(Medals.earned({ metres: 5000 }, medal), true);
+  assert.equal(Medals.earned({ pins: ['metres-2500'] }, medal), true);
+  assert.match(medal.description, /5,000 m/);
+});
+
+test('losing a heart gives one second of protection that further collisions cannot extend', () => {
+  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+  const hits = [];
+  const step = () =>
+    Chase.tick(run, (kind, item) => {
+      if (kind === 'hit') hits.push(item.type);
+    });
+  const gift = () => ({ type: 'gift', shape: Chase.gifts[1], x: run.dist });
+  run.track = [gift()];
+  step();
+  assert.equal(run.hp, 2);
+
+  // Touch a line on the last protected tick, then another gift exactly one second after the hit.
+  const expiry = run.ticks + 1 / Chase.STEP;
+  while (run.ticks < expiry - 2) step();
+  run.track = [
+    { type: 'line', action: 'slide', shape: Chase.lines[0], x: run.dist },
+    { type: 'cookie', x: run.dist, y: 72 },
+  ];
+  step();
+  assert.equal(run.hp, 2);
+  assert.equal(run.cookies, 1);
+
+  run.track.push(gift());
+  step();
+  assert.equal(run.hp, 1);
+  assert.deepEqual(hits, ['gift', 'gift']);
+});
+
+// Recorded against the original single-player simulation before the module split.
+for (const kids of [true, false]) {
+  test('SPROUT keeps its route, shield and finishing score in ' + (kids ? 'Kids' : 'Classic'), () => {
+    const run = Chase.newRun(Chase.course('SPROUT', kids), 0);
+    const events = [];
+    const emit = (kind, item) => {
+      if (kind === 'route') events.push(Chase.routes[item].name);
+      if (kind === 'power') events.push(item);
+      if (kind === 'block') events.push(item.type);
+    };
+    for (let tick = 0; tick < 2400 && !run.ended; tick++) {
+      if ([280, 970, 1110].includes(tick)) Chase.press(run, 'slide');
+      if ([330, 1030, 1170].includes(tick)) Chase.release(run, 'slide');
+      if ([550, 780, 1400].includes(tick)) Chase.press(run, 'jump');
+      Chase.tick(run, emit);
+    }
+    assert.deepEqual(events, ['Toy Town', 'shield', 'train']);
+    assert.equal(run.ended, true);
+    assert.equal(run.ticks, 2173);
+    const result = Chase.result(run);
+    assert.equal(result.metres, 195);
+    assert.equal(result.cookies, 36);
+    assert.equal(result.score, 555);
+  });
+}
+
+test('a numeric course survives sharing, while invalid course codes are rejected', () => {
+  const generated = Chase.course(0x0123abcd, false);
+  assert.equal(generated.code, '0123-ABCD');
+  assert.deepEqual(Chase.course(' 0123 abcd ', false), generated);
+  assert.equal(Chase.course('sprout').seed, 1922735120);
+  for (const invalid of ['', '---------', 'TOO-LONG-99', 'ab_cd', null]) {
+    assert.equal(Chase.course(invalid), null);
+  }
+});
+
+test('the lower SPROUT route forces a slide and the magnet lasts exactly eight seconds', () => {
+  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+  let pickedUp;
+  function tick() {
+    Chase.tick(run, (event, value) => {
+      if (event === 'power' && value === 'magnet') pickedUp = run.ticks;
+    });
+  }
+  // Stay on the ground at the first fork. Try jumping while under the bridge.
+  for (let t = 0; t < 2200; t++) {
+    if ([280, 970, 1160, 1830, 2120].includes(t)) Chase.press(run, 'slide');
+    if ([330, 1030, 1230, 1900, 2180].includes(t)) Chase.release(run, 'slide');
+    if ([550, 780, 1500, 1980].includes(t)) Chase.press(run, 'jump');
+    tick();
+    if (t === 1500) {
+      assert.equal(Chase.routes[run.route].name, 'Bauble Bay');
+      assert.equal(Chase.isSliding(run), true);
+      assert.equal(run.y, 0);
+    }
+    if (t === 1800) assert.equal(Chase.isSliding(run), false);
+  }
+  assert.ok(pickedUp);
+  const expiry = pickedUp + 8 / Chase.STEP;
+  for (let t = run.ticks; t < expiry - 2; t++) tick();
+  assert.equal(run.ended, false);
+  const before = run.cookies;
+  const highBiscuit = () => ({ type: 'cookie', x: run.dist, y: 288 });
+  run.track = [highBiscuit()];
+  tick();
+  assert.equal(run.cookies, before + 1);
+  run.track.push(highBiscuit());
+  tick();
+  assert.equal(run.cookies, before + 1);
+});

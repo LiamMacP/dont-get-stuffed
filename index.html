@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1d41" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Stuffed!" />
+    <link rel="icon" href="/biscuit-1db6748a316f.png" />
+    <link rel="apple-touch-icon" href="/biscuit-1db6748a316f.png" />
+    <link rel="manifest" href="/game-9c96a55621cb.webmanifest" />
+    <title>Don't Get Stuffed! · Endless Christmas chase</title>
+    <link rel="stylesheet" href="/src/styles/game.css" />
+    <link rel="preload" as="font" type="font/woff2" href="/display-d2575d4fa363.woff2" crossorigin />
+  </head>
+  <body>
+    <svg aria-hidden="true" class="library" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="i-lock" viewBox="0 0 36 36">
+          <path d="M9 16V12C9 -1 27 -1 27 12V16" stroke="#162346" stroke-width="4" fill="none" />
+          <rect
+            x="4"
+            y="14"
+            width="28"
+            height="20"
+            rx="5"
+            stroke="#162346"
+            fill="#ffce39"
+            stroke-width="2.6"
+          />
+          <path d="M18 22V27" stroke="#72223d" stroke-width="4" />
+        </symbol>
+        <symbol id="i-erase" viewBox="0 0 36 36">
+          <path
+            d="M14 7H32V29H14L3 18ZM17 14L25 22M25 14L17 22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+          />
+        </symbol>
+        <symbol id="i-rosette" viewBox="0 0 44 48">
+          <g stroke="#301b32" stroke-width="2.5">
+            <path fill="#da173c" d="M11 23L4 44L13 41L17 47L23 28L30 47L33 41L41 44L33 23Z" />
+            <circle cx="22" cy="19.5" r="17.4" fill="#ffac17" />
+            <circle cx="22" cy="19.5" r="13.9" fill="#ffef84" stroke="#fffbd7" stroke-width="1.8" />
+            <path
+              fill="#ff8b14"
+              stroke="#80351d"
+              stroke-width="1.8"
+              d="M22 8L25.4 15.8L34 16.4L27.4 22.4L29.3 30L22 26L14.7 30L16.6 22.4L10 16.4L18.6 15.8Z"
+            />
+          </g>
+        </symbol>
+        <symbol id="i-boot" viewBox="0 0 36 36">
+          <path d="M6 5H21V16Q32 16 33 27Q33 31 29 31H5Z" stroke="#401e32" fill="#ef3441" />
+          <path
+            d="M5 24Q20 27 33 24V30H5Z M4 4H23V10H4Z"
+            fill="#fff6dc"
+            stroke="#401e32"
+            stroke-width="2"
+          />
+          <path d="M15 14H21M15 18H22" stroke="#ffcf29" stroke-width="2" />
+        </symbol>
+        <symbol id="i-flag" viewBox="0 0 36 36">
+          <path d="M6 32V5" stroke="#372036" stroke-width="4" />
+          <path
+            fill="#dc2443"
+            stroke="#372036"
+            d="M7 6Q13 2 20 6Q27 9 32 5V21Q27 26 20 22Q14 18 7 22Z"
+          />
+          <path d="M17 7V19" stroke="#fff6e0" stroke-width="4" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 36 36">
+          <circle cx="18" cy="20" r="13" stroke="#2a1f39" fill="#fff8d5" />
+          <path stroke="#2a1f39" d="M18 8V3M14 3H22M27 10L30 7" />
+          <path d="M18 12V20L24 23" stroke="#c62342" />
+        </symbol>
+        <symbol id="i-specs" viewBox="0 0 36 36">
+          <path
+            stroke="#1d2544"
+            fill="#23799b"
+            d="M2 10H15Q17 26 10 26Q2 26 2 10Z M21 10H34Q34 26 26 26Q20 26 21 10Z"
+          />
+          <path stroke="#281f38" d="M14 15Q18 12 22 15" />
+          <path stroke="#bcfbff" stroke-width="2" d="M7 19L11 14M25 19L29 14" />
+        </symbol>
+        <symbol id="i-gift" viewBox="0 0 36 36">
+          <path fill="#f0304c" stroke="#351f37" d="M5 13H31V32H5Z M2 11H34V18H2Z" />
+          <path
+            stroke="#5a2723"
+            stroke-width="2"
+            fill="#ffbe12"
+            d="M15 11H21V32H15Z M18 11C-7 8 12 -7 18 11C23 -7 42 8 18 11Z"
+          />
+        </symbol>
+        <symbol id="i-wing" viewBox="0 0 36 36">
+          <path
+            fill="#e78737"
+            stroke="#442027"
+            d="M4 33L10 24Q6 7 23 4L32 3L30 14L23 16L28 18Q22 28 12 26Z"
+          />
+          <path stroke="#fff0a5" d="M10 26L23 11M17 17L17 11M16 20L21 20" stroke-width="2.1" />
+        </symbol>
+        <symbol id="i-hanger" viewBox="0 0 36 36">
+          <path
+            d="M14 7C15 0 25 3 21 10L18 13V15L33 26Q35 29 31 29H5Q1 29 3 26L18 15"
+            stroke="#2a2342"
+            stroke-width="4"
+          />
+          <path d="M4 27H32" stroke="#149465" stroke-width="3" />
+        </symbol>
+        <symbol viewBox="0 0 36 36" id="i-store">
+          <path fill="#fff4c4" stroke="#241b3c" d="M5 13H31V31H5Z" />
+          <path
+            d="M12 31V19H21V31M3 12L7 4H29L33 12V14Q30 21 25 15Q22 20 18 15Q14 20 11 15Q6 20 3 14Z"
+            fill="#ef3c3c"
+            stroke="#241b3c"
+            stroke-width="2.4"
+          />
+          <path
+            d="M12 5L10 13Q14 19 17 13L17 5ZM21 5L21 13Q24 18 27 13L25 5Z"
+            stroke="none"
+            fill="#fff9de"
+          />
+          <rect x="24" y="21" width="5" height="5" rx="1" fill="#52cbd2" stroke-width="1.6" />
+        </symbol>
+        <symbol viewBox="0 0 36 36" id="i-biscuit">
+          <path
+            d="M15 4 Q18 -2 21 4L24 10L32 11Q37 12 32 17L27 22L29 30Q29 35 24 32L18 29L11 33Q6 35 7 29L9 22L3 16Q-1 11 5 11L12 10Z"
+            fill="#ffbe20"
+            stroke="#743519"
+            stroke-width="2.3"
+          />
+          <path d="M13 16V18M23 16V18M16 21Q18 24 20 21" stroke="#77380d" stroke-width="2.6" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-settings">
+          <path
+            d="M13 2h6l1 4 3 1 4-1 3 5-3 3v4l3 3-3 5-4-1-3 1-1 4h-6l-1-4-3-1-4 1-3-5 3-3v-4l-3-3 3-5 4 1 3-1Z"
+            stroke-width="2.6"
+          />
+          <circle cx="16" cy="16" r="5" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-magnet">
+          <g transform="rotate(18 16 16)" stroke="#fff5dc" stroke-width="2">
+            <path d="M3 5H11V17A5 5 0 0 0 21 17V5H29V17A13 13 0 0 1 3 17Z" fill="#ff3649" />
+            <path d="M3 4H11V10H3Z M21 4H29V10H21Z" fill="#ffeb9a" />
+          </g>
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-shield">
+          <path
+            d="M16 2Q22 6 29 6Q29 23 16 30Q3 23 3 6Q10 6 16 2Z"
+            fill="#1287ca"
+            stroke="#9fffff"
+            stroke-width="2.3"
+          />
+          <path d="M16 9V22 M10 12L22 19 M22 12L10 19" stroke="#fff" stroke-width="2.4" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-sound">
+          <path d="M4 12H9L16 6V26L9 20H4Z" fill="currentColor" />
+          <path d="M21 11Q26 16 21 21M25 7Q33 16 25 25" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-quiet">
+          <path d="M4 12H9L16 6V26L9 20H4Z" fill="currentColor" />
+          <path d="M22 12L29 20M22 20L29 12" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-full">
+          <path d="M5 12V5H12M20 5H27V12M27 20V27H20M12 27H5V20" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-small">
+          <path d="M5 12H12V5M20 5V12H27M27 20H20V27M12 27V20H5" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-play">
+          <path
+            fill="currentColor"
+            d="M6 5Q6 1 10 3L28 14Q31 16 28 18L10 29Q6 31 6 27Z"
+            stroke-width="1.2"
+          />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-pause">
+          <path d="M10 7V25M22 7V25" stroke-width="6.5" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-up">
+          <path d="M11.5 28V15H3L16 3L29 15H20.5V28Z" stroke-width="1.8" fill="currentColor" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-down">
+          <path d="M11.5 4V17H3L16 29L29 17H20.5V4Z" stroke-width="1.8" fill="currentColor" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-trophy">
+          <g stroke="#492538" stroke-width="2.15">
+            <path fill="#ffb327" d="M9 7H2Q2 17 12 17M23 7H30Q30 17 20 17" />
+            <path fill="#ffcb32" d="M8 4H24L23 12Q22 18 18 19V24H23V28H9V24H14V19Q9 17 9 12Z" />
+            <path d="M12 8L12.6 12" stroke="#fff8ad" />
+          </g>
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-left">
+          <path d="M20 6L10 16L20 26" stroke-width="5.6" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-right">
+          <path d="M12 6L22 16L12 26" stroke-width="5.6" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-pencil">
+          <path d="M6 20L21 5Q23 3 26 6T27 11L12 26L4 28Z M18 9L23 14M7 20L12 25" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-dice">
+          <g transform="rotate(-13 16 16)">
+            <rect x="4" y="4" width="24" height="24" rx="5" fill="#fff6dd" stroke-width="2.7" />
+            <path d="M10.5 10.5h.1m10.9 0h.1M16 16h.1m-5.6 5.5h.1m10.9 0h.1" stroke-width="4.4" />
+          </g>
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-mix">
+          <path
+            d="M3 8H6C14 8 17 24 24 24H29M24 19L29 24L24 29M3 24H6Q10 24 13 20M19 12Q22 8 25 8H29M24 3L29 8L24 13"
+            stroke-width="3.7"
+          />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-tick">
+          <path stroke="#191c44" d="M6 16L13 23L26 9" stroke-width="9" />
+          <path stroke="#fff9dc" d="M6 16L13 23L26 9" stroke-width="5" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-heart">
+          <path
+            fill="#ee2741"
+            stroke="#961638"
+            stroke-width="2.2"
+            d="M16 29C-14 8 9 -3 16 8C24 -3 46 8 16 29Z"
+          />
+          <path
+            d="M7 12Q7 9 10 9"
+            fill="none"
+            stroke="#ffeadc"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-close">
+          <path d="M7 7L25 25M25 7L7 25" stroke-width="5" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-rematch">
+          <path d="M6 13A11 11 0 1 1 8 23M4 5L5 14L14 12" stroke-width="4" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-home">
+          <path d="M3 15L16 4L29 15M7 13V27H13V19H19V27H25V13" />
+        </symbol>
+        <symbol viewBox="0 0 32 32" id="i-book">
+          <path d="M3 6Q10 3 16 8Q22 3 29 6V26Q22 23 16 28Q10 23 3 26ZM16 8V27" stroke-width="2.6" />
+        </symbol>
+        <symbol viewBox="0 0 36 36" id="i-carrot">
+          <g stroke="#22203d" stroke-width="2.2">
+            <path fill="#7edd56" d="M20 13C14 2 24 0 25 8C29 -2 37 4 30 10C39 10 34 21 24 16Z" />
+            <path fill="#ff8e1e" d="M14 12C22 3 35 17 25 23Q15 30 4 33Q2 31 6 24Z" />
+            <path stroke-width="1.8" stroke="#aa371b" d="M13 14l4 4M8 22l4 3M21 25l-3 -3" />
+          </g>
+        </symbol>
+        <symbol viewBox="0 0 36 36" id="i-chef">
+          <path
+            d="M7 29V21C-5 15 4 3 11 8Q19 -2 25 8C36 4 38 17 29 21V29Q17 33 7 29Z"
+            stroke="#1c2246"
+            stroke-width="2.5"
+            fill="#fffbef"
+          />
+          <path d="M8 24Q18 27 28 24M10 8Q9 11 12 14M25 8L24 13" stroke-width="2.2" stroke="#596490" />
+        </symbol>
+      </defs>
+    </svg>
+    <main id="stage" data-screen="home" aria-label="Don't Get Stuffed, an endless Christmas chase">
+      <div id="horizon" aria-hidden="true"></div>
+      <div id="cover">
+        <picture id="poster">
+          <source
+            media="(max-width:600px) and (max-aspect-ratio:4/5)"
+            srcset="/portrait-55f6162b88f7.avif"
+          />
+          <img
+            src="/cover-354ebb67055a.avif"
+            id="keyArt"
+            fetchpriority="high"
+            alt="Don't Get Stuffed! A turkey in a Santa hat flees a chef through the snow."
+            draggable="false"
+          />
+        </picture>
+      </div>
+      <img id="village" decoding="async" data-src="./village-a530309b2226.avif" alt="" hidden />
+      <img id="roast" decoding="async" data-src="./roast-3c77d1de787c.avif" alt="" hidden />
+      <img id="carrot" decoding="async" data-src="./carrot-fbf88491d12a.avif" alt="" hidden />
+      <canvas id="scene" aria-label="Snowy Christmas chase" role="img"></canvas>
+      <canvas id="hudLayer" width="1" height="1" aria-hidden="true" hidden></canvas>
+      <div id="homeScreen" class="screen">
+        <div class="homeActions">
+          <button class="big play" id="play">
+            <svg><use href="#i-play" /></svg>Play
+          </button>
+          <button class="small ranks" id="scores">
+            <svg><use href="#i-trophy" /></svg>Leaderboard
+          </button>
+          <button class="small help" id="help">
+            <svg><use href="#i-book" /></svg>How to play
+          </button>
+        </div>
+      </div>
+      <nav id="homeLinks" aria-label="External links">
+        <a
+          id="repoLink"
+          href="https://github.com/LiamMacP/dont-get-stuffed"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="View source on GitHub"
+          aria-label="View the game on GitHub (opens in a new tab)"
+          ><svg
+            width="98"
+            height="96"
+            viewBox="0 0 98 96"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <g clip-path="url(#clip0_730_27136)">
+              <path
+                d="M41.4395 69.3848C28.8066 67.8535 19.9062 58.7617 19.9062 46.9902C19.9062 42.2051 21.6289 37.0371 24.5 33.5918C23.2559 30.4336 23.4473 23.7344 24.8828 20.959C28.7109 20.4805 33.8789 22.4902 36.9414 25.2656C40.5781 24.1172 44.4062 23.543 49.0957 23.543C53.7852 23.543 57.6133 24.1172 61.0586 25.1699C64.0254 22.4902 69.2891 20.4805 73.1172 20.959C74.457 23.543 74.6484 30.2422 73.4043 33.4961C76.4668 37.1328 78.0937 42.0137 78.0937 46.9902C78.0937 58.7617 69.1934 67.6621 56.3691 69.2891C59.623 71.3945 61.8242 75.9883 61.8242 81.252L61.8242 91.2051C61.8242 94.0762 64.2168 95.7031 67.0879 94.5547C84.4102 87.9512 98 70.6289 98 49.1914C98 22.1074 75.9883 6.69539e-07 48.9043 4.309e-07C21.8203 1.92261e-07 -1.9479e-07 22.1074 -4.3343e-07 49.1914C-6.20631e-07 70.4375 13.4941 88.0469 31.6777 94.6504C34.2617 95.6074 36.75 93.8848 36.75 91.3008L36.75 83.6445C35.4102 84.2188 33.6875 84.6016 32.1562 84.6016C25.8398 84.6016 22.1074 81.1563 19.4277 74.7441C18.375 72.1602 17.2266 70.6289 15.0254 70.3418C13.877 70.2461 13.4941 69.7676 13.4941 69.1934C13.4941 68.0449 15.4082 67.1836 17.3223 67.1836C20.0977 67.1836 22.4902 68.9063 24.9785 72.4473C26.8926 75.2227 28.9023 76.4668 31.2949 76.4668C33.6875 76.4668 35.2187 75.6055 37.4199 73.4043C39.0469 71.7773 40.291 70.3418 41.4395 69.3848Z"
+                fill="white"
+              />
+            </g>
+            <defs>
+              <clipPath id="clip0_730_27136">
+                <rect width="98" height="96" fill="white" />
+              </clipPath>
+            </defs></svg
+        ></a>
+      </nav>
+      <div class="screen sheet" id="sheet" hidden>
+        <div class="board" id="board"></div>
+      </div>
+      <div id="lesson" hidden>
+        <button id="skip" class="small">Skip tutorial</button>
+        <div class="coaching" aria-live="polite">
+          <h1 id="lessonHeading"></h1>
+          <p id="lessonHint"></p>
+        </div>
+        <button id="ready" class="big" hidden></button>
+      </div>
+      <div id="touch" hidden>
+        <div id="trailNews" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+        <button class="pad" id="slide" aria-label="Slide, down arrow or S">
+          <svg><use href="#i-down" /></svg>Slide
+        </button>
+        <button class="pad" id="jump" aria-label="Jump, up arrow, W or space">
+          <svg><use href="#i-up" /></svg>Jump
+        </button>
+      </div>
+      <div id="options">
+        <button id="shop" class="small shopLink" aria-label="Open Biscuit Shop"></button>
+        <button id="medals" class="small" aria-label="Achievements" title="Achievements">
+          <svg aria-hidden="true"><use href="#i-rosette" /></svg><span>Medals</span>
+        </button>
+        <button
+          class="circle"
+          id="sound"
+          aria-label="Sound settings"
+          title="Sound settings"
+          aria-haspopup="dialog"
+        >
+          <svg><use href="#i-sound" /></svg>
+        </button>
+        <button class="circle" id="fullscreen" aria-label="Enter full screen" title="Enter full screen">
+          <svg><use href="#i-full" /></svg>
+        </button>
+        <button class="circle" id="pause" aria-label="Pause" title="Pause (Esc)" hidden>
+          <svg><use href="#i-pause" /></svg>
+        </button>
+      </div>
+      <dialog id="pocket" aria-labelledby="pocketTitle">
+        <h1 id="pocketTitle"></h1>
+        <div id="pocketBody"></div>
+        <button class="circle close" id="pocketDone" aria-label="Close" autofocus>
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </dialog>
+      <dialog id="classicGate" aria-labelledby="gateTitle" aria-describedby="gateMessage">
+        <h1 id="gateTitle">Classic mode</h1>
+        <div class="gateIntro">
+          <svg aria-hidden="true"><use href="#i-lock" /></svg>
+          <p id="gateMessage" role="status">Grown-ups, enter the four-digit code.</p>
+          <div id="gateDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div id="gatePad" role="group" aria-label="Code keypad"></div>
+      </dialog>
+      <dialog id="audioPanel" aria-labelledby="audioHeading">
+        <h1 id="audioHeading">Sound check</h1>
+        <div id="mixSection">
+          <div class="channel">
+            <label for="musicVolume">Music</label><output id="musicValue" for="musicVolume"></output>
+            <button class="circle" type="button" role="switch" id="musicToggle" aria-label="Music">
+              <svg><use href="#i-sound" /></svg>
+            </button>
+            <input type="range" id="musicVolume" min="0" max="100" step="1" value="35" />
+          </div>
+          <div class="channel">
+            <label for="effectsVolume">Sound effects</label
+            ><output id="effectsValue" for="effectsVolume"></output>
+            <button
+              class="circle"
+              type="button"
+              role="switch"
+              id="effectsToggle"
+              aria-label="Sound effects"
+            >
+              <svg><use href="#i-sound" /></svg>
+            </button>
+            <input type="range" id="effectsVolume" min="0" max="100" step="1" value="55" />
+          </div>
+          <label class="steadyOption" id="touchOption" hidden>
+            <span><b>Haptics</b><small id="touchHint">Jump and slide</small></span>
+            <input type="checkbox" role="switch" id="haptics" aria-describedby="touchHint" checked />
+          </label>
+          <label class="steadyOption" id="holdOption" hidden>
+            <span><b>Tap to hold Slide</b><small>Tap again or jump to get up.</small></span>
+            <input type="checkbox" role="switch" id="tapHold" />
+          </label>
+          <div class="soundActions">
+            <button id="muteAll" class="small">Mute all</button>
+            <button id="manageData" class="small" hidden>Clear data</button>
+            <button id="soundDone" class="big" autofocus>Done</button>
+          </div>
+        </div>
+        <div id="dataSection" hidden>
+          <p id="resetStatus" role="status">
+            For everyone playing in this browser. Both options need the family code.
+          </p>
+          <button id="clearBoards">
+            <b>Clear leaderboards</b
+            ><span>Remove scores for both modes. Keep players, medals, biscuits and outfits.</span>
+          </button>
+          <button id="clearGame">
+            <b>Clear all game data</b
+            ><span
+              >Erase scores, medals, players and purchases. Reset sound, haptics, performance and the
+              tutorial.</span
+            >
+          </button>
+          <button id="backToMix" class="small">Back to settings</button>
+        </div>
+      </dialog>
+      <span class="sr" role="status" id="announce" aria-live="polite" aria-atomic="true"></span>
+    </main>
+    <noscript>This game needs JavaScript. Open the HTML file in a browser to play.</noscript>
+    <template id="official">
+      <a
+        id="motivLink"
+        href="https://apps.apple.com/gb/app/apple-store/id6777924283?pt=127109066&amp;ct=StuffedGame&amp;mt=8"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Get Motiv on the App Store"
+        aria-label="Get Motiv on the App Store (opens in a new tab)"
+      >
+        <img src="/motiv-christmas.svg" width="1389" height="507" alt="Motiv" fetchpriority="low" />
+      </a>
+      <!-- Cloudflare Web Analytics -->
+      <script
+        type="module"
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon='{"token": "4e7d70e5b1ec4fb2af0f69cd0ad7d42e"}'
+      ></script>
+      <!-- End Cloudflare Web Analytics -->
+    </template>
+    <script type="module" src="/src/main.ts"></script>
+
+    <!-- Game and font credits in licences.txt -->
+  </body>
+</html>

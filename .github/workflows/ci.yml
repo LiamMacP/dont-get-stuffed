@@ -29,5 +29,13 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Run game and site tests
-        run: node --test test/site.test.mjs
+      - name: Install locked development dependencies
+        run: npm ci
+      - name: Check types, lint and formatting
+        run: npm run check:static
+      - name: Test game rules, saves and the committed production build
+        run: npm test
+      - name: Install headless Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Play the built game in Chromium
+        run: npm run test:browser
