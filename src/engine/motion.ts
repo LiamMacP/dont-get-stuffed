@@ -1,17 +1,23 @@
 import type { Run } from './chase.ts';
-// A late frame should not teleport a present. Keep isolated jumps below
-// two 60 Hz frames and pay back short stalls gradually. Sustained 20–30 Hz
-// devices need a larger step to approach real time. Physics stays at 120 Hz.
+// A 33 ms hitch can move a late-game obstacle four frames on a 120 Hz
+// display. Limit isolated jumps relative to the recent display interval
+// and pay back the remaining time gradually. Physics stays at 120 Hz.
 export function createFramePacer() {
   let debt = 0,
+    interval = 1 / 60,
     wasSlow = false;
   return (elapsed: number) => {
-    const raw = Math.max(0, elapsed);
-    const slow = raw > 1 / 30 + 0.0001;
+    if (elapsed <= 0) return 0;
+    // Give a sustained 30 Hz display room to catch up, including jitter.
+    const slow = elapsed > 1 / 32;
     const cap = slow && wasSlow ? 1 / 18 : 1 / 30;
-    const pending = debt + Math.min(0.2, raw);
-    const dt = Math.min(pending, cap, raw * 1.14);
+    // Adapt to repeated misses in small steps. A second hitch may itself
+    // be very long, so don't adopt its duration as the new display rate.
+    if (debt > 0 && elapsed > interval * 1.25) interval = Math.min(cap, interval * 1.25);
+    const pending = debt + Math.min(0.2, elapsed);
+    const dt = Math.min(pending, cap, interval * 1.25, Math.max(interval, elapsed * 1.14));
     debt = Math.min(0.18, pending - dt);
+    interval += (Math.min(1 / 18, elapsed) - interval) * 0.05;
     wasSlow = slow;
     return dt;
   };

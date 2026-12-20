@@ -76,6 +76,28 @@ test('a numeric course survives sharing, while invalid course codes are rejected
   }
 });
 
+test('a ten-minute chase discards passed obstacles and pickups at full speed', () => {
+  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+  let previous;
+  let peak = 0;
+  const ignore = () => {};
+  while (!run.ended && run.time < 600) {
+    // Sample the course at 60 Hz and use normal inputs to stay in the chase.
+    const next = run.track.find((item) => item.action && !item.done && item.t >= run.time);
+    if (next && next !== previous && next.t - run.time <= (next.action === 'jump' ? 0.39 : 0.32)) {
+      Chase.press(run, next.action);
+      previous = next;
+    }
+    if (run.held && run.time >= previous.t + 0.18) Chase.release(run, 'slide');
+    Chase.tick(run, ignore);
+    Chase.tick(run, ignore);
+    peak = Math.max(peak, run.track.length);
+  }
+  assert.equal(run.time, 600);
+  assert.ok(run.safe > 450);
+  assert.ok(peak < 64, `Retained ${peak} track items`);
+});
+
 test('the lower SPROUT route forces a slide and the magnet lasts exactly eight seconds', () => {
   const run = Chase.newRun(Chase.course('SPROUT'), 0);
   let pickedUp;

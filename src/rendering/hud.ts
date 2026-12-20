@@ -20,7 +20,7 @@ import { reduced, view, game, timing } from '../session.ts';
 import { heart, powerBadge, starCookie } from './props.ts';
 import { scene, $ } from '../ui/dom.ts';
 
-function createHud(layer: HTMLCanvasElement) {
+function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
   // Bound both measurements to their last value. The font can change
   // when the browser finishes loading it or the device rotates.
   function labelWidth() {
@@ -82,8 +82,6 @@ function createHud(layer: HTMLCanvasElement) {
       meter(r);
       end();
     }
-    textAt(r.metres + ' m', 55, top, 112, paper, night, 11, 'left');
-    textAt(r.score + ' pts', 1385, top, 96, gold, night, 10, 'right');
     const pace = (Math.floor(r.pace * 10) / 10).toFixed(1) + '×';
     textAt(
       pace + '  ·  ' + timeLabel(r.time),
@@ -113,9 +111,37 @@ function createHud(layer: HTMLCanvasElement) {
       );
     end();
   }
-  // The numbers change far less often than the scenery. Give them one
-  // transparent strip and let the compositor reuse it between changes.
-  const hudContext = layer.getContext('2d')!;
+  // Near top speed the distance changes about 30 times a second. Only
+  // redraw the shallow strip with the distance and points at that rate.
+  const hudContext = layer.getContext('2d')!,
+    scoreContext = scores.getContext('2d')!;
+  function fitStrip(ctx: CanvasRenderingContext2D, top: number, height: number) {
+    const canvas = ctx.canvas;
+    const scale = scene.height / view.height;
+    const offset = Math.floor(top * scale);
+    const rows = Math.ceil((top + height) * scale) - offset;
+    if (canvas.width !== scene.width) canvas.width = scene.width;
+    if (canvas.height !== rows) canvas.height = rows;
+    canvas.style.top = (100 * offset) / scene.height + '%';
+    canvas.style.height = (100 * rows) / scene.height + '%';
+    ctx.setTransform(scene.width / W, 0, 0, scale, 0, -offset);
+    ctx.lineCap = ctx.lineJoin = 'round';
+  }
+  function drawScore(r: Run, phoneY: number, tall: boolean, sy: number) {
+    useContext(scoreContext);
+    c.clearRect(0, 0, W + 1, view.height);
+    if (view.phoneZoom > 1) {
+      textAt(r.metres + ' m', 55, phoneY, 112, paper, night, 11, 'left');
+      textAt(r.score + ' pts', 1385, phoneY, 96, gold, night, 10, 'right');
+      return;
+    }
+    group(720, sy + (tall ? 77 : 60), 0, tall ? 1.26 : 1);
+    textAt(r.metres + ' m', 0, 0, 61, paper, night, 8);
+    end();
+    group(view.phoneWide ? view.scoreEdge : 1174, sy + 49, 0, tall ? 1.18 : 1);
+    textAt(r.score + ' pts', 0, 0, 40, gold, night, 5, 'right');
+    end();
+  }
   let hudDirty = true;
   function invalidate() {
     hudDirty = true;
@@ -123,6 +149,8 @@ function createHud(layer: HTMLCanvasElement) {
   document.fonts.addEventListener('loadingdone', invalidate);
   let playerName: string,
     points: number,
+    cookies: number,
+    record: boolean,
     hp: number,
     shield: boolean,
     magnet: number,
@@ -142,21 +170,27 @@ function createHud(layer: HTMLCanvasElement) {
       hp === r.hp &&
       shield === r.shield &&
       left === magnet;
-    if (samePlayer && points === r.score && second === seconds && pace === speed) return;
+    const isRecord = game.bestToBeat > 0 && r.score > game.bestToBeat;
+    const sameDetails =
+      samePlayer && second === seconds && pace === speed && cookies === r.cookies && record === isRecord;
+    const sameScore = !hudDirty && points === r.score && cookies === r.cookies;
+    if (sameDetails && sameScore) return;
     const tallPhone = view.phoneZoom > 1 && view.height > 2300;
+    const phoneTop = tallPhone ? 339 : 269;
+    const tall = view.height >= 1200;
+    const sy = tall ? Math.min(138, view.padY * 0.23 + 12) : 0;
+    const y = view.topInset + 36 + phoneTop;
     if (hudDirty) {
-      const size =
-        view.phoneZoom > 1 ? view.topInset + (tallPhone ? 610 : 540) : view.height >= 1200 ? 340 : 176;
-      const rows = Math.ceil((size * scene.height) / view.height);
-      if (layer.width !== scene.width) layer.width = scene.width;
-      if (layer.height !== rows) layer.height = rows;
-      layer.style.height = (100 * rows) / scene.height + '%';
-      hudContext.setTransform(scene.width / W, 0, 0, scene.height / view.height, 0, 0);
-      hudContext.lineCap = hudContext.lineJoin = 'round';
+      const size = view.phoneZoom > 1 ? view.topInset + (tallPhone ? 610 : 540) : tall ? 340 : 176;
+      fitStrip(hudContext, 0, size);
+      if (view.phoneZoom > 1) fitStrip(scoreContext, y - 80, 160);
+      else fitStrip(scoreContext, sy, tall ? 140 : 112);
       hudDirty = false;
     }
     playerName = game.nickname;
     points = r.score;
+    cookies = r.cookies;
+    record = isRecord;
     hp = r.hp;
     shield = r.shield;
     magnet = left;
@@ -166,25 +200,24 @@ function createHud(layer: HTMLCanvasElement) {
     // Only tall phones leave a gap at y=270 between the hearts and the score.
     const keepPlayer = tallPhone && samePlayer;
     const prev = c;
-    useContext(hudContext);
     try {
+      if (!sameScore) drawScore(r, y, tall, sy);
+      if (sameDetails) return;
+      useContext(hudContext);
       c.clearRect(0, keepPlayer ? view.topInset + 270 : 0, W + 1, view.height);
-      if (view.phoneZoom > 1) phoneHud(r, tallPhone ? 339 : 269, keepPlayer);
-      else wideHud(r);
+      if (view.phoneZoom > 1) phoneHud(r, phoneTop, keepPlayer);
+      else wideHud(r, tall, sy);
     } finally {
       useContext(prev);
     }
   }
-  function wideHud(r: Run) {
-    const tall = view.height >= 1200,
-      sy = tall ? Math.min(138, view.padY * 0.23 + 12) : 0;
+  function wideHud(r: Run, tall: boolean, sy: number) {
     group(0, sy);
     group(view.phoneWide ? view.nameEdge : 34, view.phoneWide ? 22 : 32, 0, tall ? 1.22 : 1);
     drawName(game.nickname, 0, 19, 41, 300);
     meter(r);
     end();
     group(720, tall ? 77 : 60, 0, tall ? 1.26 : 1);
-    textAt(r.metres + ' m', 0, 0, 61, paper, night, 8);
     const shade = r.pace >= 2 ? '#ffc64a' : '#89f6d0';
     group(-114, 63);
     line('M-11 -9 L-3 0 L-11 9 M2 -9 L10 0 L2 9', night, 10);
@@ -196,7 +229,6 @@ function createHud(layer: HTMLCanvasElement) {
     end();
     const right = view.phoneWide ? view.scoreEdge : 1174;
     group(right, 49, 0, tall ? 1.18 : 1);
-    textAt(r.score + ' pts', 0, 0, 40, gold, night, 5, 'right');
     const total = '× ' + r.cookies;
     textAt(total, 0, 55, 28, paper, night, 4, 'right', 'Nunito');
     starCookie(-28 - totalWidth(total), 53, timing.clock, 0.7);
@@ -208,9 +240,9 @@ function createHud(layer: HTMLCanvasElement) {
     end();
   }
   function show(visible: boolean) {
-    layer.hidden = !visible;
+    scores.hidden = layer.hidden = !visible;
     invalidate();
   }
   return { draw, show, invalidate };
 }
-export const hud = createHud($('hudLayer'));
+export const hud = createHud($('hudLayer'), $('scoreLayer'));
