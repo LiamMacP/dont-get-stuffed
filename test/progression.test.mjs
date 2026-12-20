@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Chase } from '../src/engine/chase.ts';
+import { Medals } from '../src/progression/achievements.ts';
+import { createScores } from '../src/progression/scores.ts';
+import { Wardrobe } from '../src/progression/wardrobe.ts';
+
+function savedGame(initial, source) {
+  const values = new Map([['dgs-endless-v1', JSON.stringify(initial)]]);
+  const storage = () => ({
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  });
+  return () => createScores({ storage, source });
+}
+
+test('a pre-shop score funds a purchase once and the outfit survives reload', () => {
+  const load = savedGame(
+    {
+      kids: [{ name: 'Gobbles', player: 0, score: 350, metres: 100, cookies: 25, time: 11 }],
+    },
+    'local00001',
+  );
+  const scores = load();
+  assert.equal(scores.balance, 25);
+  assert.ok(scores.buy('toque'));
+  const chef = Wardrobe.index({ coat: 0, face: 0, hat: 6, colour: 0 });
+  scores.remember('Gobbles', chef);
+  const restored = load();
+  assert.equal(restored.look, chef);
+  assert.equal(restored.balance, 5);
+  assert.equal(restored.best(true, 'gobbles').score, 350);
+  assert.equal(restored.buy('toque'), false);
+});
+
+test('a round trip by Star pass preserves purchases and never duplicates biscuits', () => {
+  const home = savedGame({ balance: 35 }, 'home000001')();
+  const away = savedGame({ balance: 0 }, 'away000001')();
+  const outbound = home.snapshot();
+  assert.deepEqual(away.applySnapshot(outbound), { changed: true });
+  assert.ok(away.buy('toque'));
+  const returning = away.snapshot();
+  assert.deepEqual(home.applySnapshot(returning), { changed: true });
+  assert.deepEqual(home.applySnapshot(returning), { changed: false });
+  assert.equal(home.balance, 15);
+  assert.ok(home.owns('toque'));
+  assert.ok(home.importStars('incomplete').error);
+  assert.equal(home.balance, 15);
+});
+
+test('leaving early keeps newly earned medals without banking a score, run or biscuits', () => {
+  const load = savedGame({}, 'local00001');
+  const scores = load();
+  const watch = Medals.watch(scores.progress('Gobbles'));
+  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+  Object.assign(run, { metres: 5000, cookies: 12, score: 5120 });
+  watch.check(run);
+  scores.keepMedals('Gobbles', watch.won);
+  const restored = load();
+  const stats = restored.progress('Gobbles');
+  assert.ok(Medals.list(stats).some((m) => m.title === 'Catch Me in January'));
+  assert.equal(stats.runs ?? 0, 0);
+  assert.equal(stats.allMetres ?? 0, 0);
+  assert.equal(restored.balance, 0);
+  assert.deepEqual(restored.rows(true), []);
+});
+
+test('personal bests are per mode and clearing the boards keeps purchases and progress', () => {
+  const load = savedGame({}, 'local00001');
+  const scores = load();
+  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+  function submit(kids, name, cookies) {
+    const result = { ...Chase.result(run), metres: 100, time: 12, cookies, score: 100 + 10 * cookies };
+    return scores.submit(kids, name, result, run.feats);
+  }
+  submit(true, 'Gobbles', 20);
+  assert.equal(submit(true, ' gobbles ', 3).improved, false);
+  submit(false, 'Gobbles', 6);
+  assert.equal(scores.rows(true).length, 1);
+  assert.equal(scores.best(true, 'Gobbles').score, 300);
+  assert.equal(scores.best(false, 'Gobbles').score, 160);
+  assert.equal(scores.balance, 29);
+  assert.ok(scores.buy('toque'));
+  assert.ok(scores.clearBoards());
+
+  const restored = load();
+  assert.deepEqual(restored.rows(true), []);
+  assert.deepEqual(restored.rows(false), []);
+  assert.equal(restored.progress('Gobbles').runs, 3);
+  assert.equal(restored.balance, 9);
+  assert.ok(restored.owns('toque'));
+  assert.ok(restored.clearGame());
+  const fresh = load();
+  assert.equal(fresh.balance, 0);
+  assert.equal(fresh.owns('toque'), false);
+  assert.deepEqual(fresh.profiles, []);
+});
+
+test('blocked browser storage still allows session scores and a portable Star pass', () => {
+  const scores = createScores({
+    source: 'local00001',
+    storage: () => {
+      throw new Error('Storage unavailable');
+    },
+  });
+  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+  for (let t = 0; t < 1200 && !run.ended; t++) Chase.tick(run, () => {});
+  scores.submit(true, 'Gobbles', Chase.result(run), run.feats);
+  assert.equal(scores.saved, false);
+  assert.equal(scores.best(true, 'Gobbles').score, 119);
+  const restored = savedGame({}, 'away000001')();
+  assert.deepEqual(restored.importStars(scores.starPass()), { changed: true });
+  assert.equal(restored.balance, 6);
+});

@@ -1,0 +1,442 @@
+/* Start a run. */
+.modes {
+  display: flex;
+  padding: 0.36cqw;
+  background: #ead8ad;
+  border: 0.17cqw solid #c29968;
+  border-radius: 1.4cqw;
+  margin-bottom: 0.82cqw;
+  gap: 0.4cqw;
+}
+.mode {
+  min-width: 16.15cqw;
+  min-height: 3.95cqw;
+  padding: 0.3cqw 0.94cqw;
+  gap: 0.6cqw;
+  font: 400 1.82cqw/1 var(--font);
+  border: 0.15cqw solid transparent;
+  border-radius: 0.99cqw;
+}
+.mode svg {
+  height: 2.55cqw;
+  width: 2.55cqw;
+}
+.mode[aria-pressed='true'] {
+  color: var(--cream, #fff7de);
+  background: linear-gradient(#2d5286, #162b59);
+  border-color: #0e1a38;
+  box-shadow:
+    0 0.16cqw 0.21cqw #141a394a,
+    inset 0 0.17cqw 0.07cqw #5272a0;
+}
+#kids[aria-pressed='true'] {
+  background: linear-gradient(#0f8656, #076345);
+  border-color: #14533a;
+  box-shadow:
+    0 0.16cqw 0.21cqw #141a394a,
+    inset 0 0.17cqw 0.07cqw #5aa777;
+}
+.mode:hover {
+  scale: 1.02;
+}
+/* The practice course stops until the player makes the indicated move. */
+[data-screen='practice'] {
+  touch-action: none;
+}
+.coaching {
+  position: absolute;
+  left: 50%;
+  top: 4.4%;
+  width: 66cqw;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  color: #fff7de;
+}
+.coaching h1 {
+  font: 400 4.25cqw/1.1 var(--font);
+  color: #ffcb35;
+  text-transform: uppercase;
+  margin: 0;
+  text-shadow: 0 0.075em 0.015em #af2b30;
+  -webkit-text-stroke: 0.13em #141a39;
+  paint-order: stroke fill;
+}
+.coaching p {
+  font-size: 1.9cqw;
+  line-height: 1.25;
+  margin: 1cqw 0 0;
+  text-shadow: 0 0.1em 0.15em #081437;
+  text-wrap: balance;
+}
+#skip {
+  position: absolute;
+  top: max(1.8cqw, env(safe-area-inset-top));
+  left: 1.8cqw;
+  text-transform: none;
+  font-size: 1.58cqw;
+}
+#ready {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  transform: translateX(-50%);
+  transform-origin: left center;
+}
+[data-move='jump'] #jump,
+[data-move='slide'] #slide {
+  outline: 0.38cqw solid var(--gold);
+  outline-offset: 0.31cqw;
+  animation: signal 0.88s ease-in-out infinite alternate;
+}
+[data-move='slide'] #jump,
+[data-move='jump'] #slide {
+  filter: saturate(0.4) brightness(0.78);
+}
+@keyframes signal {
+  to {
+    outline-color: #fffbba;
+    outline-offset: 0.57cqw;
+    filter: brightness(1.17);
+  }
+}
+/* Result scenes leave the chef, open oven and tray fully visible at left. */
+[data-screen='final'] .sheet {
+  background: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+[data-screen='final'] .board {
+  width: 39.8cqw;
+  zoom: 1;
+  margin: 7.8cqw 2.25cqw 2.15cqw 0;
+  padding: 3.45cqw 2cqw 2.1cqw;
+  border-radius: 2.85cqw;
+}
+[data-screen='final'] .board h1 {
+  font-size: 4.4cqw;
+}
+[data-screen='final'] .actions {
+  gap: 1.1cqw;
+  margin-top: 1.55cqw;
+}
+[data-screen='final'] .big {
+  min-width: 17.6cqw;
+  min-height: 5cqw;
+  font-size: 2.15cqw;
+  padding: 0.4em 0.82em 0.5em;
+}
+[data-screen='final'] .small {
+  font-size: 1.61cqw;
+  min-height: 4.3cqw;
+}
+[data-screen='final'] .sub {
+  font-size: 1.44cqw;
+}
+@media (max-aspect-ratio: 4/3) {
+  .coaching {
+    top: 7.6%;
+  }
+  .coaching p {
+    font-size: 2.35cqw;
+  }
+  .coaching h1 {
+    font-size: 4.65cqw;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .coaching {
+    top: 13.7%;
+    width: 88cqw;
+  }
+  .coaching h1 {
+    font-size: 6.3cqw;
+  }
+  .coaching p {
+    font-size: 3.1cqw;
+    max-width: 75cqw;
+    margin: 1.7cqw auto;
+  }
+  #skip {
+    font-size: 2.72cqw;
+  }
+  #ready {
+    font-size: 4.6cqw;
+    bottom: 8%;
+  }
+  [data-screen='final'] .sheet {
+    align-items: start;
+    justify-content: center;
+  }
+  [data-screen='final'] .board {
+    position: absolute;
+    top: var(--result-top, 52%);
+    margin: 0;
+    zoom: var(--score-zoom);
+  }
+  [data-screen='final'] #options {
+    left: max(12px, env(safe-area-inset-left));
+    right: auto;
+  }
+}
+
+@media (max-width: 580px) and (orientation: portrait) {
+  .mode {
+    font-size: 2.45cqw;
+    min-height: 5.5cqw;
+    min-width: 18cqw;
+  }
+  .mode svg {
+    width: 3.2cqw;
+    height: 3.2cqw;
+  }
+  .coaching h1 {
+    font-size: 7.4cqw;
+  }
+  .coaching p {
+    font-size: 4.15cqw;
+  }
+  #skip {
+    font-size: 4.15cqw;
+  }
+
+  [data-screen='final'] .sub {
+    font-size: 1.54cqw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-move] .pad {
+    animation: none !important;
+  }
+}
+[data-screen='final'] .scoreRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 1.23cqw;
+  margin-top: 1cqw;
+  text-align: left;
+  border-top: 0.16cqw dashed #ca925b;
+  padding-top: 0.5cqw;
+}
+.scoreRow canvas {
+  width: 9.85cqw;
+  height: 8.2cqw;
+}
+.numbers h2 {
+  margin: 0;
+  font: 400 2.14cqw/1.1 var(--font);
+  max-width: 20cqw;
+  overflow-wrap: anywhere;
+}
+.numbers strong {
+  display: block;
+  color: #a21c32;
+  font: 400 3.7cqw/1 var(--font);
+  white-space: nowrap;
+}
+.numbers strong span {
+  font-size: 2cqw;
+}
+.detail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.56cqw;
+}
+.detail > span {
+  white-space: nowrap;
+}
+.detail > span + span {
+  margin-left: 0.8em;
+  padding-left: 0.8em;
+  border-left: 1px solid #d9ae72;
+}
+.detail b {
+  font-weight: inherit;
+}
+.statLabel {
+  display: none;
+}
+.restored {
+  color: #9f2034;
+  white-space: nowrap;
+}
+.restored svg {
+  width: 1.23em;
+  height: 1.23em;
+  vertical-align: -0.22em;
+}
+.best {
+  display: flex;
+  gap: 0.7cqw;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border-top: 0.16cqw dashed #ca925b;
+  padding: 1.18cqw 0 1.57cqw;
+  margin-top: 1cqw;
+  font: 400 1.98cqw/1.15 var(--font);
+  color: #076345;
+  text-align: left;
+}
+.best svg {
+  width: 3.65cqw;
+  height: 3.65cqw;
+}
+.best .sub {
+  font: 900 1.36cqw/1.37 var(--body);
+}
+[data-screen='final'] .actions {
+  margin-top: 1.29cqw;
+}
+[data-screen='final'] .actions .small {
+  text-transform: none;
+  min-height: 3.64cqw;
+  font-size: 1.51cqw;
+}
+[data-screen='final'] .joke {
+  font-size: 1.56cqw;
+}
+[data-screen='final'] #again {
+  font-size: 2.44cqw;
+  min-width: 20.8cqw;
+}
+[data-screen='scores'] .board {
+  width: 50cqw;
+  padding: 3.4cqw 2.4cqw 2.1cqw;
+}
+.pages {
+  display: flex;
+  gap: 1.68cqw;
+  align-items: center;
+  justify-content: center;
+}
+.pages .small {
+  font-size: 1.55cqw;
+  min-height: 4cqw;
+}
+.ranking {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+}
+.entry {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 8% 14% minmax(0, 1fr) 19% 23%;
+  text-align: left;
+  padding: 0.2cqw 0.82cqw;
+  font-size: 1.6cqw;
+  color: var(--ink);
+}
+.entry:not([hidden]) + .entry {
+  border-top: 0.13cqw dashed #d6a668;
+}
+.entry b {
+  overflow-wrap: anywhere;
+}
+.entry canvas {
+  width: 5cqw;
+  height: 4.16cqw;
+}
+.entry .position {
+  font: 400 2.13cqw var(--font);
+  text-align: center;
+  color: #984622;
+}
+.entry svg {
+  width: 2.64cqw;
+  height: 2.64cqw;
+  vertical-align: middle;
+}
+.entry .metres {
+  color: #5f4b55;
+  font-size: 1.38cqw;
+  text-align: right;
+}
+.entry strong {
+  text-align: right;
+  color: #a21c32;
+  font: 400 1.92cqw var(--font);
+}
+.entry.current {
+  background: #ffdf89;
+  border-radius: 0.87cqw;
+}
+.empty {
+  padding: 1.65cqw;
+}
+.empty svg {
+  width: 7.8cqw;
+  height: 7.8cqw;
+  transform: rotate(-9deg);
+}
+[data-screen='scores'] .sub {
+  margin: 1.04cqw 0 1.38cqw;
+  font-size: 1.34cqw;
+}
+[data-screen='scores'] .big {
+  min-height: 4.8cqw;
+  font-size: 2.13cqw;
+}
+@media (min-aspect-ratio: 9/5) {
+  [data-screen='scores'] .board {
+    zoom: 0.93;
+  }
+
+  [data-screen='final'] .close {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .homeActions {
+    gap: 1.88cqw;
+  }
+  .ranks,
+  .help {
+    font-size: 3cqw;
+  }
+
+  [data-screen='scores'] .sub {
+    font-size: 1.53cqw;
+  }
+}
+
+@media (max-width: 580px) and (orientation: portrait) {
+  .homeActions {
+    gap: 3cqw;
+  }
+  .ranks,
+  .help {
+    font-size: 4.85cqw;
+  }
+  .entry {
+    font-size: 1.96cqw;
+  }
+  .entry .metres {
+    font-size: 1.6cqw;
+  }
+  .entry strong {
+    font-size: 2.09cqw;
+  }
+  .pages .small {
+    font-size: 2cqw;
+    min-height: 5.4cqw;
+  }
+  .entry canvas {
+    width: 6cqw;
+    height: 5cqw;
+  }
+  [data-screen='scores'] .big {
+    font-size: 3cqw;
+  }
+
+  [data-screen='final'] .actions .small {
+    font-size: 1.74cqw;
+  }
+}

@@ -1,0 +1,91 @@
+import { village, pocket, stage, title, findElement, $, icon, board, fullButton } from './dom.ts';
+import { game, type GameScreen, view, Scores } from '../session.ts';
+import { redrawStill, wake } from '../loop.ts';
+import { AudioGame } from '../audio/sound.ts';
+import { clearPress } from '../controls/input.ts';
+import { hud } from '../rendering/hud.ts';
+import { resizeBuffer, placeScores, fitResult } from '../rendering/viewport.ts';
+import { soundIcon, installed, requestFull, phoneHelp } from './options.ts';
+import { preparePreviews } from '../rendering/preview.ts';
+import { drawFrame } from '../rendering/frame.ts';
+import { savePins } from './notices.ts';
+import { clearEffects } from '../rendering/effects.ts';
+
+// The static site fetches a scene once, shortly before it is needed.
+// The standalone file uses the same path with embedded, offline URLs.
+function loadArt(img: HTMLImageElement) {
+  const retry = img.hasAttribute('src');
+  if (retry && (!img.complete || img.naturalWidth)) return;
+  // A still results screen gets no animation frame after an async decode.
+  const ready = () => {
+    if (img === village ? game.screen !== 'final' : game.screen === 'final') redrawStill();
+  };
+  if (!img.decode) img.onload = ready;
+  const src = img.dataset.src!;
+  // WebKit can reuse a failed response for the same URL on replay.
+  img.src = retry && !src.startsWith('data:') ? src + '?retry=' + Date.now() : src;
+  if (typeof img.decode === 'function') img.decode().then(ready, () => {});
+}
+export function show(which: GameScreen, content = '', message = '') {
+  if (pocket.open) pocket.close();
+  if (game.screen === 'final' && which !== 'final') AudioGame.hushChef();
+  const isTitle = which === 'home',
+    bg = isTitle || which === 'help',
+    playing = which === 'count' || which === 'play';
+  clearPress(which === 'pause' || which === 'count');
+  game.screen = which;
+  stage.dataset.screen = which;
+  hud.show(!!game.run && !game.run.practice && ['count', 'play', 'pause', 'end'].includes(which));
+  wake();
+  if (view.steady) resizeBuffer(stage.clientWidth);
+  soundIcon();
+  title.hidden = !isTitle;
+  $('cover').hidden = !bg;
+  $('shop').hidden = !isTitle;
+  $('medals').hidden = !isTitle;
+  if (isTitle) {
+    Scores.restore();
+    $('shop').innerHTML =
+      icon('store') + 'Shop <span class="coins">' + icon('biscuit') + Scores.balance + '</span>';
+  }
+  $('sheet').hidden = !content;
+  board.innerHTML = content;
+  $('sheet').scrollTop = 0;
+  const training = which === 'practice',
+    result = which === 'final';
+  if (!bg && !result) loadArt(village);
+  if (playing || result) loadArt($(game.kids ? 'carrot' : 'roast'));
+  $('lesson').hidden = !training;
+  $('pause').hidden = !playing || !!game.family?.playing;
+  $('touch').hidden = !(playing || training);
+  $('scene').setAttribute(
+    'aria-label',
+    result
+      ? game.kids
+        ? 'The smiling chef hands the turkey a giant carrot.'
+        : 'The chef pulls the Christmas turkey out of the oven.'
+      : 'Snowy Christmas chase',
+  );
+  fullButton.hidden = playing || training || installed || (!requestFull && !phoneHelp);
+  $('options').hidden = false;
+  if (playing) placeScores();
+  $('announce').textContent = message;
+  const back = findElement('back');
+  if (back) back.onclick = home;
+  preparePreviews(content);
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+    document.activeElement.blur();
+  if (result) fitResult();
+  drawFrame();
+}
+export function home() {
+  if (game.screen === 'pause') savePins();
+  game.classicPlayer = null;
+  game.kids = true;
+  game.courseDraft = '';
+  game.run = null;
+  game.lesson = null;
+  game.record = null;
+  clearEffects();
+  show('home', '', 'Don’t Get Stuffed! How far can you run?');
+}

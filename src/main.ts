@@ -1,0 +1,66 @@
+import { bindInput, clearPress } from './controls/input.ts';
+import { $, helpButton, soundButton, audioPanel } from './ui/dom.ts';
+import { showSetup } from './ui/setup.ts';
+import { showScores, pause } from './ui/results.ts';
+import { typeDigit } from './ui/classic.ts';
+import { countdown } from './round.ts';
+import { teachMove, leaveLesson, showHelp } from './ui/tutorial.ts';
+import { showShop } from './ui/shop.ts';
+import { showAwards } from './ui/album.ts';
+import { AudioGame } from './audio/sound.ts';
+import { savePins } from './ui/notices.ts';
+import { wake, startLoop } from './loop.ts';
+import { timing } from './session.ts';
+import { fit } from './rendering/viewport.ts';
+import { updateSound } from './ui/settings.ts';
+import { home } from './ui/screen.ts';
+import { Travel } from './ui/travel.ts';
+import { showPass } from './ui/star-pass.ts';
+import { update } from './play.ts';
+
+// Self-hosted copies must never report visits to the official site.
+if (location.origin === 'https://stuffed.northernsoftware.co.uk') {
+  const links = document.querySelector<HTMLTemplateElement>('#official')!;
+  $('homeLinks').prepend(document.importNode(links.content, true));
+}
+
+bindInput({ teachMove, leaveLesson, typeDigit, countdown, pause });
+$('play').onclick = () => showSetup();
+$('scores').onclick = () => showScores();
+helpButton.onclick = showHelp;
+$('shop').onclick = () => showShop(showSetup);
+$('pause').onclick = pause;
+$('medals').onclick = () => showAwards();
+document.addEventListener(
+  'click',
+  (e) => {
+    const btn = (e.target as HTMLElement).closest('button');
+    if (!btn || btn === soundButton || btn.closest('.pad') || audioPanel.contains(btn)) return;
+    AudioGame.wake();
+    AudioGame.sfx(btn === $('play') ? 'gobble' : 'click');
+  },
+  true,
+);
+window.addEventListener('blur', () => {
+  pause();
+  clearPress();
+});
+window.addEventListener('pagehide', savePins);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    pause();
+    savePins();
+  } else wake();
+  timing.lastFrame = performance.now();
+});
+document.addEventListener('close', wake, true);
+window.addEventListener('pageshow', wake);
+window.addEventListener('resize', fit);
+window.addEventListener('orientationchange', pause);
+fit();
+updateSound();
+home();
+// A family QR can route via the player's usual copy of the game.
+const invite = Travel.lobby(new URLSearchParams(location.hash.slice(1)).get('join') || '');
+if (invite) showPass(invite.host);
+startLoop(update);

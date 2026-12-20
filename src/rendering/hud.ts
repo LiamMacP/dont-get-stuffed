@@ -1,0 +1,216 @@
+import {
+  c,
+  textAt,
+  paper,
+  night,
+  sin,
+  PI,
+  clamp,
+  group,
+  end,
+  gold,
+  timeLabel,
+  W,
+  useContext,
+  line,
+  oval,
+} from './canvas.ts';
+import { type Run, Chase } from '../engine/chase.ts';
+import { reduced, view, game, timing } from '../session.ts';
+import { heart, powerBadge, starCookie } from './props.ts';
+import { scene, $ } from '../ui/dom.ts';
+
+function createHud(layer: HTMLCanvasElement) {
+  // Bound both measurements to their last value. The font can change
+  // when the browser finishes loading it or the device rotates.
+  function labelWidth() {
+    let text: string,
+      font: string | null,
+      width = 0;
+    document.fonts.addEventListener('loadingdone', () => {
+      font = null;
+    });
+    return (value: string) => {
+      if (text !== value || font !== c.font) {
+        text = value;
+        font = c.font;
+        width = c.measureText(value).width;
+      }
+      return width;
+    };
+  }
+  const nameWidth = labelWidth(),
+    totalWidth = labelWidth();
+  function drawName(
+    str: string,
+    x: number,
+    y: number,
+    size: number,
+    max: number,
+    align: CanvasTextAlign = 'left',
+  ) {
+    c.font = '400 ' + size + 'px Lilita,sans-serif';
+    const scaled = Math.min(size, (size * max) / (nameWidth(str) + 1));
+    textAt(str, x, y, scaled, paper, night, 5, align);
+  }
+  function meter(r: Run) {
+    const sinceHeal = r.time - r.healedAt;
+    for (let i = 0; i < Chase.HP; i++) {
+      const pulse =
+        i === r.hp - 1 && !reduced && sinceHeal < 0.62 ? 0.46 * sin((sinceHeal * PI) / 0.62) : 0;
+      heart(21 + i * 47, 73, i < r.hp, 1.02 + pulse);
+    }
+    if (sinceHeal < 1.65) {
+      c.globalAlpha = clamp((1.65 - sinceHeal) * 3, 0, 1);
+      textAt('+1 HEART!', 159, 74, 35, '#92ffcf', night, 6, 'left');
+      c.globalAlpha = 1;
+    } else {
+      if (r.shield) powerBadge('shield', 184, 73, 56);
+      const left = Math.ceil((r.magnetEndTick - r.ticks) * Chase.STEP);
+      if (left > 0) {
+        const x = r.shield ? 242 : 184;
+        powerBadge('magnet', x, 73, 56);
+        textAt(left + 's', x + 28, 73, 29, paper, night, 5, 'left');
+      }
+    }
+  }
+  function phoneHud(r: Run, top: number, keepPlayer: boolean) {
+    group(0, view.topInset + 36);
+    if (!keepPlayer) {
+      group(56, 0, 0, 1.95);
+      drawName(game.nickname, 0, 22, 42, 413);
+      meter(r);
+      end();
+    }
+    textAt(r.metres + ' m', 55, top, 112, paper, night, 11, 'left');
+    textAt(r.score + ' pts', 1385, top, 96, gold, night, 10, 'right');
+    const pace = (Math.floor(r.pace * 10) / 10).toFixed(1) + '×';
+    textAt(
+      pace + '  ·  ' + timeLabel(r.time),
+      56,
+      top + 99,
+      56,
+      r.pace >= 2 ? '#ffe479' : '#89f6d0',
+      night,
+      8,
+      'left',
+      'Nunito',
+    );
+    const total = '× ' + r.cookies;
+    textAt(total, 1383, top + 99, 56, paper, night, 8, 'right', 'Nunito');
+    starCookie(1320 - totalWidth(total), top + 96, timing.clock, 1.35);
+    if (game.bestToBeat)
+      textAt(
+        r.score > game.bestToBeat ? 'New record!' : 'Best  ' + game.bestToBeat + ' pts',
+        720,
+        top + 190,
+        47,
+        paper,
+        night,
+        8,
+        'center',
+        'Nunito',
+      );
+    end();
+  }
+  // The numbers change far less often than the scenery. Give them one
+  // transparent strip and let the compositor reuse it between changes.
+  const hudContext = layer.getContext('2d')!;
+  let hudDirty = true;
+  function invalidate() {
+    hudDirty = true;
+  }
+  document.fonts.addEventListener('loadingdone', invalidate);
+  let playerName: string,
+    points: number,
+    hp: number,
+    shield: boolean,
+    magnet: number,
+    second: number,
+    pace: number,
+    healing: boolean;
+  function draw(r: Run) {
+    const seconds = Math.floor(r.time),
+      speed = Math.floor(r.pace * 10);
+    const left = Math.max(0, Math.ceil((r.magnetEndTick - r.ticks) * Chase.STEP));
+    const pulse = r.time - r.healedAt < 1.65;
+    const samePlayer =
+      !hudDirty &&
+      !healing &&
+      !pulse &&
+      playerName === game.nickname &&
+      hp === r.hp &&
+      shield === r.shield &&
+      left === magnet;
+    if (samePlayer && points === r.score && second === seconds && pace === speed) return;
+    const tallPhone = view.phoneZoom > 1 && view.height > 2300;
+    if (hudDirty) {
+      const size =
+        view.phoneZoom > 1 ? view.topInset + (tallPhone ? 610 : 540) : view.height >= 1200 ? 340 : 176;
+      const rows = Math.ceil((size * scene.height) / view.height);
+      if (layer.width !== scene.width) layer.width = scene.width;
+      if (layer.height !== rows) layer.height = rows;
+      layer.style.height = (100 * rows) / scene.height + '%';
+      hudContext.setTransform(scene.width / W, 0, 0, scene.height / view.height, 0, 0);
+      hudContext.lineCap = hudContext.lineJoin = 'round';
+      hudDirty = false;
+    }
+    playerName = game.nickname;
+    points = r.score;
+    hp = r.hp;
+    shield = r.shield;
+    magnet = left;
+    second = seconds;
+    pace = speed;
+    healing = pulse;
+    // Only tall phones leave a gap at y=270 between the hearts and the score.
+    const keepPlayer = tallPhone && samePlayer;
+    const prev = c;
+    useContext(hudContext);
+    try {
+      c.clearRect(0, keepPlayer ? view.topInset + 270 : 0, W + 1, view.height);
+      if (view.phoneZoom > 1) phoneHud(r, tallPhone ? 339 : 269, keepPlayer);
+      else wideHud(r);
+    } finally {
+      useContext(prev);
+    }
+  }
+  function wideHud(r: Run) {
+    const tall = view.height >= 1200,
+      sy = tall ? Math.min(138, view.padY * 0.23 + 12) : 0;
+    group(0, sy);
+    group(view.phoneWide ? view.nameEdge : 34, view.phoneWide ? 22 : 32, 0, tall ? 1.22 : 1);
+    drawName(game.nickname, 0, 19, 41, 300);
+    meter(r);
+    end();
+    group(720, tall ? 77 : 60, 0, tall ? 1.26 : 1);
+    textAt(r.metres + ' m', 0, 0, 61, paper, night, 8);
+    const shade = r.pace >= 2 ? '#ffc64a' : '#89f6d0';
+    group(-114, 63);
+    line('M-11 -9 L-3 0 L-11 9 M2 -9 L10 0 L2 9', night, 10);
+    line('M-11 -9 L-3 0 L-11 9 M2 -9 L10 0 L2 9', shade, 5.5);
+    end();
+    textAt((Math.floor(r.pace * 10) / 10).toFixed(1) + '×', -49, 63, 32, shade, night, 5);
+    oval(13, 63, 3, 3, paper);
+    textAt(timeLabel(r.time), 79, 63, 29, paper, night, 5, 'center', 'Nunito');
+    end();
+    const right = view.phoneWide ? view.scoreEdge : 1174;
+    group(right, 49, 0, tall ? 1.18 : 1);
+    textAt(r.score + ' pts', 0, 0, 40, gold, night, 5, 'right');
+    const total = '× ' + r.cookies;
+    textAt(total, 0, 55, 28, paper, night, 4, 'right', 'Nunito');
+    starCookie(-28 - totalWidth(total), 53, timing.clock, 0.7);
+    end();
+    if (game.bestToBeat) {
+      const goal = r.score > game.bestToBeat ? 'New record!' : 'Record  ' + game.bestToBeat + ' pts';
+      textAt(goal, right, 145, 24, paper, night, 5, 'right', 'Nunito');
+    }
+    end();
+  }
+  function show(visible: boolean) {
+    layer.hidden = !visible;
+    invalidate();
+  }
+  return { draw, show, invalidate };
+}
+export const hud = createHud($('hudLayer'));

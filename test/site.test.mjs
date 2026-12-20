@@ -1,100 +1,76 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { execFileSync } from 'node:child_process';
 import { hash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { execPath } from 'node:process';
 import test from 'node:test';
-import { Script } from 'node:vm';
+import { URL } from 'node:url';
+import { build } from 'vite';
 
-// Load the game rules up to the start of the canvas code.
-const [rules] = readFileSync('src/game.js', 'utf8').split('// actors.js');
-const { Chase, Medals } = new Script(rules + '\n({ Chase, Medals })', { filename: 'src/game.js' }).runInNewContext();
+const site = new URL('https://site.test/games/stuffed/');
 
 function checkFile(referrer, path) {
-  // Resolve URLs from the preview's repository root or the published docs/ root.
-  const root = referrer.startsWith('docs/') ? 'docs/' : '';
-  const base = new URL(referrer.slice(root.length), 'https://site.test/');
-  const url = new URL(path, base);
-  assert.equal(url.origin, base.origin, `Expected a local asset in ${referrer}`);
-  const file = root + url.pathname.slice(1);
-  assert.ok(statSync(file, { throwIfNoEntry: false })?.isFile(), `${referrer} links to missing ${file}`);
-  return file;
+  const url = new URL(path, new URL(referrer, site));
+  assert.ok(url.href.startsWith(site.href), 'URL leaves the hosted folder: ' + path);
+  const relative = url.pathname.slice(site.pathname.length);
+  const file = join('docs', relative);
+  assert.ok(statSync(file, { throwIfNoEntry: false })?.isFile(), referrer + ' links to missing ' + file);
+  return relative;
 }
 
-for (const page of ['src/index.html', 'docs/index.html']) {
-  const html = readFileSync(page, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+const html = readFileSync('docs/index.html', 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 
-  test(`${page} loads the game and has valid local scripts`, () => {
-    const active = html.replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, '');
-    const game = page.startsWith('docs/') ? /^docs\/game-[a-f0-9]{12}\.js$/ : /^src\/game\.js$/;
-    let foundGame = false;
-    for (const [, attrs, code] of active.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-      const src = attrs.match(/\ssrc\s*=\s*["']([^"']+)["']/i)?.[1];
-      if (src && /^https?:\/\//i.test(src)) continue;
-      const filename = src ? checkFile(page, src) : page;
-      // Parse classic browser scripts without executing them.
-      new Script(src ? readFileSync(filename, 'utf8') : code, { filename });
-      if (game.test(filename)) foundGame = true;
-    }
-    assert.ok(foundGame, 'Missing local game script');
-  });
-
-  test(`${page} references existing assets`, () => {
-    // Both pages use single-image srcset values and data-src for deferred art.
-    for (const [, path] of html.matchAll(/\s(?:data-src|src|srcset|href)\s*=\s*["']([^"'#:\s]+)["']/gi)) {
-      const file = checkFile(page, path);
-      if (file.endsWith('.css')) {
-        const css = readFileSync(file, 'utf8');
-        for (const [, url] of css.matchAll(/url\(["']?([^"'#:\s)]+)["']?\)/g)) checkFile(file, url);
-      }
-      if (file.endsWith('.webmanifest')) {
-        const manifest = JSON.parse(readFileSync(file, 'utf8'));
-        for (const icon of manifest.icons) checkFile(file, icon.src);
-      }
-    }
-  });
-}
-
-test('Catch Me in January needs 5,000 m in one chase and keeps previous awards', () => {
-  const medal = Medals.catalogue.find(m => m.title === 'Catch Me in January');
-  assert.equal(Medals.earned({ metres: 4999 }, medal), false);
-  assert.equal(Medals.earned({ metres: 5000 }, medal), true);
-  assert.equal(Medals.earned({ pins: ['metres-2500'] }, medal), true);
-  assert.match(medal.description, /5,000 m/);
+test('the published game loads a valid JavaScript module', () => {
+  const active = html.replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, '');
+  const script = active.match(/<script\b[^>]*type="module"[^>]*src="([^"]+)"/);
+  assert.ok(script, 'Missing game module');
+  const file = checkFile('index.html', script[1]);
+  assert.match(file, /\.js$/);
+  execFileSync(execPath, ['--check', join('docs', file)]);
 });
 
-test('published asset names match their SHA-256 prefixes', () => {
+test('the published game works in a subdirectory, including deferred art and fonts', () => {
+  for (const [, path] of html.matchAll(/\s(?:data-src|src|srcset|href)\s*=\s*["']([^"'#:\s]+)["']/gi)) {
+    const file = checkFile('index.html', path);
+    if (file.endsWith('.css')) {
+      const css = readFileSync(join('docs', file), 'utf8');
+      for (const [, url] of css.matchAll(/url\(["']?([^"'#:\s)]+)["']?\)/g)) checkFile(file, url);
+    }
+    if (file.endsWith('.webmanifest')) {
+      const manifest = JSON.parse(readFileSync(join('docs', file), 'utf8'));
+      for (const icon of manifest.icons) checkFile(file, icon.src);
+    }
+  }
+});
+
+function files(root) {
+  return readdirSync(root, { recursive: true }).filter((name) => statSync(join(root, name)).isFile());
+}
+
+test('docs matches a fresh Vite build and the public files', async () => {
+  // Check the committed game without changing the working tree.
+  const result = await build({ logLevel: 'error', build: { write: false } });
+  const expected = new Map(files('public').map((name) => [name, readFileSync(join('public', name))]));
+  for (const bundle of [result].flat()) {
+    for (const asset of bundle.output) {
+      const bytes = Buffer.from(asset.type === 'chunk' ? asset.code : asset.source);
+      expected.set(join(asset.fileName), bytes);
+    }
+  }
+  const message = 'Run npm run build to refresh docs/';
+  assert.deepEqual(new Set(files('docs')), new Set(expected.keys()), message);
+  for (const [name, bytes] of expected) {
+    assert.ok(readFileSync(join('docs', name)).equals(bytes), message + ' (' + name + ')');
+  }
+});
+
+test('fingerprinted public assets match their SHA-256 prefixes', () => {
   for (const name of readdirSync('docs')) {
     const match = name.match(/-([a-f0-9]{12})\./);
     if (!match) continue;
     const digest = hash('sha256', readFileSync(join('docs', name)));
     assert.equal(digest.slice(0, 12), match[1], name);
   }
-});
-
-test('losing a heart gives one second of protection that further collisions cannot extend', () => {
-  const run = Chase.newRun(Chase.course('SPROUT'), 0);
-  const hits = [];
-  const step = () => Chase.tick(run, (kind, item) => {
-    if (kind === 'hit') hits.push(item.type);
-  });
-  const gift = () => ({ type: 'gift', shape: Chase.gifts[1], x: run.dist });
-  run.track = [gift()];
-  step();
-  assert.equal(run.hp, 2);
-
-  // Touch a line on the last protected tick, then another gift exactly one second after the hit.
-  const expiry = run.ticks + 1 / Chase.STEP;
-  while (run.ticks < expiry - 2) step();
-  run.track = [
-    { type: 'line', action: 'slide', shape: Chase.lines[0], x: run.dist },
-    { type: 'cookie', x: run.dist, y: 72 },
-  ];
-  step();
-  assert.equal(run.hp, 2);
-  assert.equal(run.cookies, 1);
-
-  run.track.push(gift());
-  step();
-  assert.equal(run.hp, 1);
-  assert.deepEqual(hits, ['gift', 'gift']);
 });

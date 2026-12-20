@@ -1,0 +1,129 @@
+import { show, home } from './screen.ts';
+import { closeBtn, action, $, stage, icon } from './dom.ts';
+import { game } from '../session.ts';
+import { resetTrack } from '../round.ts';
+import { Chase } from '../engine/chase.ts';
+import { clearPress } from '../controls/input.ts';
+import { clearEffects } from '../rendering/effects.ts';
+import { AudioGame } from '../audio/sound.ts';
+import { type Move } from '../engine/course.ts';
+
+export function showHelp() {
+  const touch = matchMedia('(pointer:coarse)').matches;
+  const row = (prop: string, h: string, p: string) =>
+    '<div class="rule"><canvas width="360" height="256" data-prop="' +
+    prop +
+    '" aria-hidden="true"></canvas><div><b>' +
+    h +
+    '</b><p>' +
+    p +
+    '</p></div></div>';
+  show(
+    'help',
+    '<h1>How to play</h1>' +
+      closeBtn +
+      row(
+        'gift',
+        'Jump over anything on the snow',
+        (touch ? 'Swipe up or tap right.' : 'Press ↑, W or Space.') + ' Watch for runaway sleighs!',
+      ) +
+      row(
+        'line',
+        'Slide under anything hanging',
+        (touch ? 'Swipe down or tap left.' : 'Press ↓ or S.') +
+          ' Hold for long lines. Chevrons mean slide.',
+      ) +
+      row(
+        'cookie',
+        'Collect star biscuits',
+        'Gold counts as one, icy blue as three. Get 10 points per biscuit and 1 per metre.',
+      ) +
+      row(
+        'power',
+        'Jump onto a bridge or zip underneath',
+        'Pick a shield to block one hit or a magnet to pull in biscuits for 8 seconds.',
+      ) +
+      row(
+        'carrot',
+        'Win back a heart',
+        'Lose a heart? The gold ring protects you for one second. Jump for a carrot every minute.',
+      ) +
+      '<div class="actions">' +
+      action('try', 'Try tutorial', 'book') +
+      action('got', 'Got it!', '', 'small') +
+      '</div>',
+    'How to play',
+  );
+  $('got').onclick = home;
+  $('try').onclick = () => practice(game.hat, home);
+}
+export function practice(player: number, after: () => void) {
+  game.lesson = { step: 0, after, waiting: true };
+  resetTrack(player, Chase.course(55, game.kids), true);
+  show('practice');
+  promptLesson(0);
+}
+export function promptLesson(step: number) {
+  const { lesson } = game;
+  if (!lesson) return;
+  lesson.step = step;
+  lesson.waiting = true;
+  clearPress();
+  clearEffects();
+  const done = step === 2;
+  const target = done ? '' : step ? 'slide' : 'jump';
+  stage.dataset.move = target;
+  $('touch').hidden = done;
+  $('ready').hidden = !done;
+  $('skip').hidden = done;
+  $('ready').innerHTML =
+    icon(lesson.after === home ? 'home' : 'play') +
+    (lesson.after === home ? 'Back to title' : 'Start chase');
+  $('lessonHeading').textContent = done
+    ? 'You’ve got it!'
+    : step
+      ? 'Slide under the washing'
+      : 'Jump the present';
+  const touch = matchMedia('(pointer:coarse)').matches;
+  $('lessonHint').textContent = done
+    ? 'Lose all three hearts and the chef catches you. Jump for a carrot each minute to win one back!'
+    : touch
+      ? step
+        ? 'Swipe down or tap left. Hold for longer lines.'
+        : 'Swipe up or tap right to jump. Grab biscuits for the shop!'
+      : step
+        ? 'Tap Slide or press ↓. Hold for longer lines.'
+        : 'Tap Jump or press ↑. Each star biscuit is worth 10 points.';
+  $('announce').textContent = done ? 'Practice complete.' : 'Practice move ' + (step + 1) + ' of 2.';
+  if (done) AudioGame.sfx('go');
+}
+export function teachMove(key: Move) {
+  const required = stage.dataset.move;
+  if (!game.lesson?.waiting || !required) return;
+  if (key !== required) {
+    $('lessonHint').textContent =
+      required === 'jump' ? 'Try swiping up or tap Jump.' : 'Try swiping down or tap Slide.';
+    return;
+  }
+  game.lesson.waiting = false;
+  stage.dataset.move = '';
+  $('lessonHeading').textContent = key === 'jump' ? 'Nice jump!' : 'Smooth slide!';
+  $('lessonHint').textContent =
+    key === 'jump' ? 'Follow the biscuits to line up your jumps.' : 'That’s both moves sorted!';
+  if (key === 'slide') AudioGame.sfx('slide');
+  Chase.press(game.run, key);
+  $(key).classList.add('held');
+}
+export function leaveLesson() {
+  if (game.screen !== 'practice' || !game.lesson) return;
+  const after = game.lesson.after;
+  game.lesson = null;
+  game.practised = true;
+  stage.dataset.move = '';
+  try {
+    localStorage.setItem('dgs-practised', '1');
+  } catch {}
+  after();
+}
+$('skip').onclick = leaveLesson;
+$('ready').onclick = leaveLesson;
