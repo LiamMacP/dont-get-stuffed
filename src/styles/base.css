@@ -151,7 +151,8 @@ button:active,
 #cover {
   pointer-events: none;
 }
-#hudLayer {
+#hudLayer,
+#scoreLayer {
   position: absolute;
   left: 0;
   top: 0;
