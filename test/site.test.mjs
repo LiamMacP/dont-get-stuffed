@@ -5,6 +5,10 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { Script } from 'node:vm';
 
+// Load the game rules up to the start of the canvas code.
+const [rules] = readFileSync('src/game.js', 'utf8').split('// actors.js');
+const { Chase, Medals } = new Script(rules + '\n({ Chase, Medals })', { filename: 'src/game.js' }).runInNewContext();
+
 function checkFile(referrer, path) {
   // Resolve URLs from the preview's repository root or the published docs/ root.
   const root = referrer.startsWith('docs/') ? 'docs/' : '';
@@ -49,6 +53,14 @@ for (const page of ['src/index.html', 'docs/index.html']) {
     }
   });
 }
+
+test('Catch Me in January needs 5,000 m in one chase and keeps previous awards', () => {
+  const medal = Medals.catalogue.find(m => m.title === 'Catch Me in January');
+  assert.equal(Medals.earned({ metres: 4999 }, medal), false);
+  assert.equal(Medals.earned({ metres: 5000 }, medal), true);
+  assert.equal(Medals.earned({ pins: ['metres-2500'] }, medal), true);
+  assert.match(medal.description, /5,000 m/);
+});
 
 test('published asset names match their SHA-256 prefixes', () => {
   for (const name of readdirSync('docs')) {
