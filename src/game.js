@@ -2,7 +2,7 @@
 // engine.js
 /* Each run has its own random stream. Only nearby objects are kept. */
 const Chase=(()=>{
-  const HZ=120, STEP=1/HZ, X=378, FLOOR=608, HP=3, GRAVITY=2180, LIFT=910;
+  const HZ=120, STEP=1/HZ, RECOVERY_TICKS=HZ, X=378, FLOOR=608, HP=3, GRAVITY=2180, LIFT=910;
   // Presentation is the only mode difference. A seed and the same inputs
   // produce identical timings, pickups and collisions in either mode.
   const start=480,gain=1500,ramp=50,DECK=158;
@@ -200,7 +200,7 @@ const Chase=(()=>{
       bridge:null,floor:0,under:false,pickIndex:recipe.seed&1,
       shield:false,magnetEndTick:0,powerAt:-10,power:'',
       gifts:[],lines:[],ticks:0,nextMinute:60,carrot:null,flightTime:.9,
-      healedAt:-10,heartsWon:0,
+      healedAt:-10,heartsWon:0,recoveryEndTick:0,
       feats:{specials:0,gifts:0,lines:0,stacks:0,towers:0,longLines:0,shapes:0,clean:0,bestClean:0,
         upper:0,lower:0,icy:0,blocks:0,magnetic:0,districts:0,switches:0,bestSwitches:0,
         lastHeart:0,bestLast:0,firstHit:null,midair:0,low:0,chain:0,bestChain:0},
@@ -354,10 +354,13 @@ const Chase=(()=>{
         o.done=true;o.hit=true;o.hitAt=r.time;
         if(!r.practice){
           f.clean=0;f.lastHeart=0;
+          // A touch during recovery still breaks a streak, but costs no heart or shield.
+          if(r.ticks<r.recoveryEndTick)continue;
           if(r.shield){r.shield=false;f.blocks++;emit('block',o);continue}
           f.firstHit??=r.time;
-          // The reaction is visual. A press on the next tick still counts.
-          r.hp--;r.flash=.51;emit('hit',o);
+          r.hp--;
+          if(r.hp)r.recoveryEndTick=r.ticks+RECOVERY_TICKS;
+          r.flash=.51;emit('hit',o);
           if(!r.hp)break;
         }
       }
@@ -371,7 +374,7 @@ const Chase=(()=>{
     const {player,time,cookies,score,metres,safe,heartsWon,seed,code}=r;
     return {player,time,cookies,score,metres,safe,heartsWon,seed,code};
   }
-  return {course,newRun,isSliding,tick,press,release,result,distance,speed,stride,rng,STEP,X,FLOOR,DECK,HP,gifts,lines,routes};
+  return {course,newRun,isSliding,tick,press,release,result,distance,speed,stride,rng,STEP,RECOVERY_TICKS,X,FLOOR,DECK,HP,gifts,lines,routes};
 })();
 
 // The LAN host replays inputs with this exact simulation.
@@ -468,7 +471,7 @@ const Medals=(()=>{
       ['metres',750,'Free Range','Run 750 m in one chase. Who left the gate open?','flag','metres-100'],
       ['threeK',3,'Gone for a Waddle','Run 3 km in each of three chases. No bus pass.','boot','metres-500'],
       ['kilometres',10,'Poultry in Motion','Reach a kilometre on ten runs. Two drumsticks, no brakes.','flag','metres-1000'],
-      ['metres',7500,'Catch Me in January','Cover 7,500 m in one chase. Pack a scarf.','boot','metres-2500'],
+      ['metres',5000,'Catch Me in January','Cover 5,000 m in one chase. Pack a scarf.','boot','metres-2500'],
       ['minuteRuns',5,'Buying Thyme','Keep the chef waiting a minute on five runs.','clock','seconds-30'],
       ['seconds',120,'Minute to Wing It','Survive two minutes. The sprouts have gone cold.','clock','seconds-60'],
       ['seconds',300,'Dinner Is Cancelled','Survive five minutes. Someone order a pizza.','clock','seconds-180']
@@ -2756,7 +2759,7 @@ function signal(kind,o) {
     if(!phoneWide&&!run.practice&&run.safe===1&&run.hp===3)pop('NICE!',X-118,F-418,paper);
   } else if(kind==='hit'){
     AudioGame.sfx(kids?'gobble':'hit');burst(X+20,F-59,'hit',7);
-    if(run.hp)$('announce').textContent=run.hp===1?'Last heart!':'Two hearts left.';
+    if(run.hp)$('announce').textContent=(run.hp===1?'Last heart!':'Two hearts left.')+' Safe for one second.';
   } else if(kind==='caught'){
     if(!family?.playing)bankResult();
     screen='end';stage.dataset.screen=screen;endClock=0;
@@ -2870,12 +2873,20 @@ function drawGame(){
   grumble(r);
   const air=rise-r.floor;
   shadow(tx,F-r.floor+1,105-air*.18,10-air*.019,.34-air*.00085);
-  if(r.shield){
+  const recovery=(r.recoveryEndTick-r.ticks)/Chase.RECOVERY_TICKS;
+  if(recovery>0||r.shield){
     const h=pose==='slide'?58:107;
     group(tx-6,F-rise-h+4);
-    oval(0,0,122,h,'#42e3ff28','#2886c2b3',7);
-    oval(0,0,121,h-1,null,'#b1ffffde',3.5);
-    twinkle(99,-h*.57,8+(reduced?0:3*sin(r.time*5)),'#fff');
+    if(recovery>0){
+      const angle=TAU*(reduced?1:recovery)-PI/2;
+      c.beginPath();c.ellipse(0,0,122,h,0,-PI/2,angle);
+      paint(null,'#923d11',9);paint(null,gold,5);
+      twinkle(122*cos(angle),h*sin(angle),12,paper)
+    }else{
+      oval(0,0,122,h,'#42e3ff28','#2886c2b3',7);
+      oval(0,0,121,h-1,null,'#b1ffffde',3.5);
+      twinkle(99,-h*.57,8+(reduced?0:3*sin(r.time*5)),'#fff')
+    }
     end()
   }
   if(r.flash>0&&!reduced&&!ending)c.globalAlpha=1-.10*sin(PI*r.flash/.51);
@@ -3840,7 +3851,7 @@ function showHelp(){
     row('line','Slide under anything hanging',(touch?'Swipe down or tap left.':'Press ↓ or S.')+' Hold for long lines. Chevrons mean slide.')+
     row('cookie','Collect star biscuits','Gold counts as one, icy blue as three. Get 10 points per biscuit and 1 per metre.')+
     row('power','Jump onto a bridge or zip underneath','Pick a shield to block one hit or a magnet to pull in biscuits for 8 seconds.')+
-    row('carrot','Win back a heart','Missing a heart? Jump for a carrot at 1:00, 2:00 and every minute after.')+
+    row('carrot','Win back a heart','Lose a heart? The gold ring protects you for one second. Jump for a carrot every minute.')+
     '<div class="actions">'+action('try','Try tutorial','book')+action('got','Got it!','','small')+'</div>','How to play');
   $('got').onclick=home;
   $('try').onclick=()=>practice(hat,home);

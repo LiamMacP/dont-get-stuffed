@@ -19,7 +19,7 @@ You can move or rename either folder. Keep its files together.
 
 | To play | Find the folder containing | What you need |
 | --- | --- | --- |
-| [Family Race](#host-a-family-race) | `host.cjs` and `Makefile` | One computer with [Node.js](https://nodejs.org/en/download) 20 or newer on your home Wi-Fi |
+| [Family Race](#host-a-family-race) | `host.cjs` and `Makefile` | One computer on your home Wi-Fi with [Node.js](https://nodejs.org/en/download) (26 LTS recommended) |
 | [Single Player](#host-single-player) | `index.html` and the game assets | A static web host, or Python 3 for a local preview |
 
 Both folders work independently. Only the official site uses the Motiv promotion, Cloudflare Web Analytics and our custom domain.
@@ -101,9 +101,13 @@ This repository includes the [single-player source](src/) and [shared assets](do
 
 ## Contributing
 
+Run `node --test test/site.test.mjs` from the repository root with the Node.js version in [`.node-version`](.node-version). No npm install is needed. GitHub Actions runs the same checks on pull requests and pushes to `main`, covering JavaScript syntax, local assets and the hashes in published filenames.
+
 Keep each commit focused on one change. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) such as `fix(menu): keep icons visible on hover`. To check commit titles locally, review [the hook](.githooks/commit-msg) and run `git config --local core.hooksPath .githooks` in your clone.
 
-The official site publishes from `/docs` on `gh-pages`. A separate release pull request promotes tested changes from `main`.
+To release the official site, merge a separate pull request from `main` into `gh-pages`. [Deploy to GitHub Pages](.github/workflows/pages.yml) reruns the [CI checks](.github/workflows/ci.yml) on the release commit and publishes only `docs/`. To redeploy, select **Run workflow** on the same workflow and choose `gh-pages`.
+
+Keep **Settings → Pages → Source** set to **GitHub Actions** and restrict the `github-pages` environment to the `gh-pages` branch. The test and packaging jobs have read-only access. Only the deployment job can publish to Pages and request an identity token. Pin external actions to full commit SHAs. Dependabot checks for updates weekly.
 
 Use [Issues](https://github.com/LiamMacP/dont-get-stuffed/issues) for gameplay bugs. Please [report security issues privately](SECURITY.md).
 
