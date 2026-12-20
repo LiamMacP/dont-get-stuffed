@@ -70,3 +70,31 @@ test('published asset names match their SHA-256 prefixes', () => {
     assert.equal(digest.slice(0, 12), match[1], name);
   }
 });
+
+test('losing a heart gives one second of protection that further collisions cannot extend', () => {
+  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+  const hits = [];
+  const step = () => Chase.tick(run, (kind, item) => {
+    if (kind === 'hit') hits.push(item.type);
+  });
+  const gift = () => ({ type: 'gift', shape: Chase.gifts[1], x: run.dist });
+  run.track = [gift()];
+  step();
+  assert.equal(run.hp, 2);
+
+  // Touch a line on the last protected tick, then another gift exactly one second after the hit.
+  const expiry = run.ticks + 1 / Chase.STEP;
+  while (run.ticks < expiry - 2) step();
+  run.track = [
+    { type: 'line', action: 'slide', shape: Chase.lines[0], x: run.dist },
+    { type: 'cookie', x: run.dist, y: 72 },
+  ];
+  step();
+  assert.equal(run.hp, 2);
+  assert.equal(run.cookies, 1);
+
+  run.track.push(gift());
+  step();
+  assert.equal(run.hp, 1);
+  assert.deepEqual(hits, ['gift', 'gift']);
+});
