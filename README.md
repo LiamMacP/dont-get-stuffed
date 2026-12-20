@@ -139,9 +139,17 @@ Keep each commit focused on one change. Use [Conventional Commits](https://www.c
 
 Merge a separate pull request from `main` into `gh-pages`. [Deploy to GitHub Pages](.github/workflows/pages.yml) reruns the [CI checks](.github/workflows/ci.yml) on the release commit and publishes only `docs/`. To redeploy, select **Run workflow** on the same workflow and choose `gh-pages`.
 
-After publication, **Verify the live game** runs with read-only access. It waits for the homepage and public files at the domain in `docs/CNAME` to match the release byte for byte. It then plays SPROUT in Kids mode on desktop Chromium and Classic mode in WebKit with iPhone emulation. The checks cover touch practice, pause and resume, the 119-point score after a reload, browser errors and failed requests. The tests use isolated profiles and block the analytics beacon.
+Before publishing, the workflow [finds the last successful Pages run](scripts/pages-baseline.mjs) that passed both **Deploy the site** and **Verify the live game**. It packages that commit's original `docs/` as a separate rollback artifact. If it cannot prepare a verified fallback, publication stops and the current site stays live.
 
-For the upgrade check, the job serves the previous Pages commit's `docs/` locally, plays a chase and loads that test player's saved score on the live leaderboard. A failure marks the workflow red after publication. The site stays live. Inspect the failing check and rerun the failed job if the issue was temporary.
+After publication, **Verify the live game** runs with read-only access. It waits for the homepage and public files at the domain in `docs/CNAME` to match the release byte for byte. It plays SPROUT in Kids mode on desktop Chromium and Classic mode in WebKit with iPhone emulation. The checks cover touch practice, pause and resume, the 119-point score after a reload, browser errors and failed requests. The upgrade check plays the last verified build locally and loads that player's saved score on the live leaderboard. The tests use isolated profiles and block the analytics beacon.
+
+#### Automatic rollback
+
+If the live test command fails or times out, **Restore the last verified site** republishes the fallback once. **Verify the restored game** then checks the restored files and runs that release's browser tests. The original workflow stays red so the failed release is visible. Check the run summary for the restored commit and confirm both recovery jobs passed.
+
+Rollback leaves `main` and `gh-pages` unchanged. Fix the problem on `main` and promote a new release. If recovery fails, inspect the live site and both job logs before redeploying. Cancelling a run, failing during setup or rerunning only the failed checks does not trigger a rollback.
+
+#### Repeat the live checks locally
 
 To repeat the checks locally, use a checkout whose `docs/` matches the live release. Git and `tar` are needed for the previous build. After `npm ci`, run
 
@@ -151,9 +159,9 @@ npx playwright install --only-shell chromium webkit
 npm run test:live
 ```
 
-The local command reads the previous release from `origin/gh-pages^1`. Set `PREVIOUS_RELEASE` to test another commit.
+The local command defaults to `origin/gh-pages^1` for the save check. To reproduce a specific deployment after a rollback, check out the live revision and set `PREVIOUS_RELEASE` to the verified predecessor identified in its workflow summary.
 
-Keep **Settings → Pages → Source** set to **GitHub Actions** and restrict the `github-pages` environment to the `gh-pages` branch. Only the deployment job can publish to Pages and request an identity token. Pin external actions to full commit SHAs.
+Keep **Settings → Pages → Source** set to **GitHub Actions** and restrict the `github-pages` environment to the `gh-pages` branch. Only the publish and restore jobs can write to Pages and request an identity token. Pin external actions to full commit SHAs.
 
 ### Maintenance
 

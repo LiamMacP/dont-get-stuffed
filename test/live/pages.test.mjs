@@ -26,7 +26,7 @@ test('live Classic mode in iPhone WebKit accepts touch controls and saves the ch
 });
 
 test('the live leaderboard reads a score saved by the previous Pages release', async (t) => {
-  // A Pages merge has the previous gh-pages commit as its first parent.
+  // CI supplies the verified predecessor, which can be older than the first parent after a rollback.
   const ref = env.PREVIOUS_RELEASE || 'origin/gh-pages^1';
   const dir = mkdtempSync(join(tmpdir(), 'previous-game-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
