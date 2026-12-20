@@ -468,7 +468,7 @@ const Medals=(()=>{
       ['metres',750,'Free Range','Run 750 m in one chase. Who left the gate open?','flag','metres-100'],
       ['threeK',3,'Gone for a Waddle','Run 3 km in each of three chases. No bus pass.','boot','metres-500'],
       ['kilometres',10,'Poultry in Motion','Reach a kilometre on ten runs. Two drumsticks, no brakes.','flag','metres-1000'],
-      ['metres',7500,'Catch Me in January','Cover 7,500 m in one chase. Pack a scarf.','boot','metres-2500'],
+      ['metres',5000,'Catch Me in January','Cover 5,000 m in one chase. Pack a scarf.','boot','metres-2500'],
       ['minuteRuns',5,'Buying Thyme','Keep the chef waiting a minute on five runs.','clock','seconds-30'],
       ['seconds',120,'Minute to Wing It','Survive two minutes. The sprouts have gone cold.','clock','seconds-60'],
       ['seconds',300,'Dinner Is Cancelled','Survive five minutes. Someone order a pizza.','clock','seconds-180']
