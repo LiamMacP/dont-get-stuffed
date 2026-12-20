@@ -138,7 +138,9 @@ To release the official site, merge a separate pull request from `main` into `gh
 
 Keep **Settings → Pages → Source** set to **GitHub Actions** and restrict the `github-pages` environment to the `gh-pages` branch. The test and packaging jobs have read-only access. Only the deployment job can publish to Pages and request an identity token. Pin external actions to full commit SHAs.
 
-[Dependabot](.github/dependabot.yml) checks npm packages and GitHub Actions weekly. Routine releases become eligible after seven days. [GitHub excludes security updates from this cooldown](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown). If a tooling update changes the production output, run `npm ci` and `npm run build` on the update branch and include the regenerated `docs/` files.
+[Dependabot](.github/dependabot.yml) checks npm packages and GitHub Actions weekly. Routine releases become eligible after seven days. [GitHub excludes security updates from this cooldown](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown). Dependabot skips TypeScript 7.x until the installed `typescript-eslint` supports it. Remove the `typescript` ignore rule when that support lands.
+
+If a tooling update changes the production output, run `npm ci` and `npm run build` on the update branch and include the regenerated `docs/` files.
 
 Use [Issues](https://github.com/LiamMacP/dont-get-stuffed/issues) for gameplay bugs. Please [report security issues privately](SECURITY.md).
 

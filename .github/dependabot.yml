@@ -16,6 +16,10 @@ updates:
       default-days: 7
     commit-message:
       prefix: build
+    # Remove once the installed typescript-eslint supports TypeScript 7.
+    ignore:
+      - dependency-name: typescript
+        versions: ["^7.0.0"]
     groups:
       development:
         dependency-type: development
