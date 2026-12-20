@@ -1,4 +1,5 @@
 import { game, reduced, timing, view } from './session.ts';
+import { createFrameMonitor } from './engine/motion.ts';
 import { drawFrame } from './rendering/frame.ts';
 import { fit, resizeBuffer } from './rendering/viewport.ts';
 import { stage, audioPanel, pocket, classicGate } from './ui/dom.ts';
@@ -26,29 +27,18 @@ new ResizeObserver(() => {
   fit();
   redrawStill();
 }).observe(stage);
-// Measure time lost beyond a 60 Hz frame. Alternating 16/33 ms frames
-// still stutter even though half of them arrive on time.
-let sampledMs = 0,
-  lateMs = 0;
+const frames = createFrameMonitor();
 function watchFrames(now: number) {
   if (view.steady || (view.lighterPaint && view.steadyPreference !== null)) return;
   if (game.screen !== 'play' && game.screen !== 'count') {
-    sampledMs = lateMs = 0;
+    frames.reset();
     return;
   }
-  // Limit the contribution of a one-off stall, e.g. a window resize.
-  const ms = Math.min(50, Math.max(0, now - timing.lastFrame));
-  sampledMs += ms;
-  lateMs += Math.max(0, ms - 1000 / 60);
-  // Try the smaller buffer first. Give it two seconds before turning
-  // on still scenery, and never resize in the middle of a hit.
-  if (sampledMs < (view.lighterPaint ? 2000 : 750) || game.run?.flash) return;
-  if (lateMs > sampledMs * 0.15) {
+  if (frames.observe(now - timing.lastFrame, view.lighterPaint, !!game.run?.flash)) {
     if (view.lighterPaint) view.autoSteady = true;
     else view.lighterPaint = true;
     resizeBuffer(stage.clientWidth);
   }
-  sampledMs = lateMs = 0;
 }
 export function wake() {
   if (!sleeping || document.hidden || stillScreen()) return;
@@ -60,13 +50,14 @@ function animate(now: number) {
   // A hidden game or an open dialog needs no polling, including the home
   // tab while the player is racing in another window.
   if (stillScreen() || document.hidden || audioPanel.open || classicGate.open || pocket.open) {
-    sampledMs = lateMs = 0;
+    frames.reset();
     sleeping = true;
     return;
   }
   watchFrames(now);
   const elapsed = Math.max(0, (now - timing.lastFrame) / 1000);
   timing.lastFrame = now;
+  const countingDown = game.screen === 'count';
   if (game.family?.playing && game.screen === 'play') update(game.family.delta());
   else
     update(
@@ -74,6 +65,9 @@ function animate(now: number) {
         ? timing.paceFrame(elapsed)
         : Math.min(0.067, elapsed),
     );
+  // Keep any quality reduction already applied, but measure the first
+  // moving frames independently of the stationary countdown.
+  if (countingDown && game.screen === 'play') frames.reset();
   if (
     game.screen === 'play' ||
     game.screen === 'count' ||
