@@ -216,7 +216,7 @@ export function pause() {
   );
   $('steady').checked = view.steady;
   $('steady').onchange = () => {
-    view.steady = $('steady').checked;
+    view.steadyPreference = $('steady').checked;
     try {
       localStorage.setItem('dgs-steady', view.steady ? '1' : '0');
     } catch {}
