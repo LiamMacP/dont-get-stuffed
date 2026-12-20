@@ -79,7 +79,12 @@ export const view = {
   scoreEdge: 1174,
   resultTop: 0.52,
   lighterPaint: false,
-  steady: reduced,
+  // Only an explicit choice in the pause menu persists across visits.
+  steadyPreference: null as boolean | null,
+  autoSteady: reduced,
+  get steady() {
+    return this.steadyPreference ?? this.autoSteady;
+  },
 };
 export const timing = {
   camera: createCamera(Chase.distance),
@@ -93,7 +98,7 @@ export const timing = {
 };
 try {
   const preference = localStorage.getItem('dgs-steady');
-  if (preference !== null) view.steady = preference === '1';
+  if (preference !== null) view.steadyPreference = preference === '1';
   game.practised = localStorage.getItem('dgs-practised') === '1';
 } catch {}
 export function seed() {

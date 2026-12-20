@@ -1,6 +1,6 @@
 import { game, reduced, timing, view } from './session.ts';
 import { drawFrame } from './rendering/frame.ts';
-import { fit } from './rendering/viewport.ts';
+import { fit, resizeBuffer } from './rendering/viewport.ts';
 import { stage, audioPanel, pocket, classicGate } from './ui/dom.ts';
 import { previews, paintPreview } from './rendering/preview.ts';
 
@@ -26,22 +26,29 @@ new ResizeObserver(() => {
   fit();
   redrawStill();
 }).observe(stage);
-// A single late frame can be a window resize or another app. Only lower
-// the paint budget after sustained missed frames, once per page load.
-let slowFrames = 0;
+// Measure time lost beyond a 60 Hz frame. Alternating 16/33 ms frames
+// still stutter even though half of them arrive on time.
+let sampledMs = 0,
+  lateMs = 0;
 function watchFrames(now: number) {
-  const ms = now - timing.lastFrame;
-  if ((game.screen !== 'play' && game.screen !== 'count') || ms > 140) {
-    slowFrames = 0;
+  if (view.steady || (view.lighterPaint && view.steadyPreference !== null)) return;
+  if (game.screen !== 'play' && game.screen !== 'count') {
+    sampledMs = lateMs = 0;
     return;
   }
-  slowFrames = Math.max(0, slowFrames + (ms > 19.5 ? 1 : -1));
-  if (slowFrames >= 16 && !game.run?.flash) {
-    // Prefer adapting during the countdown. Never resize during a hit.
-    // The cached scenery survives the change in drawing resolution.
-    view.lighterPaint = true;
-    fit();
+  // Limit the contribution of a one-off stall, e.g. a window resize.
+  const ms = Math.min(50, Math.max(0, now - timing.lastFrame));
+  sampledMs += ms;
+  lateMs += Math.max(0, ms - 1000 / 60);
+  // Try the smaller buffer first. Give it two seconds before turning
+  // on still scenery, and never resize in the middle of a hit.
+  if (sampledMs < (view.lighterPaint ? 2000 : 750) || game.run?.flash) return;
+  if (lateMs > sampledMs * 0.15) {
+    if (view.lighterPaint) view.autoSteady = true;
+    else view.lighterPaint = true;
+    resizeBuffer(stage.clientWidth);
   }
+  sampledMs = lateMs = 0;
 }
 export function wake() {
   if (!sleeping || document.hidden || stillScreen()) return;
@@ -53,10 +60,11 @@ function animate(now: number) {
   // A hidden game or an open dialog needs no polling, including the home
   // tab while the player is racing in another window.
   if (stillScreen() || document.hidden || audioPanel.open || classicGate.open || pocket.open) {
+    sampledMs = lateMs = 0;
     sleeping = true;
     return;
   }
-  if (!view.lighterPaint && !view.steady) watchFrames(now);
+  watchFrames(now);
   const elapsed = Math.max(0, (now - timing.lastFrame) / 1000);
   timing.lastFrame = now;
   if (game.family?.playing && game.screen === 'play') update(game.family.delta());

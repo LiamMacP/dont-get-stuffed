@@ -31,16 +31,19 @@ export function show(which: GameScreen, content = '', message = '') {
   if (game.screen === 'final' && which !== 'final') AudioGame.hushChef();
   const isTitle = which === 'home',
     bg = isTitle || which === 'help',
+    result = which === 'final',
     playing = which === 'count' || which === 'play';
   clearPress(which === 'pause' || which === 'count');
   game.screen = which;
   stage.dataset.screen = which;
   hud.show(!!game.run && !game.run.practice && ['count', 'play', 'pause', 'end'].includes(which));
   wake();
-  if (view.steady) resizeBuffer(stage.clientWidth);
+  if (view.steady || view.lighterPaint) resizeBuffer(stage.clientWidth);
   soundIcon();
   title.hidden = !isTitle;
   $('cover').hidden = !bg;
+  // The scrolling strips extend beyond the stage on the wide title layout.
+  $('horizon').hidden = bg || result;
   $('shop').hidden = !isTitle;
   $('medals').hidden = !isTitle;
   if (isTitle) {
@@ -51,8 +54,7 @@ export function show(which: GameScreen, content = '', message = '') {
   $('sheet').hidden = !content;
   board.innerHTML = content;
   $('sheet').scrollTop = 0;
-  const training = which === 'practice',
-    result = which === 'final';
+  const training = which === 'practice';
   if (!bg && !result) loadArt(village);
   if (playing || result) loadArt($(game.kids ? 'carrot' : 'roast'));
   $('lesson').hidden = !training;

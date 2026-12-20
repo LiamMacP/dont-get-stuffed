@@ -19,13 +19,11 @@ import {
   shadow,
   sin,
   PI,
-  mod,
-  clamp,
 } from './canvas.ts';
 import { type Span, type Obstacle } from '../engine/course.ts';
 import { Chase } from '../engine/chase.ts';
 import { giftBox } from './props.ts';
-import { reduced, view, game } from '../session.ts';
+import { reduced, view } from '../session.ts';
 
 // The foreground props have bright ink and snow shadows. The distant
 // landmarks use the village's blue shadows and pass behind the fence.
@@ -571,30 +569,18 @@ export const RouteArt = (() => {
   // Alternate groups with quieter gaps and smaller landmarks further back.
   const depths = [1, 0.68, 0.86, 0.72, 1.05, 0.65],
     spacing = [0, -33, 85, 0, 35, -55];
-  function district(scroll: number, width: number) {
-    if (!game.run || game.run.practice) return;
-    const step = 558,
-      pan = scroll * 0.165,
-      phase = mod(pan, step);
-    const age = game.run.time - game.run.entered;
-    const fade = view.steady
-      ? 1
-      : game.run.fork
-        ? game.run.fork.time - game.run.time
-        : game.run.entered
-          ? age
-          : 1;
-    let index = Math.floor(pan / step);
-    for (let x = 90 - phase; x < width + 233; x += step, index++) {
+  const step = 558;
+  function district(route: number, width: number) {
+    for (let x = 90, index = 0; x < width + 233; x += step, index++) {
       const j = index % depths.length,
         depth = depths[j];
-      const art = scenery[j === 1 || j === 5 ? 0 : game.run.route]();
+      const art = scenery[j === 1 || j === 5 ? 0 : route]();
       const w = art.width * 0.78 * depth,
         h = art.height * 0.78 * depth;
-      c.globalAlpha = (0.48 + 0.38 * depth) * clamp(fade / 0.66, 0, 1);
+      c.globalAlpha = 0.48 + 0.38 * depth;
       c.drawImage(art, x + spacing[j] - w / 2, 529 - h, w, h);
     }
     c.globalAlpha = 1;
   }
-  return { draw, district };
+  return { draw, district, districtWidth: step * depths.length };
 })();
