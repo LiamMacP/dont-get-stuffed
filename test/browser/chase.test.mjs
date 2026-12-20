@@ -60,6 +60,13 @@ test('score changes leave the other labels alone and forks reuse the scenery', a
   for (const layer of layers) assert.ok(await layer.evaluate((canvas) => canvas.isConnected));
 });
 
+test('a smooth countdown cannot hide stalls in the first second of play', async (t) => {
+  const { page, bufferWidth, titleWidth } = await startTimedChase(t);
+  for (let i = 0; i < 13; i++) await page.clock.fastForward(33);
+  await page.clock.runFor(400);
+  assert.ok((await bufferWidth()) < titleWidth);
+});
+
 test('the chase adapts to persistent stalls in stages and respects a manual override', async (t) => {
   const { page, bufferWidth, titleWidth } = await startTimedChase(t);
   const ground = page.locator('#horizon canvas').last();

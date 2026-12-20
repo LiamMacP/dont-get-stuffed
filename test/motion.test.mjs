@@ -1,7 +1,39 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Chase } from '../src/engine/chase.ts';
-import { createCamera, createFramePacer } from '../src/engine/motion.ts';
+import { createCamera, createFrameMonitor, createFramePacer } from '../src/engine/motion.ts';
+
+test('repeated missed refreshes at 120 Hz reduce the buffer without freezing scenery', () => {
+  const monitor = createFrameMonitor();
+  const tick = 1000 / 120;
+  let lighter = false;
+  for (let i = 0; i < 360; i++) {
+    if (monitor.observe(i % 4 === 3 ? 2 * tick : tick, lighter, false)) {
+      assert.equal(lighter, false, 'The scenery should keep scrolling');
+      lighter = true;
+    }
+    if (i === 95) assert.ok(lighter, 'Repeated missed refreshes left the full-size buffer active');
+  }
+});
+
+test('alternating 8.33 and 16.67 ms frames count as missed refreshes', () => {
+  const monitor = createFrameMonitor();
+  let reductions = 0;
+  for (let i = 0; i < 64; i++) {
+    if (monitor.observe(i % 2 ? 16.67 : 8.33, false, false)) reductions++;
+  }
+  assert.equal(reductions, 1);
+});
+
+test('stable refresh rates, a rate change and a single hitch keep full resolution', () => {
+  const monitor = createFrameMonitor();
+  for (const hz of [120, 60, 90, 144, 120]) {
+    for (let i = 0; i < hz; i++) {
+      const gap = i === 17 ? 80 : 1000 / hz + (i % 2 ? 0.5 : -0.5);
+      assert.equal(monitor.observe(gap, false, false), false);
+    }
+  }
+});
 
 test('a dropped frame slows the chase briefly and catches up without losing time', () => {
   const pace = createFramePacer();
