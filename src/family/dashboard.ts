@@ -1,12 +1,14 @@
 import { createStandings, type Race, type Runner } from './standings.ts';
 import { updateStartingLine } from './starting-line.ts';
+import { mountPodium } from './snow-podium.ts';
 import { paintTurkey } from './art.ts';
 import './dashboard.css';
 
 // The release loads the game first, then the Family Race client as classic scripts.
 // Reuse its screen lifecycle, artwork and equipped turkey renderer.
 declare function show(screen: 'lobby', html: string, announcement: string): void;
-declare function icon(name: 'heart' | 'biscuit'): string;
+declare function icon(name: 'heart'): string;
+
 type Render = (
   race: Race,
   player: number | null,
@@ -29,7 +31,7 @@ function runnerRow() {
   const [rank, bird, name, state, score] = row.children;
   let look: number | undefined;
   let status = '';
-  function update(player: Runner, featured: boolean, final: boolean) {
+  function update(player: Runner, featured: boolean) {
     if (look !== player.look) {
       paintTurkey(bird as HTMLCanvasElement, player.look);
       look = player.look;
@@ -40,18 +42,15 @@ function runnerRow() {
     row.classList.toggle('tvFirst', player.rank === 1);
     row.classList.toggle('tvLongScore', player.score >= 100000);
     row.classList.toggle('tvLongName', player.name.length > 10);
-    row.classList.toggle('tvCaught', !final && !player.hp);
-    const next = final
-      ? player.biscuits + ' biscuits'
-      : !player.online
-        ? 'Offline'
-        : !player.hp
-          ? 'Caught'
-          : player.hp + (player.hp === 1 ? ' heart' : ' hearts');
+    row.classList.toggle('tvCaught', !player.hp);
+    const next = !player.online
+      ? 'Offline'
+      : !player.hp
+        ? 'Caught'
+        : player.hp + (player.hp === 1 ? ' heart' : ' hearts');
     if (status !== next) {
       status = next;
-      if (final) state.innerHTML = icon('biscuit') + player.biscuits;
-      else if (player.online && player.hp) state.innerHTML = icon('heart').repeat(player.hp);
+      if (player.online && player.hp) state.innerHTML = icon('heart').repeat(player.hp);
       else state.textContent = status;
       state.setAttribute('aria-label', status);
     }
@@ -81,14 +80,14 @@ function mountDisplay() {
 
   // Move existing rows between the table and the spotlight on a pass. The
   // five updates per second normally only change the score text.
-  function place(list: HTMLOListElement, players: Runner[], final: boolean) {
+  function place(list: HTMLOListElement, players: Runner[]) {
     players.forEach((player, index) => {
       let entry = entries.get(player.id);
       if (!entry) {
         entry = runnerRow();
         entries.set(player.id, entry);
       }
-      entry.update(player, list === leaders, final);
+      entry.update(player, list === leaders);
       entry.row.classList.toggle('tvColumn', list === table && index === Math.ceil(players.length / 2));
       if (list.children[index] !== entry.row) list.insertBefore(entry.row, list.children[index] ?? null);
     });
@@ -96,7 +95,6 @@ function mountDisplay() {
 
   return (race: Race, countdown: number) => {
     const view = standings(race, countdown, performance.now());
-    const final = race.phase === 'results';
     text(info, view.info);
     text(title, view.title);
     text(course, race.code);
@@ -104,12 +102,10 @@ function mountDisplay() {
     text(gap.children[1], view.caption);
     const packed = view.rows.length > 4;
     gap.classList.toggle('tvLongGap', view.gap.length > 7);
-    root.classList.toggle('tvFinal', final);
     root.classList.toggle('tvPacked', packed);
-    root.classList.toggle('tvShared', view.featured[1]?.rank === 1);
     title.classList.toggle('tvLongTitle', view.title.length > 16);
     feature.hidden = !view.featured.length;
-    gap.hidden = final || view.featured.length !== 2;
+    gap.hidden = view.featured.length !== 2;
     table.hidden = !view.rows.length;
     const lines = packed ? Math.ceil(view.rows.length / 2) : view.rows.length;
     if (table.style.getPropertyValue('--lines') !== String(lines))
@@ -121,25 +117,36 @@ function mountDisplay() {
         entries.delete(id);
       }
     }
-    place(leaders, view.featured, final);
-    place(table, view.rows, final);
+    place(leaders, view.featured);
+    place(table, view.rows);
   };
 }
 
-// The release still owns player identity, host controls, and all messages.
-// Only TV standings replace its board entirely.
+// Let the lobby bind the controls for each phase. The TV is read-only.
 export default function withRaceDisplay(original: Factory, options: Options): Render {
   let render = original(options);
   let display: ReturnType<typeof mountDisplay> | undefined;
+  let results: ReturnType<typeof mountPodium> | undefined;
   return (race, player, address, countdown, director) => {
-    if (options.tv && race.phase !== 'waiting') {
+    if (race.phase === 'results') {
+      if (!results || !document.querySelector('.tvFinal')) {
+        display = undefined;
+        render(race, player, address, countdown, director);
+        results = mountPodium(options.tv);
+      }
+      results(race, player);
+      return;
+    }
+    if (options.tv && race.phase === 'racing') {
+      results = undefined;
       display ??= mountDisplay();
       display(race, countdown);
       return;
     }
-    if (display) {
+    if (display || results) {
       render = original(options);
       display = undefined;
+      results = undefined;
     }
     render(race, player, address, countdown, director);
     if (race.phase === 'waiting') updateStartingLine(options.tv);
