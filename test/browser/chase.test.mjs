@@ -7,6 +7,40 @@ test('a self-hosted game can pause, finish and reload a saved chase', { timeout:
   await playChase(page);
 });
 
+test('a 120 Hz display draws 60 chase frames per second without slowing the countdown', async (t) => {
+  const page = await openGame(t, await previewGame(t));
+  await page.addInitScript(() => {
+    globalThis.requestAnimationFrame = (callback) => {
+      globalThis.advanceFrame = callback;
+      return 1;
+    };
+  });
+  await page.reload();
+  const result = await page.evaluate(async () => {
+    const get = (id) => globalThis.document.getElementById(id);
+    get('play').click();
+    get('courseCode').value = 'SPROUT';
+    await get('village').decode();
+    get('start').click();
+    get('skip').click();
+    const scene = get('scene').getContext('2d');
+    const clear = scene.clearRect.bind(scene);
+    let paints = 0;
+    scene.clearRect = (...args) => {
+      paints++;
+      clear(...args);
+    };
+    const start = globalThis.performance.now();
+    const step = (i) => globalThis.advanceFrame(start + (i * 1000) / 120);
+    for (let i = 1; i <= 250; i++) step(i);
+    const screen = get('stage').dataset.screen;
+    paints = 0;
+    for (let i = 251; i <= 370; i++) step(i);
+    return { screen, paints };
+  });
+  assert.deepEqual(result, { screen: 'play', paints: 60 });
+});
+
 async function startTimedChase(t) {
   const page = await openGame(t, await previewGame(t));
   // Control frame intervals before starting the countdown so the result
@@ -65,6 +99,20 @@ test('a smooth countdown cannot hide stalls in the first second of play', async 
   for (let i = 0; i < 13; i++) await page.clock.fastForward(33);
   await page.clock.runFor(400);
   assert.ok((await bufferWidth()) < titleWidth);
+});
+
+test('two long freezes lower resolution while scenery keeps moving', async (t) => {
+  const { page, bufferWidth } = await startTimedChase(t);
+  const initial = await bufferWidth();
+  await page.clock.fastForward(88);
+  assert.equal(await bufferWidth(), initial);
+  await page.clock.fastForward(100);
+  assert.ok((await bufferWidth()) < initial);
+  const ground = page.locator('#horizon canvas').last();
+  const position = () => ground.evaluate((canvas) => canvas.getBoundingClientRect().left);
+  const before = await position();
+  await page.clock.runFor(100);
+  assert.notEqual(await position(), before);
 });
 
 test('the chase adapts to persistent stalls in stages and respects a manual override', async (t) => {

@@ -1,5 +1,24 @@
 import type { Run } from './chase.ts';
 
+// Allow a slightly early refresh and track small clock drift, e.g. a
+// 119.88 Hz display should still draw on every other refresh.
+export function createPaintLimiter() {
+  const period = 1000 / 60;
+  const tolerance = 2;
+  let next = -Infinity,
+    last = -Infinity;
+  return (now: number, force = false) => {
+    const late = now - next;
+    // A late paint must not be followed by a catch-up draw just 8 ms later.
+    if (!force && (late < -tolerance || now - last < 10)) return false;
+    if (force || late >= period) next = now;
+    else if (Math.abs(late) <= tolerance) next += late * 0.05;
+    last = now;
+    next += period;
+    return true;
+  };
+}
+
 // First reduce the drawing buffer. Only persistent stalls at the lower
 // resolution should turn off scrolling.
 export function createFrameMonitor() {
@@ -16,7 +35,9 @@ export function createFrameMonitor() {
   }
   function observe(elapsedMs: number, lighterPaint: boolean, hit: boolean) {
     if (elapsedMs <= 0) return false;
-    const ms = Math.min(50, elapsedMs);
+    // A single freeze stays below the full-resolution budget (112.5 ms).
+    // Repeated freezes can use it up well before the end of a sample.
+    const ms = Math.min(100, elapsedMs);
     sampledMs += ms;
     lateMs += Math.max(0, ms - 1000 / 60);
     // A missed refresh on a 120 Hz screen still looks like a normal
@@ -28,7 +49,9 @@ export function createFrameMonitor() {
       fastMs += ms;
     } else if (wasFast) interruptions++;
     wasFast = fast;
-    if (sampledMs < (lighterPaint ? 2000 : 750) || hit) return false;
+    const windowMs = lighterPaint ? 2000 : 750;
+    const burst = elapsedMs >= 50 && lateMs > windowMs * 0.15;
+    if (hit || (sampledMs < windowMs && !burst)) return false;
     // Count frames rather than time so the slower frames don't dominate
     // the sample. A single refresh rate change is only one interruption.
     // Keep the 60 Hz threshold for still scenery.
@@ -47,21 +70,19 @@ export function createFrameMonitor() {
 // and pay back the remaining time gradually. Physics stays at 120 Hz.
 export function createFramePacer() {
   let debt = 0,
-    interval = 1 / 60,
-    wasSlow = false;
+    interval = 1 / 60;
   return (elapsed: number) => {
     if (elapsed <= 0) return 0;
-    // Give a sustained 30 Hz display room to catch up, including jitter.
-    const slow = elapsed > 1 / 32;
-    const cap = slow && wasSlow ? 1 / 18 : 1 / 30;
-    // Adapt to repeated misses in small steps. A second hitch may itself
-    // be very long, so don't adopt its duration as the new display rate.
-    if (debt > 0 && elapsed > interval * 1.25) interval = Math.min(cap, interval * 1.25);
+    // Let repeated misses absorb more of the delay on the slow frames.
+    // Still limit a single hitch relative to the recent refresh interval.
+    const cap = elapsed > 1 / 32 ? 1 / 18 : 1 / 30;
+    if (debt > 0 && elapsed > interval * 1.25) interval = Math.min(cap, elapsed, interval * 1.5);
     const pending = debt + Math.min(0.2, elapsed);
-    const dt = Math.min(pending, cap, interval * 1.25, Math.max(interval, elapsed * 1.14));
+    // After a burst of stalls the estimate can still be 50 ms when
+    // refreshes are 8 ms apart again. Repay the delay at the live cadence.
+    const dt = Math.min(pending, cap, interval * 1.25, elapsed * 1.14);
     debt = Math.min(0.18, pending - dt);
     interval += (Math.min(1 / 18, elapsed) - interval) * 0.05;
-    wasSlow = slow;
     return dt;
   };
 }
