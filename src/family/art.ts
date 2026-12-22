@@ -1,6 +1,6 @@
 // These drawings use the canvas helpers in the packaged game's classic script.
 declare let c: CanvasRenderingContext2D;
-declare function sprite(w: number, h: number, draw: () => void): HTMLCanvasElement;
+declare function sprite(w: number, h: number, draw: () => void, density?: number): HTMLCanvasElement;
 declare function hollySprig(x: number, y: number, scale: number): void;
 declare function twinkle(x: number, y: number, size: number, colour?: string): void;
 declare function turkey(
@@ -10,8 +10,61 @@ declare function turkey(
   look: number,
   phase: number,
   time: number,
-  pose: 'idle',
+  pose: 'idle' | 'win',
 ): void;
+
+export function finishTurkey(look: number, winner: boolean, featured: boolean) {
+  const bird = sprite(
+    260,
+    248,
+    () => turkey(144, 239, 1.09, look, 0.28, 0.36, winner ? 'win' : 'idle'),
+    featured ? 3 : 1,
+  );
+  bird.setAttribute('aria-hidden', 'true');
+  return bird;
+}
+
+export function winnerStars() {
+  const stars = sprite(460, 360, () => {
+    const rays = c.createRadialGradient(230, 222, 6, 230, 222, 212);
+    rays.addColorStop(0, '#ffe870c9');
+    rays.addColorStop(0.66, '#ffdb8442');
+    rays.addColorStop(1, '#fff0ae00');
+    c.fillStyle = rays;
+    c.save();
+    c.translate(230, 222);
+    for (let i = 0; i < 21; i++) {
+      c.rotate((2 * Math.PI) / 21);
+      c.beginPath();
+      c.moveTo(-4, 2);
+      c.lineTo(-20, -221);
+      c.lineTo(10, -221);
+      c.lineTo(3, 2);
+      c.fill();
+    }
+    c.restore();
+    for (const [x, y, size] of [
+      [72, 130, 11],
+      [110, 68, 7],
+      [158, 86, 13],
+      [335, 60, 11],
+      [377, 159, 14],
+      [413, 207, 7],
+      [100, 215, 6],
+      [358, 253, 6],
+      [73, 264, 13],
+      [330, 91, 5],
+      [145, 37, 6],
+      [391, 115, 5],
+      [120, 100, 4],
+      [100, 177, 5],
+    ])
+      twinkle(x, y, size, size > 7 ? '#ffdd53' : '#fffbe4');
+  });
+  stars.className = 'winnerStars';
+  stars.setAttribute('aria-hidden', 'true');
+  return stars;
+}
 
 export function paintTurkey(canvas: HTMLCanvasElement, look: number, time?: number, index = 0) {
   const previous = c;
