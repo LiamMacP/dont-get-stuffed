@@ -56,12 +56,12 @@ function signal(...[kind, o]: ChaseEvent) {
   } else if (kind === 'bonus') {
     const biscuits = Chase.bonusBiscuits(run);
     const points = biscuits * 10;
-    burst(trackX(o.x - X), F - o.y, 'star', 12);
+    burst(trackX(o.x - run.dist), F - o.y, 'star', 12);
     AudioGame.sfx('power');
     pop('+' + points + ' pts', X + 165, F - run.y - 190);
     $('announce').textContent = biscuits + ' bonus biscuits! ' + points + ' points.';
   } else if (kind === 'heal') {
-    burst(trackX(o.x - X), F - o.y, 'star', 6);
+    burst(trackX(o.x - run.dist), F - o.y, 'star', 6);
     AudioGame.sfx('heal');
     $('announce').textContent = 'One heart restored. You have ' + run.hp + ' hearts.';
   } else if (kind === 'clear') {

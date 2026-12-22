@@ -194,6 +194,8 @@ test('a 120 Hz display draws 60 chase frames per second without slowing the coun
   assert.equal(result.screen, 'play');
   assert.equal(result.paints, 60);
   assert.ok(result.countdownPaints >= 29 && result.countdownPaints <= 31);
+  // The synthetic frames can finish before the countdown's image request reaches the server.
+  await page.locator('#carrot').evaluate((image) => image.decode());
 });
 
 async function startTimedChase(t) {

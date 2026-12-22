@@ -2,6 +2,7 @@ import {
   course,
   rng,
   fill,
+  addMinuteReward,
   startTrack,
   distance,
   speed,
@@ -80,8 +81,6 @@ function createRun(recipe: Course, player: number, practice: boolean, goal: Goal
     lines: [] as Line[],
     ticks: 0,
     nextMinute: 60,
-    minuteReward: null as MinuteReward | null,
-    flightTime: 0.9,
     healedAt: -10,
     heartsWon: 0,
     recoveryEndTick: 0,
@@ -175,25 +174,14 @@ function collectStar(r: Run, value: number) {
   if (isSliding(r)) f.low++;
   f.bestChain = Math.max(f.bestChain, ++f.chain);
 }
-function checkMinuteReward(r: Run, emit: Emit) {
-  // A fixed flight time leaves a readable cue even at top speed.
-  if (r.ticks % (60 * HZ) === 0) {
-    const type = r.hp === HP ? 'star' : 'carrot';
-    r.minuteReward = { type, born: r.time, x: X + 930, y: 277 };
-    emit(type, r.minuteReward);
-  }
-  const o = r.minuteReward;
-  if (!o) return;
-  const age = r.time - o.born;
-  o.x = X + 930 * (1 - age / r.flightTime);
+function checkMinuteReward(r: Run, o: MinuteReward, dx: number, emit: Emit) {
   // The beak is well ahead of the feet. Count the face on approach and
   // the wing on the way past, even on a rising or falling jump.
-  const dx = o.x - X,
-    aboveFeet = o.y - r.y;
+  const aboveFeet = o.y - r.y;
   const head = dx >= -15 && dx <= 115 && aboveFeet <= 182;
   const wing = dx >= -76 && dx <= 55 && aboveFeet <= 146;
   if (r.y > 0 && (head || wing)) {
-    r.minuteReward = null;
+    o.done = true;
     if (o.type === 'star') {
       collectStar(r, bonusBiscuits(r));
       emit('bonus', o);
@@ -204,7 +192,7 @@ function checkMinuteReward(r: Run, emit: Emit) {
       r.heartsWon++;
       emit('heal', o);
     }
-  } else if (dx < -215) r.minuteReward = null;
+  } else if (dx < -215) o.done = true;
 }
 function crossBridge(r: Run, emit: Emit) {
   if (r.fork && r.time >= r.fork.time) {
@@ -311,6 +299,10 @@ function tick(r: Run, emit: Emit) {
       }
       continue;
     }
+    if (o.type === 'carrot' || o.type === 'star') {
+      checkMinuteReward(r, o, dx, emit);
+      continue;
+    }
     const gift = o.type === 'gift';
     const half = gift ? o.shape[0].half : o.shape.half;
     if (dx < -half) {
@@ -364,7 +356,10 @@ function tick(r: Run, emit: Emit) {
       }
     }
   }
-  if (!r.practice && r.hp) checkMinuteReward(r, emit);
+  if (!r.practice && r.hp && r.ticks % (60 * HZ) === 0) {
+    const reward = addMinuteReward(r, r.hp === HP ? 'star' : 'carrot');
+    emit(reward.type, reward);
+  }
   const previous = r.metres;
   r.metres = Math.floor(r.dist / METRE);
   r.score = r.metres + r.cookies * 10;
