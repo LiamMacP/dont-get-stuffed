@@ -118,6 +118,34 @@ test('a ten-minute chase discards passed obstacles and pickups at full speed', (
   assert.ok(peak < 64, `Retained ${peak} track items`);
 });
 
+test('the carrot and star stay between the two low biscuits as the course speeds up', () => {
+  const run = Chase.newRun(Chase.course('PINE'), 0);
+  for (const [minute, hp, type] of [
+    [60, 2, 'carrot'],
+    [120, 3, 'star'],
+  ]) {
+    playUntil(run, minute - 0.1);
+    run.hp = hp;
+    let reward;
+    playUntil(run, minute, (kind, item) => {
+      if (kind === type) reward = item;
+    });
+    assert.ok(reward);
+    const x = reward.x;
+    playUntil(run, minute + 0.5);
+    assert.equal(reward.x, x);
+    const index = run.track.indexOf(reward);
+    assert.ok(index > 0, 'The minute reward should follow a biscuit on the track');
+    const before = run.track[index - 1];
+    const after = run.track[index + 1];
+    assert.equal(before.type, 'cookie');
+    assert.equal(after.type, 'cookie');
+    assert.ok(before.x < x && x < after.x);
+    playUntil(run, minute + 0.9);
+    assert.equal(run.dist, x);
+  }
+});
+
 test('jumping for the minute star at full health earns five biscuits and 50 points', () => {
   // PINE gives a shield at the last fork, so the two low biscuits stay on the ground.
   const run = Chase.newRun(Chase.course('PINE'), 0);
@@ -171,14 +199,15 @@ test('the magnet still collects both low biscuits, but only a jump catches the m
     assert.equal(run.cookies - cookies, jump ? 7 : 2);
     assert.equal(run.feats.magnetic - magnetic, 2);
     assert.equal(run.feats.chain - chain, jump ? 3 : 2);
-    assert.equal(run.minuteReward, null);
+    assert.ok(!run.track.some((item) => item.type === 'star' && !item.done));
   }
 });
 
 test('practice never offers a minute reward', () => {
   const run = Chase.newRun(Chase.course('PINE'), 0, true);
-  playUntil(run, 60);
-  assert.equal(run.minuteReward, null);
+  playUntil(run, 60, (kind) => {
+    assert.ok(kind !== 'carrot' && kind !== 'star');
+  });
 });
 
 test('the lower SPROUT route forces a slide and the magnet lasts exactly eight seconds', () => {

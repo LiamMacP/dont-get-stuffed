@@ -26,7 +26,8 @@ export type Obstacle = Position & { style: number; hit?: boolean; hitAt?: number
     | { type: 'line'; action: 'slide'; shape: Line }
     | Special
   );
-export type TrackItem = Cookie | Obstacle;
+export type MinuteReward = Position & ({ type: 'carrot' } | { type: 'star' });
+export type TrackItem = Cookie | MinuteReward | Obstacle;
 export type Fork = {
   time: number;
   high: number;
@@ -40,7 +41,6 @@ export type Fork = {
   up?: boolean;
   lip?: number;
 };
-export type MinuteReward = { type: 'carrot' | 'star'; born: number; x: number; y: number };
 export type ChaseEvent =
   | ['jump' | 'land' | 'caught' | 'gate' | 'escaped']
   | ['hit' | 'block' | 'clear', Obstacle]
@@ -207,6 +207,16 @@ function lowBiscuits(r: Run, t: number) {
   addCookie(r, t - 0.094, 72);
   addCookie(r, t + 0.094, 72);
 }
+// Reserve the gap in advance, but choose the reward from the runner's
+// health at the minute chime. Keep the track sorted for drawing and hits.
+const REWARD_DELAY = 0.9;
+export function addMinuteReward(r: Run, type: MinuteReward['type']) {
+  const t = r.time + REWARD_DELAY;
+  const reward: MinuteReward = { type, t, x: distance(t), y: 277 };
+  const next = r.track.findIndex((item) => item.x > reward.x);
+  r.track.splice(next < 0 ? r.track.length : next, 0, reward);
+  return reward;
+}
 // Deal every district in each lane before refilling. Both lanes are
 // always dealt, so a different choice never changes later fork offers.
 function district(r: Run, lane: Move) {
@@ -292,7 +302,7 @@ function fill(r: Run) {
     }
     if (t + gap >= r.nextMinute - 0.44) {
       if (r.nextMinute - t > 1.6) lowBiscuits(r, (t + r.nextMinute) / 2);
-      lowBiscuits(r, r.nextMinute + r.flightTime);
+      lowBiscuits(r, r.nextMinute + REWARD_DELAY);
       r.switchNext = false;
       r.rush = 0;
       r.nextTime = r.nextMinute + 2.13;

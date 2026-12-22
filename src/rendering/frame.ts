@@ -58,7 +58,7 @@ function drawTrack(r: Run, dist: number, extra: number) {
   for (const o of r.track) {
     const dx = o.x - dist;
     if (dx > W - origin + margin) break;
-    if (o.type === 'cookie' || dx < -origin - margin) continue;
+    if (!('shape' in o) || dx < -origin - margin) continue;
     const age = o.hit ? r.time + extra - o.hitAt! : 0;
     if (o.hit && (reduced || age >= 0.14)) continue;
     const x = trackX(dx);
@@ -81,11 +81,19 @@ function drawTrack(r: Run, dist: number, extra: number) {
   const size = view.phoneZoom > 1 ? 0.95 : 1.08,
     magnet = r.magnetEndTick > r.ticks;
   const target = r.y + (Chase.isSliding(r) ? 35 : 72);
+  const pickupMargin = 125 * view.phoneZoom;
   for (const o of r.track) {
-    if (o.done || o.type !== 'cookie') continue;
+    if (o.done || 'shape' in o) continue;
     const dx = o.x - dist;
-    if (dx > W - origin + 60 * view.phoneZoom) break;
-    if (dx < -origin - 60 * view.phoneZoom) continue;
+    if (dx > W - origin + pickupMargin) break;
+    if (dx < -origin - pickupMargin) continue;
+    if (o.type !== 'cookie') {
+      const drawReward = o.type === 'star' ? bonusStar : heartCarrot;
+      c.globalAlpha = clamp((dx + 215) / 115, 0, 1);
+      drawReward(trackX(dx), F - o.y, reduced ? 0 : r.time);
+      c.globalAlpha = 1;
+      continue;
+    }
     const bottom = o.low && r.bridge && !r.bridge.up;
     const pull = magnet && dx < 325 ? clamp((325 - dx) / 279, 0, 1) ** 2 : 0;
     const x = trackX(dx) - (pull && !reduced ? sin(PI * pull) * 27 : 0);
@@ -98,14 +106,6 @@ function drawTrack(r: Run, dist: number, extra: number) {
       starCookie(trackX(dx), F - (bottom ? o.y : o.low) + bob, r.time, size, !!bottom && o.iced);
       c.globalAlpha = 1;
     }
-  }
-  if (r.minuteReward) {
-    const { type, x, y } = r.minuteReward;
-    const dx = x - X - (930 * extra) / r.flightTime;
-    const drawReward = type === 'star' ? bonusStar : heartCarrot;
-    c.globalAlpha = clamp((dx + 215) / 115, 0, 1);
-    drawReward(trackX(dx), F - y, reduced ? 0 : r.time);
-    c.globalAlpha = 1;
   }
 }
 const snackLines = [
