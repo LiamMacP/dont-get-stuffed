@@ -1,6 +1,6 @@
 import { type RunRecord, Scores, game } from '../session.ts';
 import { Medals, type Medal } from '../progression/achievements.ts';
-import { icon, safe, closeBtn, portrait, action, findElement, $, board } from './dom.ts';
+import { icon, safe, closeBtn, portrait, action, findElement, formatCount, $, board } from './dom.ts';
 import { home, show } from './screen.ts';
 import { type Player } from '../progression/scores.ts';
 import { showSetup } from './setup.ts';
@@ -100,16 +100,18 @@ export function showAwards(backToResult: () => void = home) {
     filter = 'every';
   $('awardsDone').onclick = fromScore ? leave : () => showSetup(false, people[person]);
   function refresh() {
+    const album = $('album');
+    if (album.hasChildNodes()) album.scrollTop = 0;
     const p = people[person],
       stats = Scores.progress(p.name);
     const eligible = Medals.catalogue,
-      won = Medals.list(stats);
+      won = new Set(Medals.list(stats));
     const fresh = fromScore && person === 0 ? (game.record?.earned ?? []) : [];
     const group = $('awardGroup').value;
     const selected = eligible.filter(
       (m) =>
         (group === '' || Medals.groups[Number(group)] === m.group) &&
-        (filter === 'every' || Medals.earned(stats, m) === (filter === 'won')),
+        (filter === 'every' || won.has(m) === (filter === 'won')),
     );
     const sections = new Map<string, Medal[]>();
     if (fresh.length) sections.set('Just earned', []);
@@ -120,21 +122,21 @@ export function showAwards(backToResult: () => void = home) {
     }
     board.querySelector<HTMLCanvasElement>('[data-bird]')!.dataset.bird = String(p.player);
     paintPreview();
-    $('medalTotal').textContent = won.length + ' / ' + eligible.length + ' medals';
-    $('medalBar').style.width = (100 * won.length) / eligible.length + '%';
+    $('medalTotal').textContent = won.size + ' / ' + eligible.length + ' medals';
+    $('medalBar').style.width = (100 * won.size) / eligible.length + '%';
     for (const key of ['every', 'todo', 'won'])
       $(key).setAttribute('aria-pressed', String(filter === key));
     function row(m: Medal) {
-      const done = Medals.earned(stats, m),
+      const done = won.has(m),
         n = Math.min(m.goal, Medals.number(stats[m.stat]));
       const progress = done
         ? '<span class="gotIt">' + icon('tick') + 'Earned</span>'
         : '<div class="medalProgress"><span class="progressTrack"><i style="width:' +
           (100 * n) / m.goal +
           '%"></i></span><span>' +
-          n.toLocaleString('en-GB') +
+          formatCount(n) +
           ' / ' +
-          m.goal.toLocaleString('en-GB') +
+          formatCount(m.goal) +
           '</span></div>';
       return (
         '<li class="medalRow ' +
@@ -167,13 +169,12 @@ export function showAwards(backToResult: () => void = home) {
           ? '<h3>Nothing on the mantelpiece yet.</h3><p>Choose To earn to find your next challenge.</p>'
           : '<h3>Take a bow!</h3><p>You’ve earned every medal in this selection.</p>') +
         '</div>';
-    $('album').innerHTML = html;
-    $('album').scrollTop = 0;
+    album.innerHTML = html;
     $('bookInfo').textContent = Scores.saved ? 'Saved by player name' : 'Saved for this session only';
     $('announce').textContent =
       p.name +
       ' has earned ' +
-      won.length +
+      won.size +
       ' of ' +
       eligible.length +
       ' medals. ' +
@@ -189,6 +190,7 @@ export function showAwards(backToResult: () => void = home) {
   $('awardGroup').onchange = refresh;
   for (const key of ['every', 'todo', 'won'])
     $(key).onclick = () => {
+      if (filter === key) return;
       filter = key;
       refresh();
     };

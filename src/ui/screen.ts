@@ -7,10 +7,32 @@ import { clearPress } from '../controls/input.ts';
 import { hud } from '../rendering/hud.ts';
 import { resizeBuffer, placeScores, fitResult } from '../rendering/viewport.ts';
 import { soundIcon, installed, requestFull, phoneHelp } from './options.ts';
-import { preparePreviews } from '../rendering/preview.ts';
+import { prepareFirstLook, preparePreviews } from '../rendering/preview.ts';
+import { prepareBackdrop } from '../rendering/scenery.ts';
 import { drawFrame } from '../rendering/frame.ts';
+import { prepareChef } from '../rendering/chef.ts';
+import { preparePickups } from '../rendering/props.ts';
+import { RouteArt } from '../rendering/routes.ts';
 import { savePins } from './notices.ts';
 import { clearEffects } from '../rendering/effects.ts';
+
+function whenIdleOn(screen: GameScreen, prepare: () => void) {
+  const work = () => {
+    if (game.screen === screen && !document.hidden) prepare();
+  };
+  if (window.requestIdleCallback) window.requestIdleCallback(work);
+  else setTimeout(work, 80);
+}
+
+// Wait for the title artwork before fetching the small shared menu background.
+// The normal first paint still works if the player taps Play immediately.
+export function prepareMenus() {
+  whenIdleOn('home', () => {
+    document.fonts.load('900 16px Nunito').catch(() => {});
+    loadArt(village);
+    prepareFirstLook();
+  });
+}
 
 // The static site fetches a scene once, shortly before it is needed.
 // The standalone file uses the same path with embedded, offline URLs.
@@ -19,6 +41,7 @@ function loadArt(img: HTMLImageElement) {
   if (retry && (!img.complete || img.naturalWidth)) return;
   // A still results screen gets no animation frame after an async decode.
   const ready = () => {
+    if (img === village && game.screen === 'home') whenIdleOn('home', prepareBackdrop);
     if (img === village ? game.screen !== 'final' : game.screen === 'final') redrawStill();
   };
   if (!img.decode) img.onload = ready;
@@ -28,7 +51,12 @@ function loadArt(img: HTMLImageElement) {
   if (typeof img.decode === 'function') img.decode().then(ready, () => {});
 }
 export function show(which: GameScreen, content = '', message = '') {
+  // Reset the old scroll position before changing layout. Reading or
+  // setting it on a half-built menu forces the browser to lay it out twice.
+  $('sheet').scrollTop = 0;
   if (pocket.open) pocket.close();
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
+    document.activeElement.blur();
   if (game.screen === 'final' && which !== 'final') AudioGame.hushChef();
   const isTitle = which === 'home',
     bg = isTitle || which === 'help',
@@ -54,11 +82,10 @@ export function show(which: GameScreen, content = '', message = '') {
   }
   $('sheet').hidden = !content;
   board.innerHTML = content;
-  $('sheet').scrollTop = 0;
   const training = which === 'practice';
   if (!bg && !result) loadArt(village);
   const escaped = result && game.record?.escaped;
-  if (playing || (result && !escaped)) loadArt($(game.kids ? 'carrot' : 'roast'));
+  if ((playing && !game.family) || (result && !escaped)) loadArt($(game.kids ? 'carrot' : 'roast'));
   if ((playing && game.run?.goal === 'escape') || escaped) loadArt($('field'));
   $('lesson').hidden = !training;
   $('pause').hidden = !playing || !!game.family?.playing;
@@ -80,10 +107,15 @@ export function show(which: GameScreen, content = '', message = '') {
   const back = findElement('back');
   if (back) back.onclick = home;
   preparePreviews(content);
-  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body)
-    document.activeElement.blur();
   if (result) fitResult();
   drawFrame();
+  // Both solo and Family Race pass through the picker. Prepare shared
+  // artwork here so the first practice or countdown frame has less to do.
+  if (which === 'setup') {
+    whenIdleOn('setup', () => prepareChef(game.kids));
+    whenIdleOn('setup', preparePickups);
+    whenIdleOn('setup', RouteArt.preparePines);
+  }
 }
 export function home() {
   if (game.screen === 'pause') savePins();

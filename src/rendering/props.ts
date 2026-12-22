@@ -237,6 +237,26 @@ export function giftBox(style: number, bow: boolean) {
   }
   box(-8, -88, 16, 14, 5, bright, ink, 3);
 }
+// The posts travel with the line. Each stocking still swings about its peg.
+const postArt = lazySprite(52, 236, () => {
+  c.translate(26, 228);
+  shadow(0, -6, 24, 7);
+  box(-5, -216, 10, 207, 4, '#836279', '#413059', 2.5);
+  box(-4, -210, 3, 197, 2, '#c49689');
+  oval(0, -215, 9, 8, '#e0edff', '#372755', 2);
+  oval(0, -9, 15, 6, '#ebf8ff');
+});
+const stockingArt = lazySprite(60, 90, () => {
+  c.translate(24, 15);
+  art('M-15 2 L15 -6 L15 37 Q33 47 27 58 Q23 71 4 62 L-11 54 Q-16 51 -15 38Z', '#059259', night, 3.5);
+  art(
+    'M-14 22 L14 15 L14 23 L-14 30Z M-14 36 L13 30 L13 38 L-14 44Z M15 40 Q32 48 25 58 L14 60 Q20 53 15 40Z',
+    '#efffbf',
+    null,
+  );
+  box(-19, -4, 37, 14, 4, paper, night, 3);
+  box(-6, -10, 7, 16, 2, '#ffbc51', ink, 2);
+});
 export function washing(
   x: number,
   y: number,
@@ -246,14 +266,10 @@ export function washing(
   posts = true,
 ) {
   group(x, y, 0, sz);
-  if (posts)
-    for (const sign of [-1, 1]) {
-      shadow(sign * post, -6, 24, 7);
-      box(sign * post - 5, -216, 10, 207, 4, '#836279', '#413059', 2.5);
-      box(sign * post - 4, -210, 3, 197, 2, '#c49689');
-      oval(sign * post, -215, 9, 8, '#e0edff', '#372755', 2);
-      oval(sign * post, -9, 15, 6, '#ebf8ff');
-    }
+  if (posts) {
+    c.drawImage(postArt(), -post - 26, -228, 52, 236);
+    c.drawImage(postArt(), post - 26, -228, 52, 236);
+  }
   group(0, 0, 0, post / 101, 1);
   line('M-102 -203 Q0 -146 102 -203', night, 5);
   line('M-102 -204 Q0 -147 102 -204', '#f8d398', 2);
@@ -262,14 +278,7 @@ export function washing(
   for (const sign of [-1, 1]) {
     const dx = sign * (post - 32);
     group(dx, sag(dx), 0.13 * sign + 0.06 * sin(5 * t), sign, 1);
-    art('M-15 2 L15 -6 L15 37 Q33 47 27 58 Q23 71 4 62 L-11 54 Q-16 51 -15 38Z', '#059259', night, 3.5);
-    art(
-      'M-14 22 L14 15 L14 23 L-14 30Z M-14 36 L13 30 L13 38 L-14 44Z M15 40 Q32 48 25 58 L14 60 Q20 53 15 40Z',
-      '#efffbf',
-      null,
-    );
-    box(-19, -4, 37, 14, 4, paper, night, 3);
-    box(-6, -10, 7, 16, 2, '#ffbc51', ink, 2);
+    c.drawImage(stockingArt(), -24, -15, 60, 90);
     end();
   }
   for (let i = 0; i < pairs; i++) {
@@ -352,4 +361,8 @@ const heartArt = [false, true].map((live) =>
 );
 export function heart(x: number, y: number, live: boolean, s = 1) {
   c.drawImage(heartArt[live ? 1 : 0](), x - 23 * s, y - 21 * s, 46 * s, 42 * s);
+}
+export function preparePickups() {
+  heartArt[1]();
+  starArt[0]();
 }

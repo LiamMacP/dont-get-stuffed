@@ -102,34 +102,38 @@ export function showShop(
   $('shopDone').onclick = from === 'home' ? () => showSetup() : leave;
   const preview = (item: Item) => Wardrobe.index({ ...Wardrobe.look(dressed)!, [part]: item.style })!;
   function refresh(message = '') {
-    const list = Wardrobe.stock[part],
-      item = list[pick],
-      wearing = preview(item) === dressed;
-    const owned = Scores.owns(item.key),
-      missing = item.price - Scores.balance;
+    const list = Wardrobe.stock[part];
     $('purse').textContent = Scores.balance + ' biscuit' + (Scores.balance === 1 ? '' : 's');
     $('saving').lastElementChild!.textContent = Scores.saved ? '' : ' · Session only';
     for (const [id] of cats) $('tab-' + id).setAttribute('aria-pressed', String(id === part));
     const start = shelfStart();
     $('shelfCount').textContent = 'Shelf ' + (start / 3 + 1) + ' of ' + list.length / 3;
     for (const [i, offer] of list.slice(start, start + 3).entries()) {
-      const button = $('offer' + i),
-        worn = preview(offer) === dressed;
-      button.setAttribute('aria-pressed', String(i + start === pick));
-      button.querySelector('canvas')!.dataset.bird = String(preview(offer));
+      const button = $('offer' + i);
+      const look = preview(offer);
+      const owned = Scores.owns(offer.key);
+      button.querySelector('canvas')!.dataset.bird = String(look);
       button.querySelector('b')!.textContent = offer.name;
       const price = button.querySelector('span')!;
-      price.className = Scores.owns(offer.key) ? 'owned' : 'coins';
-      price.innerHTML = worn
-        ? icon('tick') + 'Wearing'
-        : Scores.owns(offer.key)
-          ? 'Owned'
-          : icon('biscuit') + offer.price;
+      price.className = owned ? 'owned' : 'coins';
+      price.innerHTML =
+        look === dressed ? icon('tick') + 'Wearing' : owned ? 'Owned' : icon('biscuit') + offer.price;
       button.setAttribute(
         'aria-label',
-        offer.name + ', ' + price.textContent + (Scores.owns(offer.key) ? '' : ' biscuits'),
+        offer.name + ', ' + price.textContent + (owned ? '' : ' biscuits'),
       );
     }
+    select(pick, message);
+    paintPreview();
+  }
+  // Trying another item on this shelf only changes the selection and buy button.
+  function select(index: number, message = '') {
+    pick = index;
+    const item = Wardrobe.stock[part][pick];
+    const wearing = preview(item) === dressed;
+    const owned = Scores.owns(item.key);
+    const missing = item.price - Scores.balance;
+    for (let i = 0; i < 3; i++) $('offer' + i).setAttribute('aria-pressed', String(i === pick % 3));
     $('quip').textContent = message || item.line;
     const btn = $('buy');
     btn.disabled = wearing || (!owned && missing > 0);
@@ -141,7 +145,6 @@ export function showShop(
         : missing > 0
           ? 'Need ' + missing + ' more'
           : 'Buy &amp; wear ' + icon('biscuit') + item.price;
-    paintPreview();
   }
   $('starLink').onclick = () => showPass();
   $('starLink').addEventListener('packed', (e) => {
@@ -156,11 +159,7 @@ export function showShop(
       pick = firstUnowned(part);
       refresh();
     };
-  for (let i = 0; i < 3; i++)
-    $('offer' + i).onclick = () => {
-      pick = shelfStart() + i;
-      refresh();
-    };
+  for (let i = 0; i < 3; i++) $('offer' + i).onclick = () => select(shelfStart() + i);
   function turn(step: number) {
     pick = mod(shelfStart() + step * 3, Wardrobe.stock[part].length);
     refresh();

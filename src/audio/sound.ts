@@ -47,6 +47,19 @@ export const AudioGame = (() => {
       tone(freq(n + 12), freq(n + 12), delay, 0.65, vol * 0.17, 'sine', finish, 0.046);
     }
   }
+  // Give the browser a chance to start its media service asynchronously.
+  // Two silent PCM samples (8 kHz, mono) stay local and are never played.
+  // The real context is still opened by a gesture if preloading is ignored.
+  function prepare() {
+    if (silent()) return;
+    try {
+      const hint = new Audio();
+      hint.preload = 'auto';
+      hint.src =
+        'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
+      hint.load();
+    } catch {}
+  }
   function wake() {
     if (silent()) return;
     try {
@@ -265,6 +278,7 @@ export const AudioGame = (() => {
     step++;
   }
   return {
+    prepare,
     wake,
     mute,
     volume,

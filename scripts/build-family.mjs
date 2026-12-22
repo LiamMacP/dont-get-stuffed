@@ -20,7 +20,13 @@ const browser = await build({
       name: 'family-page',
       transformIndexHtml: {
         order: 'pre',
-        handler: selfHosted,
+        handler(html) {
+          // Family opens straight into the lobby. Fetch the poster only if
+          // the player backs out of the picker to the title screen.
+          return selfHosted(html)
+            .replace('<div id="cover">', '<div id="cover" hidden>')
+            .replace('fetchpriority="high"', 'loading="lazy"');
+        },
       },
     },
   ],

@@ -12,6 +12,7 @@
     "test:browser": "node --test test/browser/*.test.mjs",
     "pretest:family": "node scripts/build-family.mjs --download",
     "test:family": "node --test test/family/*.test.mjs",
+    "test:stress": "node scripts/build-family.mjs && node --test test/stress/*.test.mjs",
     "test:live": "node --test test/live/*.test.mjs",
     "lint": "eslint src test scripts vite.config.ts eslint.config.js",
     "format": "prettier --write src test scripts vite.config.ts eslint.config.js index.html",

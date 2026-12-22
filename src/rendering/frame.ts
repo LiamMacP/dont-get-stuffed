@@ -239,7 +239,10 @@ function drawGame(r: Run) {
       night,
       8,
     );
-    textAt('' + n, 720, y, (view.phoneWide ? 111 : 138 * view.phoneZoom) * s, gold, night, 13);
+    // Scale the numeral without asking the browser for a new font size every frame.
+    group(720, y, 0, s);
+    textAt('' + n, 0, 0, view.phoneWide ? 111 : 138 * view.phoneZoom, gold, night, 13 / s);
+    end();
   }
   if (game.screen === 'play' && r.time < 0.63) {
     const cue =

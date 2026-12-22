@@ -24,7 +24,7 @@ export function connection(
     socket.onopen = () => {
       latency = Infinity;
       lastReply = performance.now();
-      send({ type: 'hello', key: key(), echo: lastReply, standings: true });
+      send({ type: 'hello', key: key(), echo: lastReply, standings: true, ticker: true });
       send({ type: 'ping', echo: performance.now() });
     };
     socket.onmessage = ({ data }) => {
