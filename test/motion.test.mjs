@@ -1,7 +1,44 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Chase } from '../src/engine/chase.ts';
-import { createCamera, createFrameMonitor, createFramePacer } from '../src/engine/motion.ts';
+import {
+  createCamera,
+  createFrameMonitor,
+  createFramePacer,
+  createPaintLimiter,
+} from '../src/engine/motion.ts';
+
+test('the paint cap keeps up with slower screens and averages 60 on faster ones', () => {
+  for (const hz of [30, 50, 60, 75, 90, 120, 144, 165, 240]) {
+    const paint = createPaintLimiter();
+    let draws = 0;
+    for (let i = 0; i < hz * 10; i++) {
+      if (paint((i * 1000) / hz)) draws++;
+    }
+    assert.ok(Math.abs(draws - 10 * Math.min(60, hz)) <= 1, `${draws} draws at ${hz} Hz`);
+  }
+});
+
+test('slight refresh drift and timestamp jitter do not alternate long and short frames', () => {
+  const paint = createPaintLimiter();
+  for (let i = 0; i < 3600; i++) {
+    const now = (i * 1000) / 119.88 + ((i * 29) % 41) / 24;
+    assert.equal(paint(now), i % 2 === 0, `Unexpected draw cadence at refresh ${i}`);
+  }
+});
+
+test('a late frame does not trigger a catch-up paint on the very next 120 Hz refresh', () => {
+  const paint = createPaintLimiter();
+  const tick = 1000 / 120;
+  assert.equal(paint(0), true);
+  assert.equal(paint(tick), false);
+  assert.equal(paint(3 * tick), true);
+  assert.equal(paint(4 * tick), false);
+  assert.equal(paint(5 * tick), true);
+  assert.equal(paint(2000), true);
+  assert.equal(paint(2000 + tick), false);
+  assert.equal(paint(2000 + tick, true), true, 'A resized canvas needs an immediate paint');
+});
 
 test('repeated missed refreshes at 120 Hz reduce the buffer without freezing scenery', () => {
   const monitor = createFrameMonitor();
@@ -32,6 +69,48 @@ test('stable refresh rates, a rate change and a single hitch keep full resolutio
       const gap = i === 17 ? 80 : 1000 / hz + (i % 2 ? 0.5 : -0.5);
       assert.equal(monitor.observe(gap, false, false), false);
     }
+  }
+});
+
+test('a burst of long freezes reduces drawing work before the next full sample', () => {
+  const monitor = createFrameMonitor();
+  assert.equal(monitor.observe(1000, false, false), false);
+  monitor.reset();
+  // Consecutive gaps recorded while playing SPROUT in Firefox.
+  assert.equal(monitor.observe(88, false, false), false);
+  assert.equal(monitor.observe(100, false, false), true);
+  for (const gap of [110, 65, 252, 141]) assert.equal(monitor.observe(gap, true, false), false);
+  assert.equal(monitor.observe(158, true, false), true);
+});
+
+test('two consecutive freezes still count when the first ends a sampling window', () => {
+  const monitor = createFrameMonitor();
+  for (let i = 0; i < 40; i++) monitor.observe(1000 / 60, false, false);
+  assert.equal(monitor.observe(88, false, false), false);
+  assert.equal(monitor.observe(100, false, false), true);
+});
+
+test('returning to smooth refreshes after a freeze never fast-forwards the chase', () => {
+  for (const hz of [60, 120]) {
+    const pace = createFramePacer();
+    const frame = 1 / hz;
+    for (let i = 0; i < 2 * hz; i++) pace(frame);
+    for (const gap of [88, 100, 110, 65, 252, 141, 158]) pace(gap / 1000);
+    let repaid = 0;
+    for (let i = 0; i < 2 * hz; i++) {
+      const dt = pace(frame);
+      assert.ok(dt <= frame * 1.14, `Advanced ${(dt / frame).toFixed(1)} frames at ${hz} Hz`);
+      repaid += dt - frame;
+    }
+    assert.ok(Math.abs(repaid - 0.18) < 1e-9, 'The remaining delay was not recovered');
+  }
+});
+
+test('short refreshes between stalls cannot advance the chase several frames at once', () => {
+  const pace = createFramePacer();
+  for (let i = 0; i < 120; i++) pace(1 / 120);
+  for (const ms of [85, 24, 9, 8, 9, 25, 8, 8, 24, 10, 16, 67, 8]) {
+    assert.ok(pace(ms / 1000) <= (ms / 1000) * 1.14, `Sped up during a ${ms} ms refresh`);
   }
 });
 

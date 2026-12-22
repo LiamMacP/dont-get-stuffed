@@ -1,5 +1,5 @@
 import { game, reduced, timing, view } from './session.ts';
-import { createFrameMonitor } from './engine/motion.ts';
+import { createFrameMonitor, createPaintLimiter } from './engine/motion.ts';
 import { drawFrame } from './rendering/frame.ts';
 import { fit, resizeBuffer } from './rendering/viewport.ts';
 import { stage, audioPanel, pocket, classicGate } from './ui/dom.ts';
@@ -26,9 +26,11 @@ export function redrawStill() {
 document.fonts.addEventListener('loadingdone', redrawStill);
 new ResizeObserver(() => {
   fit();
-  redrawStill();
+  // Resizing clears the canvas, even between scheduled chase paints.
+  drawFrame();
 }).observe(stage);
 const frames = createFrameMonitor();
+const shouldPaint = createPaintLimiter();
 function watchFrames(now: number) {
   if (view.steady || (view.lighterPaint && view.steadyPreference !== null)) return;
   if (game.screen !== 'play' && game.screen !== 'count') {
@@ -39,6 +41,7 @@ function watchFrames(now: number) {
     if (view.lighterPaint) view.autoSteady = true;
     else view.lighterPaint = true;
     resizeBuffer(stage.clientWidth);
+    return true;
   }
 }
 export function wake() {
@@ -55,7 +58,7 @@ function animate(now: number) {
     sleeping = true;
     return;
   }
-  watchFrames(now);
+  const resized = watchFrames(now);
   const elapsed = Math.max(0, (now - timing.lastFrame) / 1000);
   timing.lastFrame = now;
   const countingDown = game.screen === 'count';
@@ -69,13 +72,14 @@ function animate(now: number) {
   // Keep any quality reduction already applied, but measure the first
   // moving frames independently of the stationary countdown.
   if (countingDown && game.screen === 'play') frames.reset();
-  if (
+  // Keep input and simulation at their native cadence. A buffer resize
+  // clears the canvas, so draw immediately on that refresh.
+  const chasing =
     game.screen === 'play' ||
     game.screen === 'count' ||
     game.screen === 'end' ||
-    game.screen === 'practice' ||
-    now - paintTime > 32
-  ) {
+    game.screen === 'practice';
+  if (chasing ? shouldPaint(now, resized) : now - paintTime > 32) {
     if (!previewOnly()) drawFrame();
     if (previews.length && !reduced && !stillScreen()) paintPreview();
     paintTime = now;
