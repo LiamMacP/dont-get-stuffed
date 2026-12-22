@@ -68,6 +68,10 @@ async function slowConnections(room, race) {
     host.on('message', (data) => {
       const raw = data.toString();
       const msg = JSON.parse(raw);
+      if (msg.type === 'board' && msg.board.phase === 'waiting') {
+        race.rosters++;
+        race.rosterBytes += data.byteLength;
+      }
       if (msg.board?.phase === 'racing') race.startAt = msg.board.startAt;
       if (msg.type === 'welcome' && msg.log) race.replays.push([id, msg.log.length]);
       if (msg.type === 'finish') race.finished.add(id);
@@ -83,6 +87,8 @@ async function slowConnections(room, race) {
 const room = await serve({ ip: '127.0.0.1', port: 0 });
 let disconnect;
 const race = {
+  rosters: 0,
+  rosterBytes: 0,
   inputs: Array.from({ length: 12 }, () => []),
   worstInput: 0,
   finished: new Set(),

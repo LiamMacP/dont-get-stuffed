@@ -51,6 +51,28 @@ async function connect(room, path, options = {}) {
   return { send, receive, read };
 }
 
+test('the lobby broadcasts only the latest ready state in a burst', { timeout: 5000 }, async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const room = await serve({ ip: '127.0.0.1', port: 0 });
+  t.after(() => room.close());
+  const tv = await connect(room, '/display');
+  const guest = await connect(room, '/race');
+  guest.send({ type: 'join', name: 'Ivy', look: 0 });
+  await guest.receive('welcome');
+  t.mock.timers.tick(50);
+  await tv.receive('board');
+
+  // A pong confirms the host has handled all three commands before we
+  // let the pending lobby update run. Only the final state should reach the TV.
+  for (const value of [true, false, true]) guest.send({ type: 'ready', value });
+  guest.send({ type: 'ping' });
+  await guest.receive('pong');
+  t.mock.timers.tick(50);
+  tv.send({ type: 'ping' });
+  assert.equal((await tv.receive('board')).board.players[0].ready, true);
+  assert.equal((await tv.read()).type, 'pong');
+});
+
 test(
   'the packaged host scores two close hits exactly like solo Endless',
   { timeout: 5000 },
@@ -197,6 +219,15 @@ test(
     });
     await page.goto(room.joinURL);
     await page.locator('[data-screen=play]').waitFor();
+    // The runner keeps playing locally. Restoring this same seat should
+    // preserve the current screen, including any move still being held.
+    await page.locator('#stage').evaluate((stage) => {
+      globalThis.screenChanges = [];
+      new globalThis.MutationObserver(() => globalThis.screenChanges.push(stage.dataset.screen)).observe(
+        stage,
+        { attributes: true, attributeFilter: ['data-screen'] },
+      );
+    });
     await page.keyboard.press('ArrowUp');
     await page.keyboard.down('ArrowDown');
     await page.getByText(/Reconnecting/).waitFor();
@@ -209,6 +240,7 @@ test(
       ['jump', 'slide', 'up', 'jump'],
     );
     assert.equal(received[1][0], dropped);
+    assert.deepEqual(await page.evaluate(() => globalThis.screenChanges), []);
   },
 );
 

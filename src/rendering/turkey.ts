@@ -209,7 +209,6 @@ function eyewear(style: number) {
     oval(-24, 12, 6, 8, null, gold, 2.8);
     return;
   }
-  if (!style || style === 3) return;
   line('M-24 -6 L-11 -8 M11 -6 L14 -7', night, 4);
   for (const side of [0, 1]) {
     group(side ? 22 : 0, side ? -8 : -5, -0.12, side ? 0.86 : 1, 1);
@@ -339,8 +338,8 @@ function leg(ph: number, air: boolean, sliding: boolean, bg: boolean) {
   end();
   end();
 }
-function paintBody(look: Look) {
-  const p = plumes[look.coat];
+function paintBody(coat: number) {
+  const p = plumes[coat];
   art(
     'M-48 -11 C-39 -39 -13 -44 14 -36 Q38 -35 46 -9 C56 24 19 45 -18 34 Q-54 24 -48 -11Z',
     grad(-32, 34, p[0], p[1], p[2]),
@@ -348,24 +347,24 @@ function paintBody(look: Look) {
   art('M-6 16 Q18 26 43 -5 Q43 24 14 31 Q-4 36 -23 27Z', p[4], null);
   line('M16 15 q5 6 10 -1 M28 7 q4 4 8 -2 M12 25 q5 3 8 -1', p[2], 2.2);
 }
-function paintWing(look: Look) {
-  const p = plumes[look.coat];
+function paintWing(coat: number) {
+  const p = plumes[coat];
   art(
     'M14 5 Q8 -23 -25 -17 Q-51 -14 -59 0 Q-60 6 -46 5 Q-60 17 -45 18 L-34 16 Q-40 24 -30 24 Q-6 25 14 5Z',
     grad(-20, 21, p[0], p[4], p[2]),
   );
   line('M-47 5 L-29 0 M-35 16 L-22 11 M-37 -9 Q-18 -19 -6 -11', p[2], 2.5);
   line('M-34 -11 Q-22 -16 -14 -15', p[3], 2.6);
-  if (look.coat === 5)
+  if (coat === 5)
     art(
       'M-48 -9 Q-41 4 -38 16 L-29 15 Q-31 0 -40 -13Z M-23 -16 L-13 -16 Q-5 -7 -3 13 L-13 19 Q-12 3 -23 -16Z',
       paper,
       null,
     );
-  wingPattern(look.coat);
+  wingPattern(coat);
 }
-function paintScarf(look: Look) {
-  const scarf = Wardrobe.colours[look.colour][4];
+function paintScarf(colour: number) {
+  const scarf = Wardrobe.colours[colour][4];
   art('M3 -10 Q-16 -20 -33 -11 T-77 -15 L-76 5 Q-55 17 -36 7 T4 9Z', scarf, ink, 3);
   art(
     'M-66 -10 L-67 8 L-56 10 L-55 -7Z M-40 -8 L-39 8 L-30 4 L-31 -11Z M-17 -13 L-16 3 L-7 6 L-7 -11Z',
@@ -389,9 +388,23 @@ function paintHead(look: Look, slide: boolean) {
   );
   art('M-19 2 Q-22 -26 -4 -25 Q21 -21 19 7 Q9 25 -11 16Z', p[3], null);
 }
-let runningLook: { player: number; look: Look } & Partial<
-  Record<'body' | 'head' | 'wing' | 'glasses' | 'hat' | 'scarf', () => void>
->;
+// Share each fixed piece across outfits, including the animated lobby.
+// The cache grows with the number of styles, never the number of combinations.
+function byStyle(x: number, y: number, w: number, h: number, draw: (style: number) => void) {
+  const pieces: (() => void)[] = [];
+  return (style: number) => {
+    // A new shelf can show several styles that will only be painted once.
+    if (!pieces[style] && game.screen === 'shop') return draw(style);
+    pieces[style] ??= paintedPart(x, y, w, h, () => draw(style));
+    pieces[style]();
+  };
+}
+const body = byStyle(-57, -47, 115, 94, paintBody);
+const wing = byStyle(-65, -24, 86, 55, paintWing);
+const scarf = byStyle(-91, -23, 104, 44, paintScarf);
+const glasses = byStyle(-50, -44, 122, 84, eyewear);
+
+let runningLook: { player: number; look: Look; head?: () => void; hat?: () => void };
 export function turkey(
   x: number,
   y: number,
@@ -412,8 +425,8 @@ export function turkey(
     bounce = slide ? 0 : air ? 0 : idle || win ? sin(time * 4) * 2 : Math.abs(wave) * 6;
   const look = runningLook?.player === player ? runningLook.look : Wardrobe.look(player)!,
     p = plumes[look.coat];
-  // A podium winner only needs one paint. Don't build a new set of
-  // animated parts for every tied winner or evict the runner's outfit.
+  // The head and hat combine several styles. Only retain the runner's pair
+  // so a full lobby or podium never evicts them.
   const racing = game.screen === 'count' || (!idle && game.screen !== 'lobby');
   if (racing && runningLook?.look !== look) runningLook = { player, look };
   group(x, y, 0, scale);
@@ -426,8 +439,7 @@ export function turkey(
   drawFan(look.coat, slide);
   end();
   group(0, 0, 0, 1, slide ? 0.6 : 1);
-  if (racing) (runningLook.body ??= paintedPart(-57, -47, 115, 94, () => paintBody(look)))();
-  else paintBody(look);
+  body(look.coat);
   end();
   // Neck and streamer
   const hx = slide ? 52 : 28 + (air ? 5 : 0),
@@ -435,8 +447,7 @@ export function turkey(
   group(hx, hy, slide ? 0.14 : ouch ? -0.24 : air ? -0.05 : idle ? -0.09 : 0.035 * wave);
   if (!slide) art('M-15 5 Q-13 30 -32 38 Q-15 60 14 48 L15 3', p[1], ink, 3);
   group(-11, slide ? 9 : 32, slide ? 0.08 : 0.05 + 0.07 * sin(time * 13));
-  if (racing) (runningLook.scarf ??= paintedPart(-91, -23, 104, 44, () => paintScarf(look)))();
-  else paintScarf(look);
+  scarf(look.colour);
   end();
   // The scarf band and head move together. Keep the hat, eyes and jaw live.
   if (racing && !slide)
@@ -449,10 +460,7 @@ export function turkey(
   const blink = (time % 3.8 > 3.68 && !air) || ouch;
   const gaze = blink ? 0 : Math.floor(time * 0.86) % 4 === 2 && !air && !slide ? -5 : 5;
   (birdParts[gaze] ??= paintedPart(-18, -28, 57, 45, () => paintEyes(gaze)))();
-  if (look.face) {
-    if (racing) (runningLook.glasses ??= paintedPart(-50, -44, 122, 84, () => eyewear(look.face)))();
-    else eyewear(look.face);
-  }
+  if (look.face && look.face !== 3) glasses(look.face);
   // The lower jaw opens on the back beat.
   group(16, 9, slide ? -0.18 : 0);
   if (!slide && !ouch) {
@@ -489,8 +497,7 @@ export function turkey(
     1,
     slide ? 0.64 : 1,
   );
-  if (racing) (runningLook.wing ??= paintedPart(-65, -24, 86, 55, () => paintWing(look)))();
-  else paintWing(look);
+  wing(look.coat);
   if (look.coat >= 12) wingStars(look.coat, reduced ? 0 : time);
   end();
   end();

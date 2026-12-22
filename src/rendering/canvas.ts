@@ -186,7 +186,6 @@ export function hollySprig(x: number, y: number, s = 1) {
 }
 
 // Cache just the painted pieces. Their pivots and joint angles stay live.
-// The chef uses a fixed set. The runner holds one outfit at a time.
 export function paintedPart(x: number, y: number, w: number, h: number, paintPart: () => void) {
   const img = sprite(w, h, () => {
     c.translate(-x, -y);

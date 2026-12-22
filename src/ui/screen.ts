@@ -10,12 +10,15 @@ import { soundIcon, installed, requestFull, phoneHelp } from './options.ts';
 import { prepareFirstLook, preparePreviews } from '../rendering/preview.ts';
 import { prepareBackdrop } from '../rendering/scenery.ts';
 import { drawFrame } from '../rendering/frame.ts';
+import { prepareChef } from '../rendering/chef.ts';
+import { preparePickups } from '../rendering/props.ts';
+import { RouteArt } from '../rendering/routes.ts';
 import { savePins } from './notices.ts';
 import { clearEffects } from '../rendering/effects.ts';
 
-function whenIdleOnTitle(prepare: () => void) {
+function whenIdleOn(screen: GameScreen, prepare: () => void) {
   const work = () => {
-    if (game.screen === 'home' && !document.hidden) prepare();
+    if (game.screen === screen && !document.hidden) prepare();
   };
   if (window.requestIdleCallback) window.requestIdleCallback(work);
   else setTimeout(work, 80);
@@ -24,7 +27,7 @@ function whenIdleOnTitle(prepare: () => void) {
 // Wait for the title artwork before fetching the small shared menu background.
 // The normal first paint still works if the player taps Play immediately.
 export function prepareMenus() {
-  whenIdleOnTitle(() => {
+  whenIdleOn('home', () => {
     document.fonts.load('900 16px Nunito').catch(() => {});
     loadArt(village);
     prepareFirstLook();
@@ -38,7 +41,7 @@ function loadArt(img: HTMLImageElement) {
   if (retry && (!img.complete || img.naturalWidth)) return;
   // A still results screen gets no animation frame after an async decode.
   const ready = () => {
-    if (img === village && game.screen === 'home') whenIdleOnTitle(prepareBackdrop);
+    if (img === village && game.screen === 'home') whenIdleOn('home', prepareBackdrop);
     if (img === village ? game.screen !== 'final' : game.screen === 'final') redrawStill();
   };
   if (!img.decode) img.onload = ready;
@@ -106,6 +109,13 @@ export function show(which: GameScreen, content = '', message = '') {
   preparePreviews(content);
   if (result) fitResult();
   drawFrame();
+  // Both solo and Family Race pass through the picker. Prepare shared
+  // artwork here so the first practice or countdown frame has less to do.
+  if (which === 'setup') {
+    whenIdleOn('setup', () => prepareChef(game.kids));
+    whenIdleOn('setup', preparePickups);
+    whenIdleOn('setup', RouteArt.preparePines);
+  }
 }
 export function home() {
   if (game.screen === 'pause') savePins();

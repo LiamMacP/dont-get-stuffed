@@ -31,11 +31,25 @@ helpButton.onclick = showHelp;
 $('shop').onclick = () => showShop(showSetup);
 $('pause').onclick = pause;
 $('medals').onclick = () => showAwards();
+function menuButton(e: Event) {
+  if (!(e.target instanceof Element)) return;
+  const btn = e.target.closest('button');
+  if (btn && btn !== soundButton && !btn.closest('.pad') && !audioPanel.contains(btn)) return btn;
+}
+// Let the audio clock start on release, before the first click builds a menu.
+// Playback still requires the click, which also covers keyboard activation.
+document.addEventListener(
+  'pointerup',
+  (e) => {
+    if (e.button === 0 && menuButton(e)) AudioGame.wake();
+  },
+  { capture: true, once: true },
+);
 document.addEventListener(
   'click',
   (e) => {
-    const btn = (e.target as HTMLElement).closest('button');
-    if (!btn || btn === soundButton || btn.closest('.pad') || audioPanel.contains(btn)) return;
+    const btn = menuButton(e);
+    if (!btn) return;
     AudioGame.wake();
     AudioGame.sfx(btn === $('play') ? 'gobble' : 'click');
   },

@@ -230,5 +230,5 @@ export function createRoom(now = () => performance.now()) {
     });
     return { phase, code, round, startAt, players: rows, waiting: roster.length - rows.length };
   }
-  return { join, disconnect, resume, has, command, advance, view, playing: () => phase === 'racing' };
+  return { join, disconnect, resume, has, command, advance, view, phase: () => phase };
 }

@@ -79,17 +79,38 @@ export function startFamily() {
   // A disconnect can strand a move just sent as well as a release made
   // while offline. The host's ordered log tells us how many it received.
   const recentLimit = 32;
+  const maxCatchUpSeconds = 0.25;
   let recent: Input[] = [],
     inputCount = 0;
-  function recover(log: Input[]) {
-    const missing = inputCount - log.length;
-    if (missing <= 0 || missing > recent.length) return;
-    const oldest = raceTick(elapsed()) - inputHistoryTicks;
-    for (const [tick, action] of recent.slice(-missing)) {
+  function resumeRace(message: Extract<Message, { type: 'welcome' }>) {
+    // Only a reconnect echoes the hello time. Never retry an input
+    // rejected by the host or carry it into another seat or round.
+    const { log } = message;
+    if (message.echo === undefined || !log || !playing) return false;
+    if (message.key !== seat.key || message.me !== me || !players.get(me)?.hp) return false;
+    if (board.phase !== 'racing' || board.round !== round || game.run?.code !== board.code) return false;
+
+    const first = inputCount - recent.length;
+    if (log.length < first || log.length > inputCount) return false;
+    // If the accepted moves disagree, the host's replay takes precedence.
+    for (let i = first; i < log.length; i++) {
+      const [tick, action] = recent[i - first];
+      if (tick !== log[i][0] || action !== log[i][1]) return false;
+    }
+    const now = raceTick(elapsed());
+    const oldest = now - inputHistoryTicks;
+    for (const [tick, action] of recent.slice(log.length - first)) {
       if (tick < oldest || tick < (log.at(-1)?.[0] ?? 0)) continue;
       send({ type: 'input', round, tick, action });
       log.push([tick, action]);
     }
+    // A brief outage leaves the local simulation running. Keep the controls,
+    // camera and notices if one normal catch-up frame can cover the gap.
+    return (
+      log.length === inputCount &&
+      game.screen === 'play' &&
+      Math.abs(now - game.run.ticks) <= raceTick(maxCatchUpSeconds * 1000)
+    );
   }
   const remaining = () => Math.max(0, -elapsed() / 1000);
   const hostOnly = () => send({ type: me ? 'edit' : 'join', dashboard: true });
@@ -196,19 +217,7 @@ export function startFamily() {
         players.clear();
         for (const p of board.players) players.set(p.id, p);
         if (message.type === 'board') return refresh();
-        // Only a reconnect echoes the hello time. Never retry an input
-        // rejected by the host or carry it into another seat or round.
-        if (
-          message.echo !== undefined &&
-          message.log &&
-          playing &&
-          message.key === seat.key &&
-          message.me === me &&
-          board.round === round &&
-          board.phase === 'racing' &&
-          players.get(me!)?.hp
-        )
-          recover(message.log);
+        if (resumeRace(message)) return refresh();
         me = message.me ?? null;
         address = message.joinURL;
         director = !!message.dashboard;
@@ -306,7 +315,8 @@ export function startFamily() {
       inputCount++;
       if (link.online()) send({ type: 'input', round, tick, action });
     },
-    delta: () => Math.max(0, Math.min(0.25, elapsed() / 1000 - game.run!.time - timing.acc)),
+    delta: () =>
+      Math.max(0, Math.min(maxCatchUpSeconds, elapsed() / 1000 - game.run!.time - timing.acc)),
     finish() {
       if (!players.get(me!)?.hp) lobby();
     },
