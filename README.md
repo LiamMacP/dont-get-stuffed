@@ -155,9 +155,13 @@ To run the local browser tests, install Chromium once with `npx playwright insta
 
 Keep each commit focused on one change. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) such as `fix(menu): keep icons visible on hover`. To check commit titles locally, review [the hook](.githooks/commit-msg) and run `git config --local core.hooksPath .githooks` in your clone.
 
-### Release and verify the official site
+### Release the official site and download
 
 Merge a separate pull request from `main` into `gh-pages`. [Deploy to GitHub Pages](.github/workflows/pages.yml) reruns the [CI checks](.github/workflows/ci.yml) on the release commit and publishes only `docs/`. To redeploy, select **Run workflow** on the same workflow and choose `gh-pages`.
+
+The deployment keeps the exact `Dont-Get-Stuffed.zip` that passed the browser tests. After **Verify the live game** succeeds, **Publish the verified game download** uploads that ZIP to a draft GitHub release for the deployed commit. It checks the file size and SHA-256, publishes the release and checks that [Download both modes](https://github.com/LiamMacP/dont-get-stuffed/releases/latest/download/Dont-Get-Stuffed.zip) points to it. Only this job has permission to write releases. Pull requests and pushes to `main` run tests only.
+
+Each new deployment gets the next available patch version in the current series, such as `v0.5.1` after `v0.5.0`. Redeploying the same commit verifies the existing download. If the upload fails, the previous release stays available. Rerun the failed publishing job within seven days to reuse the tested ZIP, or rerun the full deployment to rebuild it. A newer `gh-pages` commit prevents an old run from publishing.
 
 Before publishing, the workflow [finds the last successful Pages run](scripts/pages-baseline.mjs) that passed both **Deploy the site** and **Verify the live game**. It packages that commit's original `docs/` as a separate rollback artifact. If it cannot prepare a verified fallback, publication stops and the current site stays live.
 
