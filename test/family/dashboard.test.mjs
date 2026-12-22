@@ -187,6 +187,7 @@ test('a full TV board follows the starting line, compact updates and shared plac
   // Observe steady animation separately from the first paint and resizes.
   await page.evaluate(() => globalThis.document.fonts.ready.then(() => true));
   const animation = await page.locator('#raceRows canvas').evaluateAll(async (birds) => {
+    const filtered = birds.filter((bird) => globalThis.getComputedStyle(bird).filter !== 'none');
     const frame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
     await frame();
     const drawn = new Set();
@@ -206,10 +207,11 @@ test('a full TV board follows the starting line, compact updates and shared plac
       peak = Math.max(peak, paints);
       paints = 0;
     }
-    return { count: drawn.size, peak };
+    return { count: drawn.size, peak, filtered: filtered.length };
   });
   assert.equal(animation.count, 12);
   assert.ok(animation.peak <= 4, 'Paint the full lobby over several frames');
+  assert.equal(animation.filtered, 0, 'Avoid filtering every animated portrait in a full lobby');
   for (const [width, height, rows] of [
     [1280, 720, 2],
     [390, 844, 4],
