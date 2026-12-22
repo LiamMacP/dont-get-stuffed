@@ -18,7 +18,11 @@ concurrency:
 
 jobs:
   check:
-    name: Check the game
+    # A Pages promotion and a main push check the same SHA. Each needs
+    # its own required status so one success cannot stand in for the other.
+    name: >-
+      ${{ github.event_name == 'pull_request' && format('Check PR into {0}', github.base_ref) ||
+          github.ref == 'refs/heads/main' && 'Check main' || 'Check the game' }}
     outputs:
       download: ${{ steps.save.outputs.artifact-id }}
     permissions:
