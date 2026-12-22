@@ -40,16 +40,19 @@ export type Fork = {
   up?: boolean;
   lip?: number;
 };
-export type Carrot = { born: number; x: number; y: number };
+export type MinuteReward = { type: 'carrot' | 'star'; born: number; x: number; y: number };
 export type ChaseEvent =
-  | ['jump' | 'land' | 'caught']
+  | ['jump' | 'land' | 'caught' | 'gate' | 'escaped']
   | ['hit' | 'block' | 'clear', Obstacle]
   | ['cookie', Cookie]
   | ['power', Power]
   | ['route', number]
-  | ['carrot' | 'heal', Carrot];
+  | ['carrot' | 'star' | 'heal' | 'bonus', MinuteReward];
 export type Emit = (...event: ChaseEvent) => void;
 export const DECK = 158;
+export const METRE = 67,
+  ESCAPE_METRES = 5000,
+  GATE_APPROACH = ESCAPE_METRES - 40;
 // Presentation is the only mode difference. A seed and the same inputs
 // produce identical timings, pickups and collisions in either mode.
 const start = 480,
@@ -239,6 +242,13 @@ function split(r: Run) {
 function fill(r: Run) {
   if (r.fork) return;
   while (r.nextTime < r.time + 4.5) {
+    // Leave the whole contact window behind the runner before the automatic sprint.
+    if (r.goal === 'escape' && distance(r.nextTime) + widest >= GATE_APPROACH * METRE) {
+      r.nextTime = Infinity;
+      // A biscuit trail from the previous obstacle can extend into the gap.
+      while (r.track.length && r.track.at(-1)!.x + 48 >= GATE_APPROACH * METRE) r.track.pop();
+      return;
+    }
     const i = r.index++,
       t = r.nextTime,
       rand = r.random,

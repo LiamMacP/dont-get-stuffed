@@ -1,4 +1,5 @@
 import { village, pocket, stage, title, findElement, $, icon, board, fullButton } from './dom.ts';
+import { Chase } from '../engine/chase.ts';
 import { game, type GameScreen, view, Scores } from '../session.ts';
 import { redrawStill, wake } from '../loop.ts';
 import { AudioGame } from '../audio/sound.ts';
@@ -33,7 +34,7 @@ export function show(which: GameScreen, content = '', message = '') {
     bg = isTitle || which === 'help',
     result = which === 'final',
     playing = which === 'count' || which === 'play';
-  clearPress(which === 'pause' || which === 'count');
+  clearPress(which === 'pause' || playing);
   game.screen = which;
   stage.dataset.screen = which;
   hud.show(!!game.run && !game.run.practice && ['count', 'play', 'pause', 'end'].includes(which));
@@ -56,17 +57,21 @@ export function show(which: GameScreen, content = '', message = '') {
   $('sheet').scrollTop = 0;
   const training = which === 'practice';
   if (!bg && !result) loadArt(village);
-  if (playing || result) loadArt($(game.kids ? 'carrot' : 'roast'));
+  const escaped = result && game.record?.escaped;
+  if (playing || (result && !escaped)) loadArt($(game.kids ? 'carrot' : 'roast'));
+  if ((playing && game.run?.goal === 'escape') || escaped) loadArt($('field'));
   $('lesson').hidden = !training;
   $('pause').hidden = !playing || !!game.family?.playing;
-  $('touch').hidden = !(playing || training);
+  $('touch').hidden = !(playing || training) || !!(game.run && Chase.finishing(game.run));
   $('scene').setAttribute(
     'aria-label',
-    result
-      ? game.kids
-        ? 'The smiling chef hands the turkey a giant carrot.'
-        : 'The chef pulls the Christmas turkey out of the oven.'
-      : 'Snowy Christmas chase',
+    escaped
+      ? 'The turkey leaps through the farm gate into a sunny field.'
+      : result
+        ? game.kids
+          ? 'The smiling chef hands the turkey a giant carrot.'
+          : 'The chef pulls the Christmas turkey out of the oven.'
+        : 'Snowy Christmas chase',
   );
   fullButton.hidden = playing || training || installed || (!requestFull && !phoneHelp);
   $('options').hidden = false;
@@ -84,6 +89,7 @@ export function home() {
   if (game.screen === 'pause') savePins();
   game.classicPlayer = null;
   game.kids = true;
+  game.goal = 'endless';
   game.courseDraft = '';
   game.run = null;
   game.lesson = null;

@@ -27,7 +27,7 @@ The GitHub Invertocat is a trademark of GitHub, Inc. https://github.com/logos
 
 Artwork in Don't Get Stuffed!
 
-The five AVIF illustrations and the PNG game icon are separate from the
+The five AVIF illustrations, WebP field illustration and PNG game icon are separate from the
 MIT-licensed code. The illustrations were created with image generation.
 
 Northern Software Limited grants you permission to copy, serve and display

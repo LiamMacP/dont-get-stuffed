@@ -27,7 +27,10 @@ export function startNotices(r: Run) {
   notices = r.practice
     ? null
     : {
-        watch: Medals.watch(Scores.progress(game.nickname), Scores.best(r.kids, game.nickname)?.score),
+        watch: Medals.watch(
+          Scores.progress(game.nickname),
+          Scores.best(r.kids, game.nickname, r.goal)?.score,
+        ),
         next: 0,
         until: 0,
         kind: '',
@@ -43,6 +46,7 @@ export function updateNotices(r: Run) {
   const n = notices;
   if (!n) return;
   n.watch.check(r);
+  if (Chase.finishing(r)) return;
   if (r.fork && r.fork.time - r.time <= 2.18) {
     if (n.kind === 'fork') return;
     if (n.kind === 'prize' && r.time - n.displayedAt < 0.9) n.next--;

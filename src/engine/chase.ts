@@ -12,21 +12,38 @@ import {
   lines,
   routes,
   DECK,
+  METRE,
+  ESCAPE_METRES,
+  GATE_APPROACH,
 } from './course.ts';
-import type { Move, Power, Course, Fork, Carrot, Span, Gift, Line, TrackItem, Emit } from './course.ts';
+import type {
+  Move,
+  Power,
+  Course,
+  Fork,
+  MinuteReward,
+  Span,
+  Gift,
+  Line,
+  TrackItem,
+  Emit,
+} from './course.ts';
 const HZ = 120,
   STEP = 1 / HZ,
   RECOVERY_TICKS = HZ,
   X = 378,
   FLOOR = 608,
   HP = 3,
+  BONUS_BISCUITS = 5,
   GRAVITY = 2180,
   LIFT = 910;
+export type Goal = 'endless' | 'escape';
 export type Run = ReturnType<typeof createRun>;
 export type Result = ReturnType<typeof result>;
-function createRun(recipe: Course, player: number, practice: boolean) {
+function createRun(recipe: Course, player: number, practice: boolean, goal: Goal) {
   return {
     player,
+    goal,
     kids: recipe.kids,
     seed: recipe.seed,
     code: recipe.code,
@@ -62,7 +79,7 @@ function createRun(recipe: Course, player: number, practice: boolean) {
     lines: [] as Line[],
     ticks: 0,
     nextMinute: 60,
-    carrot: null as Carrot | null,
+    minuteReward: null as MinuteReward | null,
     flightTime: 0.9,
     healedAt: -10,
     heartsWon: 0,
@@ -114,14 +131,15 @@ function createRun(recipe: Course, player: number, practice: boolean) {
     metres: 0,
   };
 }
-function newRun(recipe: Course, player: number, practice = false) {
-  const r = createRun(recipe, player, practice);
+function newRun(recipe: Course, player: number, practice = false, goal: Goal = 'endless') {
+  const r = createRun(recipe, player, practice, practice ? 'endless' : goal);
   startTrack(r);
   return r;
 }
 const isSliding = (r: Run) => (r.under || r.slide > 0) && r.y <= r.floor;
+const finishing = (r: Run) => r.goal === 'escape' && r.metres >= GATE_APPROACH && r.hp > 0;
 function press(r: Run | null, type: Move) {
-  if (!r || r.ended) return;
+  if (!r || r.ended || finishing(r)) return;
   if (type === 'jump') {
     r.held = false;
     if (!r.under) r.buffer = 0.145;
@@ -135,15 +153,23 @@ function press(r: Run | null, type: Move) {
 function release(r: Run | null, type: Move) {
   if (r && type === 'slide') r.held = false;
 }
-function checkCarrot(r: Run, emit: Emit) {
+function collectStar(r: Run, value: number) {
+  const f = r.feats;
+  r.cookies += value;
+  if (r.y > r.floor) f.midair++;
+  if (isSliding(r)) f.low++;
+  f.bestChain = Math.max(f.bestChain, ++f.chain);
+}
+function checkMinuteReward(r: Run, emit: Emit) {
   // A fixed flight time leaves a readable cue even at top speed.
-  if (r.ticks % (60 * HZ) === 0 && r.hp < HP) {
-    r.carrot = { born: r.time, x: X + 930, y: 277 };
-    emit('carrot', r.carrot);
+  if (r.ticks % (60 * HZ) === 0) {
+    const type = r.hp === HP ? 'star' : 'carrot';
+    r.minuteReward = { type, born: r.time, x: X + 930, y: 277 };
+    emit(type, r.minuteReward);
   }
-  if (!r.carrot) return;
-  const o = r.carrot,
-    age = r.time - o.born;
+  const o = r.minuteReward;
+  if (!o) return;
+  const age = r.time - o.born;
   o.x = X + 930 * (1 - age / r.flightTime);
   // The beak is well ahead of the feet. Count the face on approach and
   // the wing on the way past, even on a rising or falling jump.
@@ -151,14 +177,19 @@ function checkCarrot(r: Run, emit: Emit) {
     aboveFeet = o.y - r.y;
   const head = dx >= -15 && dx <= 115 && aboveFeet <= 182;
   const wing = dx >= -76 && dx <= 55 && aboveFeet <= 146;
-  if (r.y > 0 && (head || wing) && r.hp < HP) {
-    r.hp++;
-    r.feats.lastHeart = 0;
-    r.healedAt = r.time;
-    r.heartsWon++;
-    r.carrot = null;
-    emit('heal', o);
-  } else if (dx < -215) r.carrot = null;
+  if (r.y > 0 && (head || wing)) {
+    r.minuteReward = null;
+    if (o.type === 'star') {
+      collectStar(r, BONUS_BISCUITS);
+      emit('bonus', o);
+    } else if (r.hp < HP) {
+      r.hp++;
+      r.feats.lastHeart = 0;
+      r.healedAt = r.time;
+      r.heartsWon++;
+      emit('heal', o);
+    }
+  } else if (dx < -215) r.minuteReward = null;
 }
 function crossBridge(r: Run, emit: Emit) {
   if (r.fork && r.time >= r.fork.time) {
@@ -255,10 +286,7 @@ function tick(r: Run, emit: Emit) {
         if (o.value === 3) f.icy++;
         if (r.magnetEndTick > r.ticks) f.magnetic++;
         o.done = true;
-        r.cookies += o.value;
-        if (r.y > r.floor) f.midair++;
-        if (low) f.low++;
-        f.bestChain = Math.max(f.bestChain, ++f.chain);
+        collectStar(r, o.value);
         emit('cookie', o);
       } else if (dx < -48) {
         o.done = true;
@@ -319,21 +347,45 @@ function tick(r: Run, emit: Emit) {
       }
     }
   }
-  if (!r.practice && r.hp) checkCarrot(r, emit);
-  r.metres = Math.floor(r.dist / 67);
+  if (!r.practice && r.hp) checkMinuteReward(r, emit);
+  const previous = r.metres;
+  r.metres = Math.floor(r.dist / METRE);
   r.score = r.metres + r.cookies * 10;
   if (!r.hp) {
     r.ended = true;
     emit('caught');
+  } else if (finishing(r)) {
+    if (previous < GATE_APPROACH) {
+      r.held = false;
+      r.slide = r.buffer = 0;
+      emit('gate');
+    }
+    if (r.metres >= ESCAPE_METRES) {
+      r.ended = true;
+      emit('escaped');
+    }
   }
 }
 function result(r: Run) {
-  const { player, time, cookies, score, metres, safe, heartsWon, seed, code } = r;
-  return { player, time, cookies, score, metres, safe, heartsWon, seed, code };
+  const { player, time, cookies, score, metres, safe, heartsWon, seed, code, goal } = r;
+  return {
+    player,
+    time,
+    cookies,
+    score,
+    metres,
+    safe,
+    heartsWon,
+    seed,
+    code,
+    goal,
+    escaped: r.ended && finishing(r),
+  };
 }
 export const Chase = {
   course,
   newRun,
+  finishing,
   isSliding,
   tick,
   press,
@@ -349,6 +401,7 @@ export const Chase = {
   FLOOR,
   DECK,
   HP,
+  BONUS_BISCUITS,
   gifts,
   lines,
   routes,

@@ -1,0 +1,88 @@
+# Don’t Get Stuffed! · Family Race
+
+## Start the lobby
+
+Connect the host computer, phones and optional TV to the same trusted home network. Only the host needs Node.js 20 or newer. Players use their browsers.
+
+1. Extract the ZIP anywhere. Find the folder containing `host.cjs` and `Makefile`. Its original name is **Family Race**. You can move or rename it.
+2. Open a terminal in the folder containing those two files. From another location, type `cd` followed by a space, paste the folder’s full path in quotes and press Enter. On a Mac, you can drag the folder into Terminal after typing `cd` and a space.
+3. Run `make host`. If you don’t have Make, run `node host.cjs --open` instead. If prompted, allow Node.js to accept connections on your private network.
+4. Keep the terminal open. If the browser stays closed, open the **Host on this computer** address printed in the terminal.
+
+**Already in another folder?** You can run Node with the full path to `host.cjs`. Replace the example path with yours and keep the quotes around it.
+
+```sh
+node "/Users/Shared/Games/Snow Day/host.cjs" --open
+```
+
+## Race together
+
+1. Choose **Host only** to run the scoreboard or **Host & race** to play on this computer too. You can switch roles between rounds.
+2. On each phone, scan the QR code or open the **Players on your Wi-Fi** address. Pick a unique name, choose **Join race** and tap **I’m ready**. The lobby holds up to 12 runners. You need at least one runner on another device to start.
+3. Leave **Course code** blank for a random course or type a favourite code such as `SPROUT`. Choose **Start race** for a shared countdown. Everyone gets the same course automatically.
+4. Press **Ctrl+C** in the terminal when you want to close the lobby.
+
+## Change your turkey
+
+Choose **Change turkey** in the waiting lobby, then **Dress up** to change your outfit. **Save changes** updates your turkey on every screen. Close the picker to cancel. Your place is held either way. If you’re already ready, tap **Unready** first. The host can edit until the countdown begins.
+
+Rolling a nickname keeps your chosen mode. Typing or picking another player’s name locks Classic again.
+
+## Take your Star pass to another house
+
+Bookmark the game where you normally play. Open it in the same browser each time. If your biscuits are already in an old lobby, use **Copy & save** once while you can still open it.
+
+1. On the new Wi-Fi, open your usual game. Choose **Shop → Star pass → Join lobby**. You can also open Star pass from the player picker and race results.
+2. Match the address to the one on the host screen. Enter just the IP if the port is 4321. The game remembers up to eight recent addresses. Check the address each time and only join hosts you trust.
+3. Tap **Join**. Leave the first tab open. Pick your name in the new tab and join the race. Purchases, the outfit you confirm and biscuits from each completed race go back automatically. Check **Star pass** on the results screen before closing the lobby tab.
+4. Close that lobby tab when you finish. Open the next lobby from the same home game.
+
+The two tabs exchange the pass on your device. The race scoreboard never needs the pass. A linked tab has its own temporary save, separate from any regular game at that address. If the browser suspends the home tab, bring it to the front. If the link breaks, **Save file** in the race tab before closing it.
+
+### Scan with your usual game
+
+To send players through your usual HTTPS game site when they scan the QR code, run this command in the folder containing `Makefile` and `host.cjs`. Replace the example URL with your game address.
+
+```sh
+make host DGS_PLAYER_URL=https://example.org/game/
+```
+
+Scan the code in the browser you use for that website and tap **Join**. The address is already filled in. The QR contains only the game and lobby addresses. The website must allow new tabs to stay connected to the original window. No game website is required for ordinary LAN play.
+
+With plain `make host`, the QR opens the host directly. That works without internet access and remembers visits to that address. Browsers give each host and port separate storage, even on the same phone. A direct scan cannot read a save at another address.
+
+### Copy between browsers or devices
+
+In **Star pass → Copy & save**, tap **Save file**. Open **Load file** in the other game and choose **Star-pass.json**. The file includes your current outfit. Existing **Copy pass** codes still work in the paste field. Copy a fresh file or code back if you played independently.
+
+Imports combine biscuits and unlocked outfits. Reusing a pass gives no extra biscuits. If you spent the same biscuits twice on different items, the game tells you how many more to earn before trying again. Names, scores, medals and Classic access stay local. Keep your file private. Family races run on trust and have no accounts.
+
+## Play edge to edge on iPhone
+
+Some browsers reserve white margins around the camera. Save your Star pass file first. Open the player address in Safari and choose **Share → Add to Home Screen**. Turn on **Open as Web App** if offered. Tap **Add** and launch the star icon before joining the race. Load your file if the new window has an empty tin. The host needs to keep serving the same address.
+
+## Put the leaderboard on a TV
+
+Connect the host computer to a TV and choose **Host only** to keep race controls on that screen. For a separate display, open the player address with `/live` at the end in the TV browser. The lobby shows the complete address. `/dashboard` opens the same read-only view. Displays do not take a player slot.
+
+## Race rules
+
+After losing a heart, the gold ring protects you for one second. Another hit during that second breaks your streak but costs no heart or shield.
+
+Every minute, jump for the flying reward. Catch a carrot to win back a heart or, at full health, a ×5 star worth five biscuits.
+
+Jump over gifts and slide under hanging obstacles. Use the arrow keys, swipe up or down, or tap the on-screen buttons. The two downward chevrons on the North Pole gate mean slide underneath. Hold Slide for longer rows. Every metre earns one point and every biscuit earns ten. Highest score wins, with shared places for a tie.
+
+Tap the speaker in the lobby to change **Haptics** on supported phones. Browsers with vibration support pulse on contact, including long presses. On iPhone a direct tap can give a tick. Holding Slide lights the pad immediately and gives a soft sound when effects and haptics are on. To stay down with a single tap, turn on **Tap to hold Slide**. Tap Slide again or jump to release it. Device settings may suppress vibration.
+
+Everyone starts on the same course at the same pace with the same route choices. The route you take changes your obstacles. Kids and Classic can race together. The mode only changes what your own device shows and plays.
+
+Your place and the closest rival appear between or above the controls. Once caught, you can watch everyone else finish. After the results, the host can replay the course or choose a fresh one. Late arrivals watch until the next round.
+
+## Connections and saves
+
+- The race keeps running when a tab loses focus or Wi-Fi drops. Keep the game visible. A returning device can resume in the same tab while its seat is still available. A disconnected runner continues without new inputs.
+- Scores for the room live on the host until the next round. The game stores personal progress in the browser for that address. The offline game and other website addresses have separate saves.
+- Anyone who can reach the player address on the home network can view the standings or join. Use nicknames. The local host uses plain HTTP and WebSockets. Keep it on your private network. No port forwarding or internet service is needed.
+- If a device cannot connect, check that it is on the same Wi-Fi, that the host terminal is still open and that the router allows devices to reach each other. Use the player address on other devices. The host address only works on the host computer.
+- If the computer has multiple network adapters, you can set `DGS_IP` to its private Wi-Fi IPv4 address and `DGS_PORT` to a free port before running `node host.cjs --open`.

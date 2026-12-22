@@ -32,7 +32,7 @@ export function askForCode(done: () => void, reset = '') {
     reset === 'all'
       ? 'Enter the family code to erase all game data here. This can’t be undone.'
       : reset === 'boards'
-        ? 'Enter the family code to erase both leaderboards. This can’t be undone.'
+        ? 'Enter the family code to erase all leaderboards. This can’t be undone.'
         : 'Grown-ups, enter the four-digit code.';
   clearPress();
   entry = '';

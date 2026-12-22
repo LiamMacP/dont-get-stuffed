@@ -4,6 +4,7 @@ import {
   sin,
   group,
   twinkle,
+  textAt,
   end,
   oval,
   art,
@@ -300,6 +301,14 @@ function longJohns(green: number) {
     end();
     end();
   }
+}
+export function bonusStar(x: number, y: number, t: number) {
+  group(x, y + 3 * sin(t * 7));
+  starCookie(0, 0, t, 2.75);
+  group(62, 61, -0.1);
+  textAt('×' + Chase.BONUS_BISCUITS, 0, 0, 62, '#ffeb7c', night, 10);
+  end();
+  end();
 }
 export function heartCarrot(x: number, y: number, t = 0, radius = 91) {
   group(x, y + 3 * sin(t * 7));

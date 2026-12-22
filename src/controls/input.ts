@@ -56,7 +56,7 @@ export function bindInput({
       teachMove(key);
       return;
     }
-    if (game.screen !== 'play' || !game.run) return;
+    if (game.screen !== 'play' || !game.run || Chase.finishing(game.run)) return;
     if (key === 'jump' && slideLocked) {
       slideLocked = false;
       $('slide').classList.remove('held');

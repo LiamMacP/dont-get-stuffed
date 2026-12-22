@@ -1,9 +1,15 @@
 import { createScores } from './progression/scores.ts';
-import { type Result, type Run, Chase } from './engine/chase.ts';
+import { type Goal, type Result, type Run, Chase } from './engine/chase.ts';
 import { type Move } from './engine/course.ts';
 import { createCamera, createFramePacer } from './engine/motion.ts';
 
-export const Scores = createScores();
+export let Scores = createScores();
+// Linked visits use a tab-local Star pass without touching the lobby's own save.
+export function useScores(scores: typeof Scores) {
+  Scores = scores;
+  game.nickname = scores.recent[0]?.name || 'Gobbles';
+  game.hat = scores.look ?? 0;
+}
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export type GameScreen =
@@ -44,6 +50,7 @@ interface Session {
   nickname: string;
   hat: number;
   kids: boolean;
+  goal: Goal;
   lesson: Lesson | null;
   practised: boolean;
   classicPlayer: string | null;
@@ -61,6 +68,7 @@ export const game: Session = {
   nickname: Scores.recent[0]?.name || 'Gobbles',
   hat: Scores.look ?? 0,
   kids: true,
+  goal: 'endless',
   lesson: null,
   practised: false,
   classicPlayer: null,

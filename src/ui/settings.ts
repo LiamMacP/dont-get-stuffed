@@ -90,7 +90,7 @@ function resetSavedData(all: boolean) {
       $('resetStatus').textContent = saved
         ? all
           ? 'Game data cleared. Ready for a fresh start!'
-          : 'Both leaderboards cleared. Your medals and outfits are safe.'
+          : 'All leaderboards cleared. Your medals and outfits are safe.'
         : 'Cleared for this session. The browser blocked changes to saved data.';
       $('backToMix').focus();
     },

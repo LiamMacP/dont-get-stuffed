@@ -156,7 +156,7 @@ export const AudioGame = (() => {
     // the beat. Consecutive pickups extend the same smooth dip.
     if (
       mix.music &&
-      ['jump', 'slide', 'cookie', 'hit', 'gobble', 'heal', 'carrot', 'go'].includes(what)
+      ['jump', 'slide', 'cookie', 'hit', 'gobble', 'heal', 'minute', 'go'].includes(what)
     ) {
       const t = ctx.currentTime;
       duck.gain.cancelScheduledValues(t);
@@ -192,7 +192,7 @@ export const AudioGame = (() => {
         tone(710, 391, 0, 0.2, 0.18);
         bell(79, 0.1, 0.16, 0.32);
         break;
-      case 'carrot':
+      case 'minute':
         bell(76, 0, 0.32, 0.4);
         bell(88, 0.085, 0.32, 0.5);
         break;

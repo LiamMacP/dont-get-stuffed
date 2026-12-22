@@ -8,6 +8,7 @@ import { $, stage } from './ui/dom.ts';
 import { Chase } from './engine/chase.ts';
 import { promptLesson } from './ui/tutorial.ts';
 import { updateNotices } from './ui/notices.ts';
+import { sprintSpeed, closingTime } from './rendering/escape.ts';
 import { cookX } from './rendering/frame.ts';
 import { clearPress } from './controls/input.ts';
 import { showResult } from './ui/results.ts';
@@ -40,9 +41,19 @@ function signal(...[kind, o]: ChaseEvent) {
     $('announce').textContent = 'Shield used. All your hearts are safe.';
   } else if (kind === 'route') {
     $('announce').textContent = Chase.routes[o].name;
-  } else if (kind === 'carrot') {
-    AudioGame.sfx('carrot');
-    $('announce').textContent = timeLabel(run.time) + '. Jump for the carrot to win back a heart!';
+  } else if (kind === 'carrot' || kind === 'star') {
+    AudioGame.sfx('minute');
+    const prompt =
+      kind === 'star'
+        ? 'Jump for the star to collect ' + Chase.BONUS_BISCUITS + ' biscuits!'
+        : 'Jump for the carrot to win back a heart!';
+    $('announce').textContent = timeLabel(run.time) + '. ' + prompt;
+  } else if (kind === 'bonus') {
+    const points = Chase.BONUS_BISCUITS * 10;
+    burst(trackX(o.x - X), F - o.y, 'star', 12);
+    AudioGame.sfx('power');
+    pop('+' + points + ' pts', X + 165, F - run.y - 190);
+    $('announce').textContent = Chase.BONUS_BISCUITS + ' bonus biscuits! ' + points + ' points.';
   } else if (kind === 'heal') {
     burst(trackX(o.x - X), F - o.y, 'star', 6);
     AudioGame.sfx('heal');
@@ -56,19 +67,36 @@ function signal(...[kind, o]: ChaseEvent) {
     if (run.hp)
       $('announce').textContent =
         (run.hp === 1 ? 'Last heart!' : 'Two hearts left.') + ' Safe for one second.';
-  } else if (kind === 'caught') {
-    if (!game.family?.playing) bankResult(run);
+  } else if (kind === 'gate') {
+    clearPress();
+    $('touch').hidden = $('trailNews').hidden = true;
+    $('announce').textContent = 'The gate is opening! Your turkey will run through.';
+  } else if (kind === 'caught' || kind === 'escaped') {
+    if (!game.family?.playing) bankResult(Chase.result(run), run.feats);
     game.screen = 'end';
     stage.dataset.screen = game.screen;
     timing.endClock = 0;
     $('pause').hidden = $('touch').hidden = true;
-    AudioGame.sfx(game.kids ? 'snack' : 'caught');
     clearWords();
-    if (game.kids) burst(X, F - 246, 'confetti', 16);
+    if (kind === 'escaped') {
+      AudioGame.sfx('heal');
+      $('announce').textContent = 'Five kilometres! You escaped!';
+    } else {
+      AudioGame.sfx(game.kids ? 'snack' : 'caught');
+      if (game.kids) burst(X, F - 246, 'confetti', 16);
+    }
   } else {
     if (kind === 'land') burst(X, F - run.floor - 1, 'snow', 6);
     AudioGame.sfx(kind);
   }
+}
+// A backgrounded player can receive the host's final standings before
+// the local frame loop has caught up. Use the usual end-of-chase sequence.
+export function caughtByHost() {
+  if (!game.run || game.run.ended) return;
+  game.run.hp = 0;
+  game.run.ended = true;
+  signal('caught');
 }
 export function update(dt: number) {
   if (game.screen === 'pause') return;
@@ -88,7 +116,7 @@ export function update(dt: number) {
   if (!run) return;
   if (game.screen === 'play' || game.screen === 'practice') {
     if (run.practice && lesson?.waiting) return;
-    timing.acc += dt;
+    timing.acc += dt * (Chase.finishing(run) ? sprintSpeed : 1);
     while (timing.acc >= Chase.STEP && !run.ended) {
       Chase.tick(run, signal);
       timing.acc -= Chase.STEP;
@@ -102,14 +130,14 @@ export function update(dt: number) {
       updateNotices(run);
       AudioGame.music(run.pace);
     }
-    if (!view.steady && run.time - streak.lastDust > 0.108) {
+    if (!view.steady && !Chase.finishing(run) && run.time - streak.lastDust > 0.108) {
       streak.lastDust = run.time;
       if (run.y === run.floor) burst(X - 42, F - run.floor - 3, 'snow', Chase.isSliding(run) ? 2 : 1);
       burst(cookX() - 20, F - 4, 'snow', 1);
     }
   } else if (game.screen === 'end') {
     timing.endClock += dt;
-    if (timing.endClock >= 1.08) {
+    if (timing.endClock >= (Chase.finishing(run) ? closingTime : 1.08)) {
       finishRun();
       return;
     }
@@ -128,6 +156,6 @@ function finishRun() {
   game.record.servedAt = timing.clock;
   clearPress();
   game.lockedUntil = performance.now() + 380;
-  if (!game.kids) AudioGame.sfx('oven');
+  if (!game.kids && !game.record.escaped) AudioGame.sfx('oven');
   showResult();
 }

@@ -1,6 +1,6 @@
 import { game, seed, timing, chefPositions, Scores } from './session.ts';
 import { type Course } from './engine/course.ts';
-import { Chase, type Run } from './engine/chase.ts';
+import { Chase, type Run, type Result } from './engine/chase.ts';
 import { createCamera, createFramePacer } from './engine/motion.ts';
 import { startNotices, awardedIds } from './ui/notices.ts';
 import { clearEffects } from './rendering/effects.ts';
@@ -35,7 +35,7 @@ const snackText = [
 ];
 export function resetTrack(player: number, recipe: Course, training: boolean) {
   game.record = null;
-  game.run = Chase.newRun(recipe, player, training);
+  game.run = Chase.newRun(recipe, player, training, game.family ? 'endless' : game.goal);
   timing.camera = createCamera(Chase.distance);
   timing.paceFrame = createFramePacer();
   startNotices(game.run);
@@ -46,6 +46,7 @@ export function resetTrack(player: number, recipe: Course, training: boolean) {
   timing.acc = 0;
   timing.lastFrame = performance.now();
   AudioGame.reset();
+  return game.run;
 }
 export function beginRun() {
   if (!game.kids && game.classicPlayer !== Scores.id(game.nickname)) {
@@ -60,7 +61,7 @@ export function beginRun() {
   }
   game.lastSeed = recipe.seed;
   Scores.restore();
-  game.bestToBeat = Scores.rows(game.kids)[0]?.score || 0;
+  game.bestToBeat = Scores.rows(game.kids, game.goal)[0]?.score || 0;
   resetTrack(game.hat, recipe, false);
   countdown();
 }
@@ -68,17 +69,22 @@ export function countdown() {
   timing.count = 2.01;
   timing.acc = 0;
   timing.lastFrame = performance.now();
-  show('count', '', game.nickname + ' is ready. Use Up to jump and Down to slide.');
+  const goal = game.run?.goal === 'escape' ? ' Reach the gate at 5 kilometres.' : '';
+  show('count', '', game.nickname + ' is ready.' + goal + ' Use Up to jump and Down to slide.');
   AudioGame.sfx('tick');
 }
 // The result belongs to the last simulation tick. Only the score sheet
 // waits for the chef animation, so closing the page cannot lose the run.
-export function bankResult(run: Run) {
+export function bankResult(result: Result, feats: Run['feats']) {
   if (game.record) return;
-  const result = Chase.result(run);
-  const placement = Scores.submit(game.kids, game.nickname, result, run.feats);
+  const placement = Scores.submit(game.kids, game.nickname, result, feats);
   placement.earned = [...new Set([...awardedIds(), ...placement.earned])];
-  game.record = { ...result, ...placement, joke: dinnerJoke(), servedAt: 0 };
+  game.record = {
+    ...result,
+    ...placement,
+    joke: result.escaped ? 'The chef can keep the sprouts.' : dinnerJoke(),
+    servedAt: 0,
+  };
 }
 
 export const streak = { lastCookie: -3, notes: 0, lastDust: 0, points: 0 };
