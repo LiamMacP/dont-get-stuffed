@@ -582,5 +582,5 @@ export const RouteArt = (() => {
     }
     c.globalAlpha = 1;
   }
-  return { draw, district, districtWidth: step * depths.length };
+  return { draw, district, preparePines: scenery[0], districtWidth: step * depths.length };
 })();

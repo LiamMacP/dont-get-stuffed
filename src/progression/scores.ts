@@ -69,8 +69,12 @@ export function createScores({
   const allEntries = () => boards.flatMap((key) => data[key]);
   const best = (kids: boolean, name: string, goal?: Goal) =>
     rows(kids, goal).find((p) => id(p.name) === id(name));
-  const rank = (kids: boolean, score: number, goal?: Goal) =>
-    1 + rows(kids, goal).filter((p) => p.score > score).length;
+  function rank(kids: boolean, score: number, goal?: Goal) {
+    // Boards are sorted. Ties share the first matching place.
+    const board = rows(kids, goal);
+    const index = board.findIndex((p) => p.score <= score);
+    return 1 + (index < 0 ? board.length : index);
+  }
   function restore() {
     if (!saved) return;
     try {

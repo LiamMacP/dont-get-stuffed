@@ -82,7 +82,7 @@ Every minute, jump for a flying reward. With three hearts, catch the **×5 star*
 
 After losing a heart, the gold ring protects you for one second. Another hit during that second still breaks your streak. You can keep collecting biscuits.
 
-The game draws up to 60 frames per second during a chase. It still handles jumps and slides as soon as you press the controls. After a freeze, solo play catches up gradually so obstacles don't suddenly rush past. Family Race stays on the host's clock.
+The game draws up to 60 frames per second during a chase. The countdown and tutorial prompts use up to 30 while the runner is standing still. The game still handles jumps and slides as soon as you press the controls. After a freeze, solo play catches up gradually so obstacles don't suddenly rush past. Family Race stays on the host's clock.
 
 If the chase stutters, the game lowers its drawing resolution. If frames keep dropping, it can also switch on **Performance mode** for this visit. The scenery stays still and there are fewer effects. The chase speed and scoring stay the same. In solo play, choose **Pause → Performance mode** to turn it on or off yourself. Your browser remembers that choice.
 
@@ -162,7 +162,7 @@ To run the local browser tests, install Chromium once with `npx playwright insta
 
 The optional stress test opens 12 isolated Chromium pages on one computer. It slows one guest’s CPU by 6×. Set `STRESS_ALL=1` to slow all 11 guests by 4× instead. It delays guest WebSocket traffic by 75–169 ms each way, with spikes of 500 ms to 2 seconds on four guests’ moves. The test fails on lost moves, unexpected resyncs, mismatched standings, browser errors or an incomplete race.
 
-Compare the 95th percentile and worst gap between animation callbacks on the same machine across runs. Throttling all guests can overload the computer. Check the host’s 10 ms timer and worst move delay alongside the frame gaps. A busy computer can add delays beyond the simulated Wi-Fi.
+Compare the 95th percentile and worst gap between animation callbacks on the same machine across runs. The report also shows the largest gap after each menu click and the roster traffic sent to guests before the race. Throttling all guests can overload the computer. Check the host’s 10 ms timer and worst move delay alongside the frame gaps. A busy computer can add delays beyond the simulated Wi-Fi.
 
 Local controls respond immediately. The host normally follows 320 ms behind, allowing up to 640 ms on slow links. For a move arriving up to 2.5 seconds late, the host can replay just that runner from a recent checkpoint. Standings can change as delayed moves arrive. After a short disconnect the browser can resend up to 32 missing moves from the same race. A confirmed finish stays final.
 

@@ -23,11 +23,19 @@ test('audio prepares without playback and starts once on a gesture unless muted'
             counts.contexts++;
           }
         };
+        globalThis.document.addEventListener(
+          'click',
+          () => {
+            globalThis.contextsBeforeClick = counts.contexts;
+          },
+          { capture: true, once: true },
+        );
       }),
   });
   const counts = () => page.evaluate(() => globalThis.audioCounts);
   assert.deepEqual(await counts(), { loads: 1, plays: 0, contexts: 0 });
   await page.locator('#play').click();
+  assert.equal(await page.evaluate(() => globalThis.contextsBeforeClick), 1);
   await page.locator('#dressUp').click();
   assert.deepEqual(await counts(), { loads: 1, plays: 0, contexts: 1 });
   await page.evaluate(async () => {
@@ -44,7 +52,11 @@ test('the shop animates the selected outfit and keeps the other previews visible
   const page = await openGame(t, await previewGame(t));
   await page.locator('#shop').click();
   await page.locator('#tab-face').click();
+  const prices = await page.locator('.offer span svg').elementHandles();
+  assert.equal(prices.length, 3);
   await page.locator('#offer1').click();
+  assert.equal(await page.locator('#offer1').getAttribute('aria-pressed'), 'true');
+  for (const price of prices) assert.ok(await price.evaluate((el) => el.isConnected));
   const previews = await page.locator('.offer canvas').evaluateAll(async (birds) => {
     const counts = birds.map(() => 0);
     const visible = birds.map((bird, i) => {
@@ -62,6 +74,58 @@ test('the shop animates the selected outfit and keeps the other previews visible
   });
   assert.deepEqual(previews.visible, [true, true, true]);
   assert.deepEqual(previews.counts.map(Boolean), [false, true, false]);
+});
+
+test('returning to a leaderboard page reuses the visible portraits and keeps tied ranks', async (t) => {
+  const page = await openGame(t, await previewGame(t), {
+    beforeLoad: (tab) =>
+      tab.addInitScript(() => {
+        const kids = Array.from({ length: 10 }, (_, i) => ({
+          name: 'Bird ' + i,
+          player: i,
+          score: i < 2 ? 10 : 10 - i,
+          metres: i < 2 ? 10 : 10 - i,
+          cookies: 0,
+          time: 1,
+        }));
+        globalThis.localStorage.setItem('dgs-endless-v1', JSON.stringify({ kids }));
+      }),
+  });
+  await page.locator('#scores').click();
+  const result = await page.locator('.entry canvas').evaluateAll((birds) => {
+    const paints = birds.map(() => 0);
+    for (const [i, bird] of birds.entries()) {
+      const ctx = bird.getContext('2d');
+      const clear = ctx.clearRect.bind(ctx);
+      ctx.clearRect = (...args) => {
+        paints[i]++;
+        clear(...args);
+      };
+    }
+    const more = globalThis.document.getElementById('page');
+    more.click();
+    more.click();
+    return paints;
+  });
+  assert.deepEqual(result, [0, 0, 0, 0, 0, 1, 1, 1, 1, 1]);
+  assert.equal(await page.locator('.position').nth(1).getAttribute('aria-label'), 'Rank 1');
+  assert.equal(await page.locator('.position').nth(2).getAttribute('aria-label'), 'Rank 3');
+});
+
+test('filtering achievements preserves the album when the selection is unchanged', async (t) => {
+  const page = await openGame(t, await previewGame(t));
+  await page.locator('#medals').click();
+  const first = await page.locator('.medalRow').first().elementHandle();
+  await page.locator('#every').click();
+  assert.ok(await first.evaluate((row) => row.isConnected));
+  const last = page.locator('.medalRow').last();
+  await last.scrollIntoViewIfNeeded();
+  assert.ok(await page.locator('#album').evaluate((album) => album.scrollTop > 0));
+  await page.locator('#won').click();
+  assert.equal(await page.locator('.medalRow').count(), 0);
+  await page.locator('#todo').click();
+  assert.ok((await page.locator('.medalRow').count()) > 0);
+  assert.equal(await page.locator('#album').evaluate((album) => album.scrollTop), 0);
 });
 
 test('the help menu only animates the moving illustrations', async (t) => {
@@ -119,13 +183,17 @@ test('a 120 Hz display draws 60 chase frames per second without slowing the coun
     };
     const start = globalThis.performance.now();
     const step = (i) => globalThis.advanceFrame(start + (i * 1000) / 120);
-    for (let i = 1; i <= 250; i++) step(i);
+    for (let i = 1; i <= 120; i++) step(i);
+    const countdownPaints = paints;
+    for (let i = 121; i <= 250; i++) step(i);
     const screen = get('stage').dataset.screen;
     paints = 0;
     for (let i = 251; i <= 370; i++) step(i);
-    return { screen, paints };
+    return { screen, paints, countdownPaints };
   });
-  assert.deepEqual(result, { screen: 'play', paints: 60 });
+  assert.equal(result.screen, 'play');
+  assert.equal(result.paints, 60);
+  assert.ok(result.countdownPaints >= 29 && result.countdownPaints <= 31);
 });
 
 async function startTimedChase(t) {

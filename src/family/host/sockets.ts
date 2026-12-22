@@ -27,8 +27,16 @@ export function raceSockets(joinURL: string) {
   const send = (socket: WebSocket, message: Message) => {
     if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   };
+  // A dozen simultaneous joins or ready taps need one roster per screen.
+  // Acknowledge joins immediately and share the latest roster within one frame.
+  let pendingLobby: ReturnType<typeof setTimeout> | undefined;
+  function updateLobby() {
+    pendingLobby ??= setTimeout(broadcast, 16);
+  }
   let lastCount = 0;
   function broadcast(update = false) {
+    clearTimeout(pendingLobby);
+    pendingLobby = undefined;
     const board = room.view();
     const count = Math.ceil((board.startAt - performance.now()) / 1000);
     if (update && count > 0 && count === lastCount) return;
@@ -168,7 +176,13 @@ export function raceSockets(joinURL: string) {
           room.command(peer.seat, message);
           if (message.type === 'edit') welcome(undefined, true);
         }
-        if (message.type !== 'input') broadcast();
+        if (message.type === 'input') return;
+        if (
+          room.phase() === 'waiting' &&
+          (message.type === 'join' || message.type === 'edit' || message.type === 'ready')
+        )
+          updateLobby();
+        else broadcast();
       } catch (error) {
         // If a move arrived too late, resynchronise from the accepted log.
         if (message.type === 'input' && peer.seat) welcome();
@@ -184,7 +198,7 @@ export function raceSockets(joinURL: string) {
   let frame = 0;
   const tick = setInterval(() => {
     if (room.advance()) broadcast();
-    else if (++frame % 2 === 0 && room.playing()) broadcast(true);
+    else if (++frame % 2 === 0 && room.phase() === 'racing') broadcast(true);
   }, 100);
   const ping = setInterval(() => {
     for (const [socket, peer] of peers) {
@@ -200,6 +214,7 @@ export function raceSockets(joinURL: string) {
     close() {
       clearInterval(tick);
       clearInterval(ping);
+      clearTimeout(pendingLobby);
       for (const socket of peers.keys()) socket.terminate();
       server.close();
     },

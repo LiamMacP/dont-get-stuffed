@@ -12,13 +12,26 @@ function measureFrames() {
   const { document, performance, requestAnimationFrame } = globalThis;
   let last = performance.now();
   globalThis.gaps = {};
+  globalThis.menuGaps = {};
   globalThis.phase = 'join';
+  let button;
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (globalThis.phase === 'menus') button = event.target.closest('button')?.id;
+    },
+    true,
+  );
   function sample() {
     const now = performance.now();
     const screen = document.getElementById('stage').dataset.screen;
     const label =
       globalThis.phase || (screen === 'lobby' ? document.getElementById('board').dataset.phase : screen);
     (globalThis.gaps[label] ??= []).push(now - last);
+    if (label === 'menus' && button) {
+      const gaps = globalThis.menuGaps;
+      gaps[button] = Math.max(gaps[button] ?? 0, now - last);
+    }
     last = now;
     requestAnimationFrame(sample);
   }
@@ -26,7 +39,10 @@ function measureFrames() {
 }
 
 async function report(t, page, label) {
-  const gaps = await page.evaluate(() => globalThis.gaps);
+  const { gaps, menuGaps } = await page.evaluate(() => ({
+    gaps: globalThis.gaps,
+    menuGaps: globalThis.menuGaps,
+  }));
   for (const [phase, times] of Object.entries(gaps)) {
     times.sort((a, b) => a - b);
     const p95 = times[Math.ceil(times.length * 0.95) - 1];
@@ -35,6 +51,9 @@ async function report(t, page, label) {
       `${label} ${phase} — p95 ${Math.round(p95)} ms, max ${Math.round(times.at(-1))} ms, ${slow}/${times.length} gaps ≥50 ms`,
     );
   }
+  const buttons = Object.entries(menuGaps).map(([id, ms]) => id + ' ' + Math.round(ms));
+  if (buttons.length)
+    t.diagnostic(label + ' largest frame gap after each menu click (ms) — ' + buttons.join(', '));
 }
 
 test(
@@ -129,6 +148,9 @@ test(
     await all((p) => p.locator('.tvFinal li').nth(11).waitFor({ timeout: 25000 }));
     server.postMessage('report');
     const [race] = await once(server, 'message');
+    t.diagnostic(
+      `Lobby updates to guests before the race — ${race.rosters} rosters, ${Math.round(race.rosterBytes / 1024)} KiB`,
+    );
     t.diagnostic(
       `Worst guest move delay ${Math.round(race.worstInput)} ms, longest host timer interval ${Math.round(race.worstTimer)} ms (10 ms target)`,
     );

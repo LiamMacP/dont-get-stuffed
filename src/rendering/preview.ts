@@ -38,7 +38,7 @@ export function paintPreview(frameTime?: number) {
     if (cv.closest('[hidden]')) continue;
     // All offers show the correct outfit immediately. Only the selected
     // one keeps moving, and a selection change can reuse the last still.
-    if (game.screen === 'shop' || game.screen === 'awards') {
+    if (game.screen === 'shop' || game.screen === 'awards' || game.screen === 'scores') {
       const look = cv.dataset.bird!;
       const moving =
         frameTime !== undefined && cv.parentElement?.getAttribute('aria-pressed') === 'true';

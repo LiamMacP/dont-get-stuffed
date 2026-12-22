@@ -5,8 +5,7 @@ import { fit, resizeBuffer } from './rendering/viewport.ts';
 import { stage, audioPanel, pocket, classicGate } from './ui/dom.ts';
 import { previews, paintPreview } from './rendering/preview.ts';
 
-let sleeping = false,
-  paintTime = 0;
+let sleeping = false;
 // On a still screen only an actual change needs a repaint.
 function stillScreen() {
   return (
@@ -30,7 +29,8 @@ new ResizeObserver(() => {
   drawFrame();
 }).observe(stage);
 const frames = createFrameMonitor();
-const shouldPaint = createPaintLimiter();
+const paintChase = createPaintLimiter();
+const paintIdle = createPaintLimiter(30);
 function watchFrames(now: number) {
   if (view.steady || (view.lighterPaint && view.steadyPreference !== null)) return;
   if (game.screen !== 'play' && game.screen !== 'count') {
@@ -72,17 +72,16 @@ function animate(now: number) {
   // Keep any quality reduction already applied, but measure the first
   // moving frames independently of the stationary countdown.
   if (countingDown && game.screen === 'play') frames.reset();
-  // Keep input and simulation at their native cadence. A buffer resize
-  // clears the canvas, so draw immediately on that refresh.
-  const chasing =
+  // A countdown and a tutorial waiting for input only animate in place.
+  // Keep checking the clock and controls on every refresh, even between paints.
+  const moving =
     game.screen === 'play' ||
-    game.screen === 'count' ||
     game.screen === 'end' ||
-    game.screen === 'practice';
-  if (chasing ? shouldPaint(now, resized) : now - paintTime > 32) {
+    (game.screen === 'practice' && !game.lesson?.waiting);
+  const shouldPaint = moving ? paintChase : paintIdle;
+  if (!stillScreen() && shouldPaint(now, resized)) {
     if (!previewOnly()) drawFrame();
-    if (previews.length && !reduced && !stillScreen()) paintPreview(now);
-    paintTime = now;
+    if (previews.length && !reduced) paintPreview(now);
   }
   requestAnimationFrame(animate);
 }

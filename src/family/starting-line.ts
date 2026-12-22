@@ -35,10 +35,10 @@ function idle(rows: HTMLElement) {
       return;
     }
     if (now >= next && !document.hidden && !document.querySelector('dialog[open]')) {
-      // Spread a full line over four refreshes. Each bird still moves at
+      // Spread a full line over three refreshes. Each bird still moves at
       // the original cadence, with no backlog to paint after a slow frame.
       const birds = rows.querySelectorAll('canvas');
-      const batches = Math.ceil(birds.length / 3);
+      const batches = Math.ceil(birds.length / 4);
       const interval = 80 / batches;
       for (let i = batch % batches; i < birds.length; i += batches) {
         const canvas = birds[i];

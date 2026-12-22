@@ -362,3 +362,7 @@ const heartArt = [false, true].map((live) =>
 export function heart(x: number, y: number, live: boolean, s = 1) {
   c.drawImage(heartArt[live ? 1 : 0](), x - 23 * s, y - 21 * s, 46 * s, 42 * s);
 }
+export function preparePickups() {
+  heartArt[1]();
+  starArt[0]();
+}

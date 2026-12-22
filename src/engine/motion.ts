@@ -2,15 +2,15 @@ import type { Run } from './chase.ts';
 
 // Allow a slightly early refresh and track small clock drift, e.g. a
 // 119.88 Hz display should still draw on every other refresh.
-export function createPaintLimiter() {
-  const period = 1000 / 60;
+export function createPaintLimiter(fps = 60) {
+  const period = 1000 / fps;
   const tolerance = 2;
   let next = -Infinity,
     last = -Infinity;
   return (now: number, force = false) => {
     const late = now - next;
     // A late paint must not be followed by a catch-up draw just 8 ms later.
-    if (!force && (late < -tolerance || now - last < 10)) return false;
+    if (!force && (late < -tolerance || now - last < period * 0.6)) return false;
     if (force || late >= period) next = now;
     else if (Math.abs(late) <= tolerance) next += late * 0.05;
     last = now;
