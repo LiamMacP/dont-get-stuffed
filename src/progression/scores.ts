@@ -11,7 +11,7 @@ type Save = Wallet &
     medals: { name: string; stats: Stats; player?: number }[];
     look: number | null;
   };
-type Snapshot = { pass: string; look?: number | null };
+export type Snapshot = { pass: string; look?: number | null };
 type Options = {
   storage?: () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   key?: string;

@@ -13,7 +13,7 @@ The game starts in **Kids mode**. Both modes run at the same speed. In Classic, 
 
 </details>
 
-The website is single-player. For multiplayer or self-hosting, download and extract **`Dont-Get-Stuffed.zip`** from the [latest release](https://github.com/LiamMacP/dont-get-stuffed/releases/latest). GitHub’s automatic source archives omit the multiplayer host.
+The website is single-player. For multiplayer or self-hosting, download and extract **`Dont-Get-Stuffed.zip`** from the [latest release](https://github.com/LiamMacP/dont-get-stuffed/releases/latest). If you downloaded the source instead, [build the host](#build-family-race) first.
 
 You can move or rename either folder. Keep its files together.
 
@@ -103,14 +103,14 @@ Use the full-screen button where supported. On iPhone, save your Star pass first
 
 ## Edit the game
 
-The single-player game uses TypeScript, Canvas and Vite. Use the Node.js version in [`.node-version`](.node-version) and run these commands from the repository root.
+Both games use TypeScript, Canvas and Vite. Use the Node.js version in [`.node-version`](.node-version) and run these commands from the repository root.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL Vite prints. Changes reload as you edit. Players need only a browser and a static host. The Family Race host ships separately in the release ZIP.
+Open the local URL Vite prints. Changes reload as you edit. This previews the solo game. To test multiplayer, [build and start the Family Race host](#build-family-race).
 
 | To change | Start here |
 | --- | --- |
@@ -119,23 +119,31 @@ Open the local URL Vite prints. Changes reload as you edit. Players need only a 
 | Starting a round, handling hits and saving the result | [round.ts](src/round.ts), [play.ts](src/play.ts) |
 | Outfits, medals, scores and Star passes | [src/progression/](src/progression/) |
 | Canvas drawings, camera layout and HUD | [src/rendering/](src/rendering/) |
-| Family Race TV dashboard and packaging | [src/family/](src/family/), [build-family.mjs](scripts/build-family.mjs) |
+| Family Race host, input replay, lobby, TV and packaging | [src/family/](src/family/), [build-family.mjs](scripts/build-family.mjs) |
 | Menus, controls, audio and styles | [src/ui/](src/ui/), [src/controls/](src/controls/), [src/audio/](src/audio/), [src/styles/](src/styles/) |
 | Illustrations, fonts, manifest and licence notices | [public/](public/) |
 
-**Treat `docs/` as generated output.** Run `npm run build` to type-check and replace it with the production site. Vite bundles the TypeScript and CSS and copies `public/` into the site. Run `npm run preview` to play that build locally. Include the updated `docs/` files with your source changes, including any removed bundles.
+Run `npm run build` to type-check the game and build **both modes** from the same source. It produces the solo site in `docs/` and the complete download in `dist/Dont-Get-Stuffed.zip`. The download includes the same solo JavaScript and CSS as the website, plus the standalone Family Race host. Run `npm run preview` to play the solo build locally. Treat `docs/` as generated output and include its updated files with your source changes, including any removed bundles.
 
-### Build the Family Race dashboard
+### Build Family Race
 
-Run `npm run build:family` to create **`dist/Family-Race.zip`** and an unpacked copy in **`dist/Family Race/`**. The build downloads the [v0.4.3 release](https://github.com/LiamMacP/dont-get-stuffed/releases/tag/v0.4.3) and checks the ZIP's SHA-256 before updating the embedded browser assets. To build offline after installing dependencies, supply the original ZIP with `npm run build:family -- "/path/to/Dont-Get-Stuffed.zip"`.
+The build creates **`dist/Family-Race.zip`** and an unpacked copy in **`dist/Family Race/`**. To rebuild just these files, run `npm run build:family`. After `npm ci`, the build works offline. It compiles the browser game and [Node host](src/family/host/) from this checkout and embeds the game, artwork and dependencies in `host.cjs`.
 
-Start the updated host with `node "dist/Family Race/host.cjs" --open`. Open the printed TV address (`/live` or `/dashboard`) on a separate screen. The two leaders appear with their hearts and points gap. When three or more turkeys share first, the full table stays together. The results show biscuit totals and shared places.
+Start the updated host with `node "dist/Family Race/host.cjs" --open`. The host, players and TV share a snowy starting line with each turkey’s outfit, name and ready status. The host and TV show the join QR code while places are available. To change your outfit, choose **Unready** if necessary, then **Change turkey → Dress up**. Choose **Done → Save changes** to show everyone your new look.
 
-The server, lobby, host controls and multiplayer game come from that release. The dashboard build leaves the original ZIP and the solo site in `docs/` untouched.
+Open the printed TV address (`/live` or `/dashboard`) on a separate screen. During a race the two leaders appear with their hearts and points gap. When three or more turkeys share first, the full table stays together. The results show biscuit totals and shared places.
+
+Solo and Family Race start from [main.ts](src/main.ts) and share [the game loop](src/play.ts), [renderer](src/rendering/) and [score saving](src/round.ts). The host runs the same [120 Hz simulation](src/engine/chase.ts) as each player. It [replays timed inputs](src/family/replay.ts) to confirm the results. Reconnecting players rebuild their runs from the same inputs. Both modes give one second of protection after losing a heart and offer a flying reward each minute. Family Race uses Endless. Escape is solo only.
+
+To update a running lobby, stop the old host, start the rebuilt `host.cjs` and refresh the players’ tabs.
 
 ## Contributing
 
-Run `npm run check` before opening a pull request. [CI](.github/workflows/ci.yml) runs the same checks and a Chromium test on pull requests, pushes to `main` and before each Pages release.
+Run `npm run check` before opening a pull request. [CI](.github/workflows/ci.yml) runs the same checks and tests both builds in Chromium on pull requests, pushes to `main` and before each Pages release.
+
+GitHub requires **Check PR into main** on the current base before merging a change. To promote `main` to `gh-pages`, both **Check main** and **Check PR into gh-pages** must pass on the commit being released. Keep these names in sync with the repository rulesets. The two checks have distinct names so a successful push cannot mask a failed release PR.
+
+If a check times out, inspect the logs and rerun it manually in GitHub Actions. The merge stays blocked until the required checks pass.
 
 | Command | What it does |
 | --- | --- |
@@ -144,7 +152,7 @@ Run `npm run check` before opening a pull request. [CI](.github/workflows/ci.yml
 | `npm run format` | Apply Prettier. Use `npm run format:check` to check without writing. |
 | `npm test` | Run the Node tests and compare every file in `docs/` with a fresh in-memory production build. |
 | `npm run test:browser` | Play a local build under a subdirectory in Chromium and test how the release check handles stale or missing files. |
-| `npm run test:family` | After `npm run build:family`, run the packaged host on loopback and test the spectator screens in Chromium. |
+| `npm run test:family` | Build Family Race, compare the host’s result with solo Endless and check hit recovery, the starting line, host controls and spectator screens in Chromium. |
 | `npm run test:live` | Compare the official site with `docs/`, play both modes and check that a score from the previous release still loads. |
 
 For a quick rules check while editing, run `node --test test/game.test.mjs test/motion.test.mjs test/progression.test.mjs`. These tests import the TypeScript directly. They cover both fork choices, hit recovery, frame timing, medals, leaderboards, saved outfits and Star pass transfers.
@@ -153,9 +161,13 @@ To run the local browser tests, install Chromium once with `npx playwright insta
 
 Keep each commit focused on one change. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) such as `fix(menu): keep icons visible on hover`. To check commit titles locally, review [the hook](.githooks/commit-msg) and run `git config --local core.hooksPath .githooks` in your clone.
 
-### Release and verify the official site
+### Release the official site and download
 
 Merge a separate pull request from `main` into `gh-pages`. [Deploy to GitHub Pages](.github/workflows/pages.yml) reruns the [CI checks](.github/workflows/ci.yml) on the release commit and publishes only `docs/`. To redeploy, select **Run workflow** on the same workflow and choose `gh-pages`.
+
+The deployment keeps the exact `Dont-Get-Stuffed.zip` that passed the browser tests. After **Verify the live game** succeeds, **Publish the verified game download** uploads that ZIP to a draft GitHub release for the deployed commit. It checks the file size and SHA-256, publishes the release and checks that [Download both modes](https://github.com/LiamMacP/dont-get-stuffed/releases/latest/download/Dont-Get-Stuffed.zip) points to it. Only this job has permission to write releases. Pull requests and pushes to `main` run tests only.
+
+Each new deployment gets the next available patch version in the current series, such as `v0.5.1` after `v0.5.0`. Redeploying the same commit verifies the existing download. If the upload fails, the previous release stays available. Rerun the failed publishing job within seven days to reuse the tested ZIP, or rerun the full deployment to rebuild it. A newer `gh-pages` commit prevents an old run from publishing.
 
 Before publishing, the workflow [finds the last successful Pages run](scripts/pages-baseline.mjs) that passed both **Deploy the site** and **Verify the live game**. It packages that commit's original `docs/` as a separate rollback artifact. If it cannot prepare a verified fallback, publication stops and the current site stays live.
 

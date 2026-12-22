@@ -2,6 +2,8 @@ export type Runner = {
   id: number;
   name: string;
   look: number;
+  host: boolean;
+  ready: boolean;
   online: boolean;
   hp: number;
   score: number;
@@ -12,6 +14,8 @@ export type Race = {
   phase: 'waiting' | 'racing' | 'results';
   code: string;
   round: number;
+  startAt: number;
+  waiting: number;
   players: Runner[];
 };
 

@@ -24,20 +24,39 @@ test(
     }
     const host = await open('host');
     await host.locator('#hostOnly').click();
+    await host.getByText('Waiting for players', { exact: true }).waitFor();
+    await host.locator('#raceCode').fill('SPROUT');
+    assert.ok(await host.locator('#startRace').isDisabled());
     const tv = await open('live');
     const second = await open('dashboard');
     for (const display of [tv, second]) {
       await display.locator('.invitation img').waitFor();
       assert.equal(await display.locator('#board button').count(), 0);
     }
+    const players = [];
     for (const name of ['Wing Crosby', 'Gravy Dave']) {
       const page = await open('');
+      players.push(page);
       await page.locator('#start:enabled').waitFor();
       await page.locator('#name').fill(name);
       await page.locator('#start').click();
+      await page.locator('#raceRows .mine').getByText('Choosing').waitFor();
       await page.locator('#readyRace').click();
+      await page.locator('#raceRows .mine').getByText('Ready').waitFor();
     }
-    await host.locator('#raceCode').fill('SPROUT');
+    await tv.getByText('Everyone’s ready!', { exact: true }).waitFor();
+    assert.equal(await host.locator('#raceCode').inputValue(), 'SPROUT');
+    // Record the recovery arc on the actual play surface, including when
+    // reduced motion keeps the ring full for the whole second.
+    const scene = players[0].locator('#scene');
+    await scene.evaluate((canvas) => {
+      const context = canvas.getContext('2d');
+      const ellipse = context.ellipse;
+      context.ellipse = function (...args) {
+        if (args[2] === 122 && args[5] === -Math.PI / 2) canvas.dataset.recovery = 'visible';
+        return ellipse.apply(this, args);
+      };
+    });
     await host.locator('#startRace').click();
     await tv.locator('.tvScores h1').filter({ hasText: 'Starting in' }).waitFor();
     for (const display of [tv, second]) {
@@ -50,6 +69,7 @@ test(
     // The two idle players are caught together. Both should win, and the
     // host alone should be able to set up another race.
     await host.locator('#repeatRace').waitFor();
+    assert.equal(await scene.getAttribute('data-recovery'), 'visible', 'Missing recovery ring');
     for (const display of [tv, second]) {
       await display.locator('.tvFinal').waitFor();
       assert.equal(await display.locator('#board h1').textContent(), 'Joint winners!');
@@ -61,12 +81,59 @@ test(
     for (const display of [tv, second]) {
       await display.locator('.invitation img').waitFor();
       assert.equal(await display.locator('#raceRows li').count(), 2);
+      assert.equal(await display.locator('.lineSummary #raceInfo').innerText(), 'Round 2');
     }
     assert.deepEqual(errors, []);
   },
 );
 
-test('a full TV board follows compact updates, shared places and the podium', async (t) => {
+test('the starting line keeps outfits and host controls in sync on phones', async (t) => {
+  const room = await serve({ ip: '127.0.0.1', port: 0 });
+  t.after(() => room.close());
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const mobile = { viewport: { width: 375, height: 667 }, hasTouch: true };
+  const host = await browser.newPage(mobile);
+  const guest = await browser.newPage(mobile);
+  host.setDefaultTimeout(5000);
+  guest.setDefaultTimeout(5000);
+  await host.goto(room.hostURL);
+  await host.locator('#start:enabled').waitFor();
+  await host.locator('#name').fill('Sprout');
+  await host.locator('#start').click();
+  await host.locator('#raceRows .mine').getByText('Host').waitFor();
+  const code = await host.locator('#raceCode').boundingBox();
+  const start = await host.locator('#startRace').boundingBox();
+  assert.ok(code.x + code.width < start.x && start.x + start.width <= mobile.viewport.width);
+  assert.equal(await host.locator('#tvLink').getAttribute('href'), room.joinURL + 'live');
+
+  await guest.goto(room.joinURL);
+  await guest.locator('#start:enabled').waitFor();
+  await guest.locator('#name').fill('Wing Crosby');
+  await guest.locator('#start').click();
+  await host.getByText('1 of 2 ready', { exact: true }).waitFor();
+  const wing = host.locator('#raceRows li').filter({ hasText: 'Wing Crosby' });
+  const firstLook = await wing.locator('canvas').getAttribute('data-bird');
+  await guest.locator('#editRunner').click();
+  await guest.locator('#dressUp').click();
+  await guest.locator('#nextHat').click();
+  await guest.locator('#outfitDone').click();
+  await guest.locator('#start').click();
+  const newLook = await guest.locator('#raceRows .mine canvas').getAttribute('data-bird');
+  assert.notEqual(newLook, firstLook);
+  await wing.locator('canvas[data-bird="' + newLook + '"]').waitFor();
+  await guest.locator('#readyRace').click();
+  await host.locator('#startRace:enabled').waitFor();
+  await guest.locator('#readyRace[aria-pressed="true"]').click();
+  await host.locator('#startRace:disabled').waitFor();
+  await host.locator('#hostOnly').click();
+  await host.getByText('Join as a player').waitFor();
+  await host.getByRole('button', { name: 'Remove Wing Crosby' }).click();
+  await host.getByText('Waiting for players', { exact: true }).waitFor();
+  await guest.locator('#picker').waitFor();
+});
+
+test('a full TV board follows the starting line, compact updates and shared places', async (t) => {
   const room = await serve({ ip: '127.0.0.1', port: 0 });
   t.after(() => room.close());
   const browser = await chromium.launch();
@@ -87,14 +154,58 @@ test('a full TV board follows compact updates, shared places and the podium', as
     biscuits: 150 - i,
   }));
   const board = { phase: 'racing', round: 3, code: 'SPROUT', startAt: 0, players };
+  const lobby = {
+    ...board,
+    phase: 'waiting',
+    round: 2,
+    players: players.map((player) => ({ ...player, ready: true })),
+  };
   let send;
   await page.routeWebSocket('**/display', (socket) => {
     send = (message) => socket.send(JSON.stringify(message));
     socket.onMessage((data) => {
-      if (JSON.parse(data).type === 'hello') send({ type: 'welcome', joinURL: room.joinURL, board });
+      if (JSON.parse(data).type === 'hello')
+        send({ type: 'welcome', joinURL: room.joinURL, board: lobby });
     });
   });
   await page.goto(room.joinURL + 'dashboard');
+  await page.getByText('11 of 12 ready', { exact: true }).waitFor();
+  assert.equal(await page.locator('#raceRows .raceState').filter({ hasText: 'Offline' }).count(), 1);
+  assert.ok(await page.locator('.invitation img').isHidden());
+  assert.equal(await page.locator('#board button').count(), 0);
+  lobby.players[3].online = true;
+  send({ type: 'board', board: lobby });
+  await page.getByText('Everyone’s ready!', { exact: true }).waitFor();
+  for (const [width, height, rows] of [
+    [1280, 720, 2],
+    [390, 844, 4],
+    [768, 1024, 4],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const birds = await page
+      .locator('#raceRows canvas')
+      .evaluateAll((list) => list.map((bird) => bird.getBoundingClientRect().toJSON()));
+    assert.equal(birds.length, 12);
+    assert.equal(new Set(birds.map((bird) => bird.y)).size, rows);
+    assert.ok(birds.every((bird) => bird.height > 50 && bird.y >= 0 && bird.bottom <= height));
+  }
+  for (const [count, width, height] of [
+    [6, 390, 844],
+    [5, 390, 844],
+    [5, 686, 725],
+  ]) {
+    await page.setViewportSize({ width, height });
+    send({ type: 'board', board: { ...lobby, players: lobby.players.slice(0, count) } });
+    await page.locator('#raceRows[data-count="' + count + '"]').waitFor();
+    const birds = await page
+      .locator('#raceRows canvas')
+      .evaluateAll((list) => list.map((el) => el.getBoundingClientRect().toJSON()));
+    assert.equal(birds.length, count);
+    assert.ok(birds.slice(0, 3).every((bird) => bird.y === birds[0].y));
+    assert.ok(birds.slice(3).every((bird) => bird.y === birds[3].y && bird.y > birds[0].bottom));
+    assert.ok(Math.abs(birds[3].left + birds.at(-1).right - width) < 1);
+  }
+  send({ type: 'board', board });
   await page.locator('.tvGap').waitFor();
   assert.equal(await page.locator('.tvGap b').textContent(), '30 pts');
   assert.equal(await page.locator('.tvScores li').count(), 12);

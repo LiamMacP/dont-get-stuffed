@@ -12,7 +12,7 @@ import { Chase } from '../engine/chase.ts';
 import { practice } from './tutorial.ts';
 import { beginRun } from '../round.ts';
 
-const turkeyNames = (() => {
+export const turkeyNames = (() => {
   const first = [
     'Sir',
     'Lady',

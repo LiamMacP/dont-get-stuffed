@@ -34,7 +34,7 @@ export function show(which: GameScreen, content = '', message = '') {
     bg = isTitle || which === 'help',
     result = which === 'final',
     playing = which === 'count' || which === 'play';
-  clearPress(which === 'pause' || which === 'count');
+  clearPress(which === 'pause' || playing);
   game.screen = which;
   stage.dataset.screen = which;
   hud.show(!!game.run && !game.run.practice && ['count', 'play', 'pause', 'end'].includes(which));

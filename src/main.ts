@@ -19,9 +19,9 @@ import { showPass } from './ui/star-pass.ts';
 import { update } from './play.ts';
 
 // Self-hosted copies must never report visits to the official site.
-if (location.origin === 'https://stuffed.northernsoftware.co.uk') {
-  const links = document.querySelector<HTMLTemplateElement>('#official')!;
-  $('homeLinks').prepend(document.importNode(links.content, true));
+if (import.meta.env.MODE !== 'family' && location.origin === 'https://stuffed.northernsoftware.co.uk') {
+  const links = document.querySelector<HTMLTemplateElement>('#official');
+  if (links) $('homeLinks').prepend(document.importNode(links.content, true));
 }
 
 bindInput({ teachMove, leaveLesson, typeDigit, countdown, pause });
@@ -59,8 +59,13 @@ window.addEventListener('resize', fit);
 window.addEventListener('orientationchange', pause);
 fit();
 updateSound();
-home();
-// A family QR can route via the player's usual copy of the game.
-const invite = Travel.lobby(new URLSearchParams(location.hash.slice(1)).get('join') || '');
-if (invite) showPass(invite.host);
+if (import.meta.env.MODE === 'family') {
+  const { startFamily } = await import('./family/client.ts');
+  startFamily();
+} else {
+  home();
+  // A family QR can route via the player's usual copy of the game.
+  const invite = Travel.lobby(new URLSearchParams(location.hash.slice(1)).get('join') || '');
+  if (invite) showPass(invite.host);
+}
 startLoop(update);

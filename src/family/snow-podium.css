@@ -1,0 +1,525 @@
+/* Share the game's village and keep the whole finish in frame, including
+   the host's course buttons. Leave room at the sides of ultra-wide TVs. */
+#stage #sheet:has(.tvFinal) {
+  display: block;
+  background: linear-gradient(#00144199, #00245518 36%, #08347629 61%, #061b5094 87%, #041541be);
+}
+#stage #sheet #board:has(.tvFinal) {
+  width: min(100%, 182dvh);
+  height: 100%;
+  min-height: 290px;
+  overflow: clip;
+  container-type: size;
+  margin: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  animation: none;
+  color: var(--cream);
+}
+.tvFinal {
+  --outline: #161737;
+  --rim: 0.39cqw;
+  --frame: 0 0.47cqw 0 -0.08cqw #cc723a, 0 0.7cqw 0 var(--outline), 0 1.4cqw 1.65cqw #020b3385;
+  width: 100%;
+  height: 100%;
+  padding: 0.78cqw 3.28cqw 2.26cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 1.76cqw;
+  font: 400 2.34cqw/1 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.tvFinal header {
+  display: grid;
+  grid-template-columns: 1fr 2.9fr 1fr;
+  align-items: center;
+  width: 100%;
+  height: 7cqw;
+  margin-bottom: -1.28cqw;
+  font-size: 2.18cqw;
+  flex: none;
+  text-align: left;
+  -webkit-text-stroke: 0.17em var(--outline);
+  paint-order: stroke fill;
+  text-shadow: 0 0.12em 0.14em #061736;
+  z-index: 1;
+}
+#board .tvFinal h1 {
+  position: static;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 1.5cqw;
+  font-size: 5.16cqw;
+  transform: rotate(-1.6deg);
+  text-align: center;
+}
+.tvFinal .finishCourse {
+  margin-right: max(6.7cqw, 54px);
+}
+.tvFinal:has(footer) .finishCourse {
+  margin-right: max(10.4cqw, 92px);
+}
+.finishField {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+.finishField > span {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.12em;
+}
+.tvFinal .tvState {
+  color: #654452;
+  font: 900 0.76em/1 var(--body);
+}
+.tvFinal .tvState svg {
+  width: 1.22em;
+  height: 1.22em;
+}
+.tvFinal ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  width: 94%;
+}
+.tvFinal .tvFeature {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.39cqw;
+  flex: 1;
+  min-height: 0;
+  max-height: 43cqw;
+  isolation: isolate;
+}
+.tvFinal .tvFeature li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  max-width: 28cqw;
+}
+.tvFinal .tvFeature .tvFirst {
+  flex: 1.19;
+  max-width: 36cqw;
+}
+/* Preserve finishing order for readers. Lift first place between the other two. */
+.tvFinal .tvFeature li:nth-child(2):nth-last-child(2) {
+  order: -1;
+}
+.finishPortrait {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.tvFeature li:not(.tvFirst) .finishPortrait {
+  margin-top: 3.65cqw;
+}
+.finishPortrait canvas {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(-3% - 0.35cqw);
+  height: 94%;
+  width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 0.8cqw 0.47cqw #020c3a61);
+  z-index: 1;
+}
+.tvFirst .finishPortrait canvas {
+  height: 111%;
+}
+.tvFeature li:last-child:not(:only-child) .finishPortrait canvas {
+  transform: scaleX(-1);
+}
+.finishPortrait .winnerStars {
+  bottom: -4%;
+  width: 150%;
+  object-position: center;
+  filter: none;
+  z-index: -1;
+}
+.finishStep {
+  --face: #dce9ff;
+  --foot: #97b8ed;
+  --ring: #adc5ec;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 29%;
+  grid-template-rows: 1.1fr 1fr;
+  align-items: center;
+  position: relative;
+  height: 8.3cqw;
+  padding: 1.35cqw 1.25cqw 0.55cqw;
+  column-gap: 0.5cqw;
+  background: linear-gradient(177deg, var(--face) 35%, var(--foot));
+  border: var(--rim) solid var(--outline);
+  border-radius: 1.8cqw 1.8cqw 1.25cqw 1.25cqw;
+  box-shadow:
+    inset 0 -0.55cqw 0 #3f0c4920,
+    var(--frame);
+  color: var(--ink);
+  font-size: 2.42cqw;
+}
+.finishStep::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--rim)) calc(-1 * var(--rim)) auto;
+  height: 1.32cqw;
+  border-radius: 1.9cqw 1.9cqw 0.7cqw 0.7cqw;
+  background: linear-gradient(#fff 48%, #c2e6ff);
+  border: var(--rim) solid var(--outline);
+  border-bottom: 0.16cqw solid #5889b1;
+  box-shadow: 0 0.23cqw 0 #0002;
+}
+[data-rank='3'] .finishStep {
+  --face: #ffdab1;
+  --foot: #f6a568;
+  --ring: #ef9348;
+}
+.tvFirst .finishStep {
+  height: 10.4cqw;
+  --face: #ffec79;
+  --foot: #ffbe1f;
+  --ring: #ffbe17;
+  font-size: 2.9cqw;
+  padding-inline: 1.8cqw;
+}
+.finishStep .finishRank {
+  grid-row: 1/3;
+  display: grid;
+  place-items: center;
+  border: 0.3cqw solid #38233c;
+  background: linear-gradient(155deg, var(--face), var(--ring));
+  box-shadow:
+    inset 0.15cqw 0.23cqw 0 #fff9,
+    0 0.23cqw 0 #53353436;
+  border-radius: 50%;
+  width: 1.6em;
+  height: 1.6em;
+  font-size: 1.18em;
+  color: #41213a;
+}
+.finishStep .finishName {
+  grid-column: 2/-1;
+  font-size: 1.13em;
+}
+.finishStep .finishPoints {
+  color: #642634;
+}
+.finishStep .tvState {
+  color: var(--ink);
+}
+.finishStep .tvState svg {
+  filter: drop-shadow(0 1px 0 #784027);
+}
+.tvFinal .tvTable {
+  --line: 4.4cqw;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), var(--line));
+  grid-auto-flow: column;
+  column-gap: 2.7cqw;
+  padding: 0.55cqw 1.65cqw;
+  background: linear-gradient(174deg, #fffbe9, #fff0c6);
+  color: var(--ink);
+  border: var(--rim) solid var(--outline);
+  border-radius: 2cqw;
+  box-shadow: var(--frame);
+  text-align: left;
+}
+.tvFinal .tvTable:not(:has(li:nth-child(3))) {
+  --line: 5.95cqw;
+}
+.tvFinal .tvTable:not(:has(li:nth-child(2))) {
+  width: 56%;
+}
+.tvFinal .tvTable li {
+  display: grid;
+  grid-template-columns: 7% 11% minmax(0, 1fr) 26% 15%;
+  gap: 1%;
+  align-items: center;
+  min-width: 0;
+}
+.tvFinal .tvTable canvas {
+  width: 100%;
+  height: calc(var(--line) - 0.2cqw);
+  object-fit: contain;
+}
+.tvFinal .tvTable .finishRank {
+  color: #97302b;
+  text-align: center;
+}
+.tvFinal .tvTable .finishName {
+  justify-content: start;
+}
+.tvFinal .tvTable .finishName > span {
+  transform-origin: left;
+}
+.tvFinal .tvTable .finishPoints {
+  color: #982723;
+  justify-content: end;
+}
+.tvFinal .tvTable .finishPoints > span {
+  transform-origin: right;
+}
+.tvFinal .tvTable .tvFirst {
+  background: #ffda73;
+  border-radius: 0.7cqw;
+}
+.tvFinal.finishCrowded .tvTable {
+  width: 100%;
+  column-gap: 1.75cqw;
+  padding-inline: 1.15cqw;
+  font-size: 1.82cqw;
+}
+.tvFinal .tvFeature[hidden] + .tvTable {
+  --line: min(7cqw, 15cqh);
+  margin-top: 2cqw;
+}
+.tvFinal footer,
+.tvFinal .raceActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.52cqw;
+  width: auto;
+}
+.tvFinal footer {
+  flex: none;
+}
+#board .tvFinal .raceActions button {
+  flex: none;
+  min-width: 20cqw;
+  font-size: max(14px, 1.9cqw);
+  min-height: max(40px, 4.1cqw);
+}
+.tvFinal #raceTip,
+.tvFinal .passLink {
+  margin: 0;
+  color: var(--cream);
+  text-shadow:
+    0 0.1em 0.15em #061736,
+    0 0 0.25em #061736;
+  font: 900 max(13px, 1.64cqw)/1.12 var(--body);
+}
+.tvFinal .passLink {
+  min-height: 40px;
+  gap: 0.3em;
+  white-space: nowrap;
+}
+.tvFinal .passLink svg {
+  width: 1.35em;
+  height: 1.35em;
+}
+@container (aspect-ratio > 1/1) {
+  .tvFinal .tvTable li:not(.firstRow) {
+    border-top: 1px dashed #ce985b;
+  }
+  .tvFinal:has(footer) {
+    padding-bottom: 1.64cqw;
+  }
+  .tvFinal:has(footer) header {
+    height: 5.86cqw;
+  }
+  #board .tvFinal:has(footer) h1 {
+    font-size: 4.6cqw;
+  }
+  .tvFinal:has(footer) .finishStep {
+    height: 7.55cqw;
+    font-size: 2.32cqw;
+    padding-block: 1.15cqw 0.43cqw;
+  }
+  .tvFinal:has(footer) .tvFirst .finishStep {
+    height: 8.8cqw;
+    font-size: 2.68cqw;
+  }
+  .tvFinal:has(footer) .tvTable {
+    --line: 4cqw;
+    padding-block: 0.35cqw;
+  }
+  .tvFinal.finishCrowded:has(footer) .tvTable {
+    --line: 3.8cqw;
+  }
+}
+@container (aspect-ratio > 1/1) and (width < 800px) {
+  .tvFinal:has(footer) header {
+    grid-template-columns: 16% minmax(0, 1fr) max(28%, 148px);
+  }
+  .tvFinal:has(footer) .finishCourse {
+    margin-right: 100px;
+  }
+}
+
+/* Stack the round and course above the headline on narrower screens. */
+@container (aspect-ratio <= 1/1) {
+  .tvFinal {
+    --rim: 0.7cqw;
+    padding: 1.8cqw 2.65cqw 3.65cqw;
+    gap: min(3.5cqw, 2.7cqh);
+  }
+  .tvFinal header {
+    height: auto;
+    grid-template-columns: 1fr 1.35fr max(60px, 10cqw);
+    grid-template-rows: max(51px, 8.25cqw) 9.5cqw;
+    font-size: max(12px, 3.4cqw);
+    text-align: center;
+    margin-bottom: 0;
+  }
+  .tvFinal:has(footer) header {
+    grid-template-columns: 1fr 1.35fr max(110px, 16cqw);
+  }
+  #board .tvFinal h1 {
+    grid-column: 1/-1;
+    grid-row: 2;
+    font-size: 7.5cqw;
+  }
+  .tvFinal .finishCourse,
+  .tvFinal:has(footer) .finishCourse {
+    margin: 0;
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .tvFinal header > span:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .tvFinal .tvFeature {
+    width: 100%;
+    max-height: 59cqw;
+    gap: 0.2cqw;
+  }
+  .tvFinal .tvFeature li {
+    max-width: 39cqw;
+  }
+  .tvFinal .tvFeature .tvFirst {
+    max-width: 49cqw;
+  }
+  .tvFinal .tvFeature .tvFirst:only-child {
+    max-width: 64cqw;
+  }
+  .finishPortrait canvas:not(.winnerStars) {
+    width: 110%;
+  }
+  .tvFinal .tvFeature li:not(.tvFirst) .finishPortrait {
+    margin-top: 6cqw;
+  }
+  .tvFinal footer {
+    width: 100%;
+    gap: 1.6cqw;
+    flex-wrap: wrap;
+  }
+  .tvFinal .raceActions {
+    flex: 1 0 auto;
+  }
+  #board .tvFinal .raceActions button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0.4em;
+    font-size: 4cqw;
+  }
+  .tvFinal #raceTip {
+    flex: 1;
+    text-align: left;
+  }
+  .tvFinal .passLink {
+    font-size: max(12px, 3cqw);
+  }
+}
+
+/* Keep the turkeys visible on square displays even with twelve results. */
+@container (2/3 < aspect-ratio <= 1/1) {
+  .tvFinal {
+    gap: 2.25cqw;
+  }
+  .finishStep {
+    height: 10.8cqw;
+    padding-inline: 0.75cqw;
+    padding-top: 1.9cqw;
+    font-size: 2.85cqw;
+  }
+  .tvFirst .finishStep {
+    height: 13cqw;
+    padding-inline: 1cqw;
+    font-size: 3.25cqw;
+  }
+  .tvFinal .tvTable:has(li:nth-child(2)) {
+    --line: clamp(4.6cqw, 10cqw - 20px, 5.7cqw);
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--pairs), var(--line));
+    font-size: 2.8cqw;
+  }
+  .tvFinal .tvTable li:not(.firstPair) {
+    border-top: 1px dashed #ce985b;
+  }
+}
+@container (aspect-ratio <= 1/1) and (height < 400px) {
+  .tvFinal header {
+    grid-template-rows: 23px 30px;
+  }
+  #board .tvFinal h1 {
+    grid-column: 1/3;
+    font-size: 5cqw;
+  }
+}
+/* On tall phones put the medal above the name and use a single column. */
+@container (aspect-ratio <= 2/3) {
+  .finishStep {
+    grid-template-columns: minmax(0, 1fr) 35%;
+    grid-template-rows: 1fr 1fr 1fr;
+    justify-items: stretch;
+    height: 18cqw;
+    font-size: 3.75cqw;
+    padding: 1.5cqw 0.4cqw 0.8cqw;
+    border-radius: 2.5cqw;
+  }
+  .finishStep::before {
+    height: 1.8cqw;
+  }
+  .tvFirst .finishStep {
+    height: 21cqw;
+    font-size: 4.3cqw;
+    padding-inline: 0.7cqw;
+  }
+  .finishStep .finishRank {
+    grid-row: 1;
+    grid-column: 1/-1;
+    justify-self: center;
+    font-size: 3.35cqw;
+    width: 1.4em;
+    height: 1.4em;
+    border-width: 0.45cqw;
+  }
+  .finishStep .finishName {
+    grid-column: 1/-1;
+  }
+  .tvFinal .tvTable,
+  .tvFinal.finishCrowded .tvTable,
+  .tvFinal .tvTable:not(:has(li:nth-child(2))) {
+    --line: min(9cqw, 5.6cqh);
+    width: 100%;
+    padding: 1cqw 2cqw;
+    grid-template-columns: 100%;
+    grid-template-rows: repeat(var(--count), var(--line));
+    font-size: min(4.55cqw, 4.1cqh);
+    border-radius: 3.6cqw;
+  }
+  .tvFinal.finishCrowded .tvTable {
+    --line: clamp(5.5cqw, 10cqh - 10cqw, 7cqw);
+  }
+  .tvFinal .tvTable li + li {
+    border-top: 1px dashed #ce985b;
+  }
+  .tvFinal .tvTable li {
+    grid-template-columns: 7% 10% minmax(0, 1fr) 27% 15%;
+  }
+}

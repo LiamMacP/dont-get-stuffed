@@ -1,0 +1,51 @@
+DON'T GET STUFFED!
+
+Extract the whole ZIP anywhere. Choose one of the two games below.
+You can move or rename either folder. Keep the files inside it together.
+
+FAMILY RACE  |  Up to 12 runners on your home Wi-Fi
+
+Only the host computer needs Node.js 20 or newer. Everyone else needs
+a browser on the same trusted home network.
+
+1. Find host.cjs and Makefile together. Look in Family Race unless
+   you moved or renamed it.
+2. Open a terminal in the folder containing those two files. If your
+   terminal is already open elsewhere, type cd followed by a space,
+   paste the folder's full path in quotes and press Enter.
+3. Run one of these commands.
+
+   With Make       make host
+   Without Make    node host.cjs --open
+
+4. Choose Host only for the scoreboard or Host & race to play too.
+   If the browser stays closed, open the address beside "Host on this
+   computer" in the terminal.
+5. Players scan the QR code, choose Join race and tap I'm ready.
+   The host chooses Start race. Use the TV leaderboard address to watch.
+
+Keep the terminal open between rounds. Press Ctrl+C to close the lobby.
+Anyone who can reach the lobby can join or watch. Keep it private.
+For help or to bring your biscuits along, see How to play.txt beside host.cjs.
+
+SINGLE PLAYER  |  Your own website
+
+Find index.html in Single Player. Upload the contents of that folder
+to a static web host. Leave the Family Race files on your computer.
+
+To preview on this computer with Python 3, open a terminal in the folder
+containing index.html and run
+
+    python3 -m http.server 8000 --bind 127.0.0.1
+
+Open http://127.0.0.1:8000/ in your browser. Press Ctrl+C to stop.
+
+Jump with Up, W or Space. Slide with Down or S. On a phone, swipe up
+or down, or tap the buttons. Share a course code for a rematch.
+
+Both games give you a second of protection after losing a heart. Watch
+for the gold ring. Every minute, jump for a carrot to recover a heart
+or, with all three hearts, a star worth five biscuits.
+
+Family Race uses Endless. In Single Player you can also choose Escape
+and race for the farm gate at 5 km.

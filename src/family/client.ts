@@ -1,0 +1,292 @@
+import { AudioGame } from '../audio/sound.ts';
+import { Chase } from '../engine/chase.ts';
+import { caughtByHost } from '../play.ts';
+import { bankResult, resetTrack } from '../round.ts';
+import { game, Scores, seed, timing } from '../session.ts';
+import { $, action, audioPanel, classicGate, findElement, icon, stage } from '../ui/dom.ts';
+import { resetNotices } from '../ui/notices.ts';
+import { home, show } from '../ui/screen.ts';
+import { showSetup, turkeyNames } from '../ui/setup.ts';
+import { showPass, starButton } from '../ui/star-pass.ts';
+import { connection } from './connection.ts';
+import { createLobby } from './lobby.ts';
+import type { Message } from './protocol.ts';
+import { raceTick, replay, type Input } from './replay.ts';
+import type { Race, Runner } from './standings.ts';
+import { visitLobby } from './visit.ts';
+
+type Seat = { key?: string; kids?: boolean; banked?: number };
+
+export function startFamily() {
+  const host = location.pathname === '/host';
+  const tv = ['/live', '/dashboard'].includes(location.pathname);
+  const ticket = !host && !tv && /^#visit=([a-z0-9]{20})$/.exec(location.hash)?.[1];
+  const storage = host ? 'dgs-host' : ticket ? 'dgs-seat-' + ticket : 'dgs-guest';
+  let seat: Seat = {};
+  try {
+    if (!tv) seat = JSON.parse(sessionStorage.getItem(storage) || '{}') || {};
+  } catch {}
+  function save() {
+    try {
+      sessionStorage.setItem(storage, JSON.stringify(seat));
+    } catch {}
+  }
+
+  document.title =
+    'Don’t Get Stuffed! · ' + (tv ? 'Live scores' : host ? 'Host a family race' : 'Join a family race');
+  stage.classList.add('family');
+  const banner = document.createElement('div');
+  banner.id = 'linkStatus';
+  banner.setAttribute('role', 'status');
+  banner.hidden = true;
+  stage.append(banner);
+  let timer = 0;
+  function status(text: string, persistent = false) {
+    clearTimeout(timer);
+    banner.hidden = !text;
+    banner.textContent = text;
+    if (text && !persistent) timer = window.setTimeout(() => status(''), 3800);
+  }
+  const ticker = document.createElement('div');
+  ticker.id = 'raceTicker';
+  ticker.hidden = true;
+  ticker.innerHTML = '<b></b><span></span>';
+  $('touch').append(ticker);
+
+  let me: number | null = null,
+    address = '',
+    board: Race,
+    round = 0;
+  let director = false,
+    editing = false,
+    playing = false;
+  let passStatus = ticket ? 'Linking your Star pass…' : '';
+  const players = new Map<number, Runner>();
+  const path = tv ? '/display' : host ? '/host-socket' : '/race';
+  const link = connection(
+    path,
+    () => seat.key,
+    receive,
+    (text) => {
+      status(text, true);
+      const button = document.querySelector<HTMLButtonElement>('#start');
+      if (button) button.disabled = !link.online();
+    },
+  );
+  const { send } = link;
+  const elapsed = () => link.now() - board.startAt;
+  const remaining = () => Math.max(0, -elapsed() / 1000);
+  const hostOnly = () => send({ type: me ? 'edit' : 'join', dashboard: true });
+  const render = createLobby({
+    host,
+    tv,
+    send,
+    hostOnly,
+    edit() {
+      if (board.phase !== 'waiting' || players.get(me!)?.ready) return;
+      editing = true;
+      showSetup();
+    },
+  });
+
+  function picker(choose: (look: number) => void) {
+    $('explain').hidden = true;
+    $('courseCode').value = '';
+    const start = document.querySelector<HTMLButtonElement>('#start')!;
+    start.disabled = !link.online();
+    start.innerHTML =
+      editing && !director
+        ? icon('tick') + 'Save changes'
+        : icon('flag') + (host && !editing ? 'Host &amp; race' : 'Join race');
+    if (host && !editing) {
+      start.insertAdjacentHTML('afterend', action('hostOnly', 'Host only', 'trophy', 'small'));
+      $('hostOnly').onclick = hostOnly;
+    } else {
+      start.insertAdjacentHTML('beforebegin', starButton());
+      $('starLink').onclick = () => showPass();
+      $('starLink').addEventListener('packed', (event) => {
+        const look = (event as CustomEvent<number | null>).detail;
+        if (look != null) choose(look);
+      });
+    }
+  }
+  function adopt(player: Runner) {
+    game.nickname = player.name;
+    game.hat = player.look;
+    game.kids = seat.kids !== false;
+    game.classicPlayer = game.kids ? null : Scores.id(player.name);
+  }
+  function lobby() {
+    playing = false;
+    ticker.hidden = true;
+    game.run = null;
+    render(board, me, address, remaining(), director);
+  }
+  function showRank(player: Runner) {
+    const index = board.players.indexOf(player);
+    const ahead = board.players[index - 1],
+      behind = board.players[index + 1];
+    const other =
+      ahead && (!behind || ahead.score - player.score <= player.score - behind.score) ? ahead : behind;
+    const place = '#' + player.rank + ' / ' + board.players.length;
+    const gap = other && Math.abs(other.score - player.score);
+    const rival = other
+      ? other.name +
+        (gap ? ' · ' + gap + (other.score > player.score ? ' ahead' : ' behind') : ' · tied')
+      : '';
+    if (ticker.firstChild!.textContent !== place) ticker.firstChild!.textContent = place;
+    if (ticker.lastChild!.textContent !== rival) ticker.lastChild!.textContent = rival;
+    ticker.hidden = false;
+  }
+  function begin(player: Runner, log: Input[] = []) {
+    if (audioPanel.open) audioPanel.close();
+    round = board.round;
+    playing = true;
+    game.bestToBeat = 0;
+    const run = resetTrack(game.hat, Chase.course(board.code, game.kids)!, false);
+    replay(run, log).advance(raceTick(elapsed()));
+    if (run.ended) return lobby();
+    timing.count = remaining() * 0.67;
+    show(timing.count > 0 ? 'count' : 'play', '', 'Round ' + round + ' on course ' + board.code);
+    if (timing.count > 0) AudioGame.sfx('tick');
+    showRank(player);
+  }
+  function refresh(log?: Input[]) {
+    if (tv) return lobby();
+    if (me === null) return;
+    const player = players.get(me);
+    if (editing && board.phase === 'waiting' && (director || (player && !player.ready))) return;
+    editing = false;
+    if (player && (log || round !== board.round)) adopt(player);
+    if (board.phase === 'racing' && player?.hp) {
+      if (round !== board.round || log) begin(player, log);
+      else showRank(player);
+      return;
+    }
+    if (playing && board.phase !== 'waiting') {
+      if (!document.hidden && player && !player.hp) caughtByHost();
+      return;
+    }
+    if (board.phase === 'waiting') {
+      round = 0;
+      game.record = null;
+      resetNotices();
+    }
+    lobby();
+  }
+  function receive(message: Message) {
+    switch (message.type) {
+      case 'welcome':
+      case 'board': {
+        board = message.board;
+        players.clear();
+        for (const p of board.players) players.set(p.id, p);
+        if (message.type === 'board') return refresh();
+        me = message.me ?? null;
+        address = message.joinURL;
+        director = !!message.dashboard;
+        if (me && seat.key !== message.key) {
+          seat = { key: message.key, kids: game.kids };
+          save();
+        }
+        if (message.saved) {
+          editing = false;
+          if (!director) {
+            Scores.remember(game.nickname, game.hat);
+            seat.kids = game.kids;
+            save();
+          }
+        }
+        if (me === null && !tv) {
+          seat = {};
+          save();
+          if (game.screen !== 'setup' || editing) {
+            editing = playing = false;
+            ticker.hidden = true;
+            game.run = null;
+            if (!Scores.recent.length) {
+              game.nickname = turkeyNames('');
+              game.hat = Scores.look ?? seed() % 720;
+            }
+            showSetup();
+          }
+        }
+        return refresh(message.log ?? []);
+      }
+      case 'standings':
+        if (board?.phase !== 'racing' || board.round !== message.round || (!me && !tv)) return;
+        for (const [index, [id, hp, score, rank, biscuits]] of message.rows.entries()) {
+          const player = players.get(id);
+          if (!player) return;
+          Object.assign(player, { hp, score, rank, biscuits });
+          board.players[index] = player;
+        }
+        return refresh();
+      case 'finish':
+        if (me && seat.banked !== board.round) {
+          bankResult(message.result, message.feats);
+          seat.banked = board.round;
+          save();
+        }
+        return;
+      case 'left':
+        me = null;
+        seat = {};
+        save();
+        editing = playing = director = false;
+        ticker.hidden = true;
+        classicGate.close();
+        home();
+        showSetup();
+        return;
+      case 'error': {
+        const start = document.querySelector<HTMLButtonElement>('#start');
+        if (start) start.disabled = false;
+        status(message.message);
+      }
+    }
+  }
+
+  game.family = {
+    get playing() {
+      return playing;
+    },
+    get editing() {
+      return editing;
+    },
+    get passStatus() {
+      return passStatus;
+    },
+    picker,
+    remaining,
+    join() {
+      if (!link.online()) return status('Waiting for the host…', true);
+      document.querySelector<HTMLButtonElement>('#start')!.disabled = true;
+      send({ type: editing ? 'edit' : 'join', name: game.nickname, look: game.hat });
+    },
+    cancelEdit() {
+      editing = false;
+      const player = players.get(me!);
+      if (player) adopt(player);
+      status('');
+      lobby();
+    },
+    input(action) {
+      if (link.online() && playing && game.screen === 'play' && game.run && !game.run.ended)
+        send({ type: 'input', round, tick: game.run.ticks, action });
+    },
+    delta: () => Math.max(0, Math.min(0.25, elapsed() / 1000 - game.run!.time - timing.acc)),
+    finish() {
+      if (!players.get(me!)?.hp) lobby();
+    },
+  };
+  show('lobby');
+  if (ticket)
+    visitLobby(ticket, link.connect, (text) => {
+      passStatus = text || 'Linked. Your biscuits and outfits are saved in the original game.';
+      if (text) status(text);
+      const label = findElement('passStatus');
+      if (label) label.textContent = passStatus;
+    });
+  else link.connect();
+}

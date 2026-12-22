@@ -1,5 +1,4 @@
-/* Only the read-only TV race replaces the parchment lobby. The game
-   continues to paint the same Christmas village behind the display. */
+/* The read-only TV standings sit over the game's Christmas village. */
 #stage #sheet:has(.tvScores) {
   background: linear-gradient(#09245733, #04143aa3 61%, #06183bee);
 }
@@ -62,14 +61,14 @@
   width: 100%;
   height: auto;
 }
-.tvState {
+:where(.tvScores) .tvState {
   display: flex;
   align-items: center;
   justify-content: center;
   white-space: nowrap;
   color: inherit;
 }
-.tvState svg {
+:where(.tvScores) .tvState svg {
   width: 3cqw;
   height: 3cqw;
 }
@@ -85,67 +84,66 @@
   white-space: nowrap;
   font: 400 2.95cqw/1 var(--font);
 }
-.tvFeature {
+:where(.tvScores) .tvFeature {
   position: relative;
   width: 95%;
 }
-.tvFeature ol {
+:where(.tvScores) .tvFeature ol {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 17%;
 }
-.tvFeature li {
+:where(.tvScores) .tvFeature li {
   justify-content: center;
   justify-items: center;
   grid-template-columns: 14.55cqw minmax(0, auto);
   grid-template-areas: 'bird name' 'bird score' 'bird status';
   gap: 0.3cqw;
 }
-.tvFeature li:nth-child(2) {
+:where(.tvScores) .tvFeature li:nth-child(2) {
   grid-template-columns: minmax(0, auto) 14.55cqw;
   grid-template-areas: 'name bird' 'score bird' 'status bird';
 }
-.tvFeature li:only-child {
+:where(.tvScores) .tvFeature li:only-child {
   grid-column: 1/-1;
 }
-.tvFeature canvas {
+:where(.tvScores) .tvFeature canvas {
   grid-area: bird;
   filter: drop-shadow(0 0.5cqw 0.4cqw #0409256b);
 }
-.tvFeature .tvCaught canvas {
+:where(.tvScores) .tvFeature .tvCaught canvas {
   filter: grayscale(0.86) drop-shadow(0 0.5cqw 0.4cqw #0409256b);
 }
-.tvFeature li:nth-child(2) canvas {
+:where(.tvScores) .tvFeature li:nth-child(2) canvas {
   transform: scaleX(-1);
 }
-.tvFeature .tvRank {
+:where(.tvScores) .tvFeature .tvRank {
   display: none;
 }
-.tvFeature .tvName,
-.tvFeature strong,
-.tvGap b,
-.tvFinal .tvFeature .tvState {
+:where(.tvScores) .tvFeature .tvName,
+:where(.tvScores) .tvFeature strong,
+.tvGap b {
   font: 400 3.02cqw/1.03 var(--font);
   -webkit-text-stroke: 0.15em var(--ink);
   paint-order: stroke fill;
   text-shadow: 0 0.1em 0.1em #040c2b;
 }
-.tvFeature .tvName {
+:where(.tvScores) .tvFeature .tvName {
   grid-area: name;
   align-self: end;
 }
-.tvFeature strong {
+:where(.tvScores) .tvFeature strong {
   grid-area: score;
   font-size: 4.5cqw;
 }
-.tvFeature .tvFirst strong {
+:where(.tvScores) .tvFeature .tvFirst strong {
   color: #ffd33f;
 }
-.tvFeature .tvState {
+:where(.tvScores) .tvFeature .tvState {
   grid-area: status;
   min-height: 3.65cqw;
   align-self: start;
 }
-.tvFeature svg {
+:where(.tvScores) .tvFeature svg {
   width: 3.65cqw;
   height: 3.65cqw;
   filter: drop-shadow(0 0.09em 0.04em #0c0b29);
@@ -166,7 +164,7 @@
 .tvGap.tvLongGap b {
   font-size: 2.65cqw;
 }
-.tvFeature .tvLongScore strong {
+:where(.tvScores) .tvFeature .tvLongScore strong {
   font-size: 3.9cqw;
 }
 .tvGap small {
@@ -186,33 +184,33 @@
     0 1.36cqw 2.4cqw #071334a1;
   text-align: left;
 }
-.tvTable li {
+:where(.tvScores) .tvTable li {
   grid-template-columns: 6% 13% minmax(0, 1fr) auto 24%;
   gap: 0.6cqw;
   padding: 0 0.7cqw;
   min-height: 6.45cqw;
   font-size: 2.45cqw;
 }
-.tvTable li + li {
+:where(.tvScores) .tvTable li + li {
   border-top: 1px dashed #ce985b;
 }
-.tvTable .tvRank {
+:where(.tvScores) .tvTable .tvRank {
   color: #9e2c24;
   text-align: center;
 }
-.tvTable canvas {
+:where(.tvScores) .tvTable canvas {
   height: 5.95cqw;
   object-fit: contain;
 }
-.tvTable .tvFirst {
+:where(.tvScores) .tvTable .tvFirst {
   background: #ffda73;
   border-radius: 1cqw;
 }
-.tvTable .tvState {
+:where(.tvScores) .tvTable .tvState {
   font-size: 0.86em;
   color: #68495a;
 }
-.tvTable strong {
+:where(.tvScores) .tvTable strong {
   color: #992923;
   text-align: right;
 }
@@ -247,55 +245,6 @@
 .tvPacked .tvTable li.tvColumn {
   border-top: none;
 }
-.tvFinal .tvFeature ol {
-  grid-template-columns: repeat(auto-fit, minmax(30%, 1fr));
-  align-items: end;
-  gap: 0;
-}
-.tvFinal .tvFeature li {
-  grid-template-columns: minmax(0, auto) auto;
-  grid-template-areas: 'bird bird' 'name name' 'score status';
-  gap: 0.15cqw 0.9cqw;
-}
-.tvFinal:not(.tvShared) .tvFeature li:first-child:nth-last-child(3) {
-  grid-column: 2;
-  grid-row: 1;
-}
-.tvFinal .tvFeature canvas {
-  width: auto;
-  height: 9.7cqw;
-}
-.tvFinal .tvFeature .tvFirst canvas {
-  height: 12.7cqw;
-}
-.tvFinal .tvFeature :is(.tvName, strong) {
-  font-size: 2.65cqw;
-}
-.tvFinal .tvFeature .tvFirst :is(.tvName, strong, .tvState) {
-  font-size: 3.1cqw;
-  color: var(--gold);
-}
-.tvFinal .tvFeature li .tvState {
-  font-size: 2.2cqw;
-  align-self: center;
-}
-.tvFinal .tvTable canvas {
-  height: 5cqw;
-}
-.tvFinal .tvTable li {
-  min-height: 5.6cqw;
-}
-.tvFinal.tvPacked .tvTable li {
-  min-height: 4.45cqw;
-}
-.tvFinal.tvPacked .tvTable canvas {
-  height: 4.1cqw;
-}
-.tvFinal .tvTable .tvState svg {
-  width: 3.65cqw;
-  height: 3.65cqw;
-}
-
 @media (max-aspect-ratio: 1/1) {
   .tvScores {
     gap: 3cqw;
@@ -307,24 +256,24 @@
   #board .tvScores h1 {
     font-size: 5.5cqw;
   }
-  .tvScores:not(.tvFinal) .tvFeature li {
+  .tvScores .tvFeature li {
     grid-template-areas: 'bird' 'name' 'score' 'status';
     grid-template-columns: minmax(0, 1fr);
   }
-  .tvFeature canvas {
+  :where(.tvScores) .tvFeature canvas {
     width: 20cqw;
   }
-  .tvFeature .tvName {
+  :where(.tvScores) .tvFeature .tvName {
     font-size: 4.25cqw;
   }
-  .tvFeature strong {
+  :where(.tvScores) .tvFeature strong {
     font-size: 5.8cqw;
   }
-  .tvFeature .tvState {
+  :where(.tvScores) .tvFeature .tvState {
     font-size: 3.5cqw;
     min-height: 5.5cqw;
   }
-  .tvFeature svg {
+  :where(.tvScores) .tvFeature svg {
     width: 5.5cqw;
     height: 5.5cqw;
   }
@@ -334,29 +283,8 @@
   .tvGap small {
     font-size: 3.4cqw;
   }
-  .tvFinal .tvFeature li canvas {
-    height: 15cqw;
-  }
-  .tvFinal .tvFeature .tvFirst canvas {
-    height: 20cqw;
-  }
-  .tvFinal .tvFeature li {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'bird' 'name' 'score' 'status';
-    row-gap: 0.65cqw;
-    padding-inline: 0.7cqw;
-  }
-  .tvScores.tvFinal .tvFeature li :is(.tvName, strong) {
-    font-size: 4cqw;
-  }
-  .tvScores.tvFinal .tvFeature .tvLongName .tvName {
-    font-size: 3.6cqw;
-  }
   #board .tvScores h1.tvLongTitle {
     font-size: 4.1cqw;
-  }
-  .tvScores.tvFinal .tvFeature li .tvState {
-    font-size: 3.4cqw;
   }
 }
 /* On portrait tablets the course code can sit level with fullscreen. */
@@ -372,8 +300,7 @@
     padding-inline: 2cqw;
     border-radius: 4cqw;
   }
-  .tvScores .tvTable li,
-  .tvScores.tvFinal .tvTable li {
+  .tvScores .tvTable li {
     min-height: min(10.2cqw, 5.55dvh);
     font-size: 3.75cqw;
     grid-template-columns: 6% 12% minmax(0, 1fr) auto 24%;
@@ -383,8 +310,7 @@
   .tvScores .tvTable li.tvColumn {
     border-top: 1px dashed #ce985b;
   }
-  .tvScores .tvTable canvas,
-  .tvScores.tvFinal .tvTable canvas {
+  .tvScores .tvTable canvas {
     height: min(9cqw, 5dvh);
   }
   .tvScores .tvTable :is(strong, .tvRank) {
@@ -399,9 +325,5 @@
   .tvScores .tvTable .tvState svg {
     width: 4.35cqw;
     height: 4.35cqw;
-  }
-  .tvFinal .tvTable .tvState svg {
-    width: 6.5cqw;
-    height: 6.5cqw;
   }
 }

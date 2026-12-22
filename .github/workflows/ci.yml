@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
   workflow_call:
+    outputs:
+      download:
+        description: Artifact ID of the combined ZIP tested for this deployment
+        value: ${{ jobs.check.outputs.download }}
 
 permissions: {}
 
@@ -14,7 +18,13 @@ concurrency:
 
 jobs:
   check:
-    name: Check the game
+    # A Pages promotion and a main push check the same SHA. Each needs
+    # its own required status so one success cannot stand in for the other.
+    name: >-
+      ${{ github.event_name == 'pull_request' && format('Check PR into {0}', github.base_ref) ||
+          github.ref == 'refs/heads/main' && 'Check main' || 'Check the game' }}
+    outputs:
+      download: ${{ steps.save.outputs.artifact-id }}
     permissions:
       contents: read
     runs-on: ubuntu-24.04
@@ -39,3 +49,15 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
       - name: Play the built game in Chromium
         run: npm run test:browser
+      - name: Build and play Family Race in Chromium
+        run: npm run test:family
+      - name: Keep the tested download for this Pages deployment
+        if: github.repository == 'LiamMacP/dont-get-stuffed' && github.ref == 'refs/heads/gh-pages'
+        id: save
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: download-${{ github.run_attempt }}
+          path: dist/Dont-Get-Stuffed.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
