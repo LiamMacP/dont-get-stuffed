@@ -1,17 +1,5 @@
-// These drawings use the canvas helpers in the packaged game's classic script.
-declare let c: CanvasRenderingContext2D;
-declare function sprite(w: number, h: number, draw: () => void, density?: number): HTMLCanvasElement;
-declare function hollySprig(x: number, y: number, scale: number): void;
-declare function twinkle(x: number, y: number, size: number, colour?: string): void;
-declare function turkey(
-  x: number,
-  y: number,
-  scale: number,
-  look: number,
-  phase: number,
-  time: number,
-  pose: 'idle' | 'win',
-): void;
+import { c, useContext, sprite, hollySprig, twinkle } from '../rendering/canvas.ts';
+import { turkey } from '../rendering/turkey.ts';
 
 export function finishTurkey(look: number, winner: boolean, featured: boolean) {
   const bird = sprite(
@@ -73,14 +61,14 @@ export function paintTurkey(canvas: HTMLCanvasElement, look: number, time?: numb
       canvas.width = 520;
       canvas.height = 496;
     }
-    c = canvas.getContext('2d')!;
+    useContext(canvas.getContext('2d')!);
     c.setTransform(2, 0, 0, 2, 0, 0);
     c.lineCap = c.lineJoin = 'round';
     c.clearRect(0, 0, 260, 248);
     if (time === undefined) turkey(138, 230, 1, look, 0.35, 0.3, 'idle');
     else turkey(150, 242, 1.12, look, time * 1.3 + index * 1.2, time + index * 0.75, 'idle');
   } finally {
-    c = previous;
+    useContext(previous);
   }
 }
 

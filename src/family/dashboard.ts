@@ -1,13 +1,10 @@
+import { icon } from '../ui/dom.ts';
+import { show } from '../ui/screen.ts';
 import { createStandings, type Race, type Runner } from './standings.ts';
 import { updateStartingLine } from './starting-line.ts';
 import { mountPodium } from './snow-podium.ts';
 import { paintTurkey } from './art.ts';
 import './dashboard.css';
-
-// The release loads the game first, then the Family Race client as classic scripts.
-// Reuse its screen lifecycle, artwork and equipped turkey renderer.
-declare function show(screen: 'lobby', html: string, announcement: string): void;
-declare function icon(name: 'heart'): string;
 
 type Render = (
   race: Race,

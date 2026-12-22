@@ -1,13 +1,12 @@
 import { holly, lights, paintTurkey } from './art.ts';
 import './starting-line.css';
 
-declare const reduced: boolean;
-declare const steady: boolean;
-declare function icon(name: 'biscuit' | 'tick' | 'clock'): string;
+import { reduced, view } from '../session.ts';
+import { icon, village } from '../ui/dom.ts';
 
 const portraits = new WeakSet<HTMLCanvasElement>();
 
-// The release replaces a row when its name or outfit changes. Read the
+// The lobby replaces a row when its name or outfit changes. Read the
 // current canvases on each idle frame and stop when show() clears the board.
 function idle(rows: HTMLElement) {
   let last = 0;
@@ -44,7 +43,7 @@ function mount(rows: HTMLElement, tv: boolean) {
   const line = document.createElement('section');
   line.className = 'startingLine';
   line.setAttribute('aria-label', 'Family lobby');
-  line.style.setProperty('--village', 'url("' + document.getElementById('village')!.dataset.src + '")');
+  line.style.setProperty('--village', 'url("' + village.src + '")');
   line.innerHTML =
     '<header><h1>Family Race</h1><div class="lineSummary">' +
     icon('biscuit') +
@@ -100,7 +99,7 @@ export function updateStartingLine(tv: boolean) {
   line.classList.toggle('lineFullRoom', count === 12);
   line.classList.toggle('lineCrowded', count > 5);
   if (!count) return;
-  if (!reduced && !steady && !rows.dataset.animating) idle(rows);
+  if (!reduced && !view.steady && !rows.dataset.animating) idle(rows);
   rows.style.setProperty('--wide', String(wide));
   rows.style.setProperty('--tall', String(tall));
   rows.style.setProperty('--tiers', String(Math.ceil(count / tall)));

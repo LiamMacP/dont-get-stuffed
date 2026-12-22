@@ -1,8 +1,7 @@
+import { icon } from '../ui/dom.ts';
 import { finishTurkey, winnerStars } from './art.ts';
 import { createStandings, type Race, type Runner } from './standings.ts';
 import './snow-podium.css';
-
-declare function icon(name: 'biscuit'): string;
 
 // Allow an especially wide nickname, course or score to shrink within its
 // own column. Watch both widths so the result survives a font load or rotation.
