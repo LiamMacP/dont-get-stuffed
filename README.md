@@ -139,6 +139,10 @@ To update a running lobby, stop the old host, start the rebuilt `host.cjs` and r
 
 Run `npm run check` before opening a pull request. [CI](.github/workflows/ci.yml) runs the same checks and tests both builds in Chromium on pull requests, pushes to `main` and before each Pages release.
 
+GitHub requires **Check PR into main** on the current base before merging a change. To promote `main` to `gh-pages`, both **Check main** and **Check PR into gh-pages** must pass on the commit being released. Keep these names in sync with the repository rulesets. The two checks have distinct names so a successful push cannot mask a failed release PR.
+
+[Retry timed-out CI](.github/workflows/retry-check.yml) gives a timed-out PR or `main` check one fresh runner while the commit is current. The merge stays blocked until the checks pass. A second timeout, a manual cancellation or a test failure requires investigation and a manual rerun or a new commit. Deployment and rollback follow their own workflow.
+
 | Command | What it does |
 | --- | --- |
 | `npm run typecheck` | Check the TypeScript source and Vite configuration in strict mode. |
