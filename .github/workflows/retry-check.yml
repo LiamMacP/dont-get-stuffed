@@ -1,0 +1,42 @@
+name: Retry timed-out CI
+
+on:
+  workflow_run:
+    workflows: [Continuous Integration]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    name: Retry a timed-out check once
+    if: >-
+      ${{ github.repository == 'LiamMacP/dont-get-stuffed' &&
+          github.event.workflow_run.run_attempt == 1 &&
+          contains(fromJSON('["timed_out", "cancelled", "failure"]'), github.event.workflow_run.conclusion) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      # workflow_run is privileged. Use only the default branch's script,
+      # never a PR checkout, dependency installation or downloaded artifact.
+      - name: Check out the trusted retry script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Check GitHub's timeout record and retry the current revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node scripts/retry-check.mjs
