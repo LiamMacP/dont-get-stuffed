@@ -30,7 +30,7 @@ import {
   useContext,
 } from './canvas.ts';
 import { type Run, Chase } from '../engine/chase.ts';
-import { snowBridge, washing, gift, cue, starCookie, heartCarrot } from './props.ts';
+import { snowBridge, washing, gift, cue, starCookie, heartCarrot, bonusStar } from './props.ts';
 import { RouteArt } from './routes.ts';
 import { main, $ } from '../ui/dom.ts';
 import { backdrop, snowfall } from './scenery.ts';
@@ -98,12 +98,12 @@ function drawTrack(r: Run, dist: number, extra: number) {
       c.globalAlpha = 1;
     }
   }
-  if (r.carrot) {
-    const { y } = r.carrot,
-      x = r.carrot.x - (930 * extra) / r.flightTime,
-      t = reduced ? 0 : r.time;
-    c.globalAlpha = clamp((x - X + 215) / 115, 0, 1);
-    heartCarrot(trackX(x - X), F - y, t);
+  if (r.minuteReward) {
+    const { type, x, y } = r.minuteReward;
+    const dx = x - X - (930 * extra) / r.flightTime;
+    const drawReward = type === 'star' ? bonusStar : heartCarrot;
+    c.globalAlpha = clamp((dx + 215) / 115, 0, 1);
+    drawReward(trackX(dx), F - y, reduced ? 0 : r.time);
     c.globalAlpha = 1;
   }
 }

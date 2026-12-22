@@ -25,7 +25,8 @@ export function showHelp() {
       row(
         'gift',
         'Jump over anything on the snow',
-        (touch ? 'Swipe up or tap right.' : 'Press ↑, W or Space.') + ' Watch for runaway sleighs!',
+        (touch ? 'Swipe up or tap right.' : 'Press ↑, W or Space.') +
+          ' Lose a heart? The gold ring protects you for one second.',
       ) +
       row(
         'line',
@@ -36,17 +37,17 @@ export function showHelp() {
       row(
         'cookie',
         'Collect star biscuits',
-        'Gold counts as one, icy blue as three. Get 10 points per biscuit and 1 per metre.',
+        'Small gold stars count as one, icy blue as three. Get 10 points per biscuit and 1 per metre.',
       ) +
       row(
         'power',
         'Jump onto a bridge or zip underneath',
-        'Pick a shield to block one hit or a magnet to pull in biscuits for 8 seconds.',
+        'A shield blocks one hit. A magnet pulls in small stars for 8 seconds.',
       ) +
       row(
-        'carrot',
-        'Win back a heart',
-        'Lose a heart? The gold ring protects you for one second. Jump for a carrot every minute.',
+        'minute',
+        'Jump every minute',
+        'Catch a carrot to win back a heart. Got all three? The ×5 star gives you five biscuits.',
       ) +
       '<div class="actions">' +
       action('try', 'Try tutorial', 'book') +
@@ -86,7 +87,7 @@ export function promptLesson(step: number) {
       : 'Jump the present';
   const touch = matchMedia('(pointer:coarse)').matches;
   $('lessonHint').textContent = done
-    ? 'Lose all three hearts and the chef catches you. Jump for a carrot each minute to win one back!'
+    ? 'Lose all three hearts and you’re caught! Each minute, jump for a carrot to heal or a ×5 star at full health.'
     : touch
       ? step
         ? 'Swipe down or tap left. Hold for longer lines.'

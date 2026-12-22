@@ -40,14 +40,14 @@ export type Fork = {
   up?: boolean;
   lip?: number;
 };
-export type Carrot = { born: number; x: number; y: number };
+export type MinuteReward = { type: 'carrot' | 'star'; born: number; x: number; y: number };
 export type ChaseEvent =
   | ['jump' | 'land' | 'caught']
   | ['hit' | 'block' | 'clear', Obstacle]
   | ['cookie', Cookie]
   | ['power', Power]
   | ['route', number]
-  | ['carrot' | 'heal', Carrot];
+  | ['carrot' | 'star' | 'heal' | 'bonus', MinuteReward];
 export type Emit = (...event: ChaseEvent) => void;
 export const DECK = 158;
 // Presentation is the only mode difference. A seed and the same inputs

@@ -1,6 +1,6 @@
 import { useContext, c, group, end, shadow, sin } from './canvas.ts';
 import { reduced, timing } from '../session.ts';
-import { gift, washing, starCookie, powerBadge, heartCarrot } from './props.ts';
+import { gift, washing, starCookie, powerBadge, heartCarrot, bonusStar } from './props.ts';
 import { Chase } from '../engine/chase.ts';
 import { turkey } from './turkey.ts';
 import { main, board } from '../ui/dom.ts';
@@ -24,9 +24,12 @@ export function paintPreview() {
     } else if (cv.dataset.prop === 'power') {
       powerBadge('magnet', 49, 74, 103);
       powerBadge('shield', 127, 56, 102);
-    } else if (cv.dataset.prop === 'carrot') {
-      group(90, 64, 0, 0.91);
+    } else if (cv.dataset.prop === 'minute') {
+      group(44, 71, 0, 0.68);
       heartCarrot(0, 0, t, 66);
+      end();
+      group(124, 58, 0, 0.52);
+      bonusStar(0, 0, t);
       end();
     } else {
       shadow(119, 191, 110, 11);

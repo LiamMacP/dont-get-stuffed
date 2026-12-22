@@ -76,12 +76,10 @@ test('a numeric course survives sharing, while invalid course codes are rejected
   }
 });
 
-test('a ten-minute chase discards passed obstacles and pickups at full speed', () => {
-  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+function playUntil(run, seconds, emit = () => {}) {
   let previous;
   let peak = 0;
-  const ignore = () => {};
-  while (!run.ended && run.time < 600) {
+  while (!run.ended && run.time < seconds) {
     // Sample the course at 60 Hz and use normal inputs to stay in the chase.
     const next = run.track.find((item) => item.action && !item.done && item.t >= run.time);
     if (next && next !== previous && next.t - run.time <= (next.action === 'jump' ? 0.39 : 0.32)) {
@@ -89,13 +87,82 @@ test('a ten-minute chase discards passed obstacles and pickups at full speed', (
       previous = next;
     }
     if (run.held && run.time >= previous.t + 0.18) Chase.release(run, 'slide');
-    Chase.tick(run, ignore);
-    Chase.tick(run, ignore);
+    Chase.tick(run, emit);
+    Chase.tick(run, emit);
     peak = Math.max(peak, run.track.length);
   }
-  assert.equal(run.time, 600);
+  assert.equal(run.time, seconds);
+  return peak;
+}
+
+test('a ten-minute chase discards passed obstacles and pickups at full speed', () => {
+  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+  const peak = playUntil(run, 600);
   assert.ok(run.safe > 450);
   assert.ok(peak < 64, `Retained ${peak} track items`);
+});
+
+test('jumping for the minute star at full health earns five biscuits and 50 points', () => {
+  // PINE gives a shield at the last fork, so the two low biscuits stay on the ground.
+  const run = Chase.newRun(Chase.course('PINE'), 0);
+  playUntil(run, 60.5);
+  assert.equal(run.hp, 3);
+  const { cookies, score, metres } = Chase.result(run);
+  const { midair } = run.feats;
+  Chase.press(run, 'jump');
+  playUntil(run, 61.2);
+  assert.equal(run.cookies - cookies, 5);
+  assert.equal(run.score - score - (run.metres - metres), 50);
+  assert.equal(run.feats.midair - midair, 1);
+  assert.equal(run.hp, 3);
+  assert.equal(run.heartsWon, 0);
+  assert.ok(run.shield);
+});
+
+test('the minute reward switches from a carrot to a star after a full recovery', () => {
+  const run = Chase.newRun(Chase.course('SPROUT', false), 0);
+  const offers = [];
+  function record(kind) {
+    if (kind === 'carrot' || kind === 'star') offers.push([run.time, kind]);
+  }
+  run.hp = 2;
+  playUntil(run, 60.5, record);
+  Chase.press(run, 'jump');
+  playUntil(run, 61.2, record);
+  assert.equal(run.hp, 3);
+  assert.equal(run.heartsWon, 1);
+  playUntil(run, 120.5, record);
+  const before = run.cookies;
+  Chase.press(run, 'jump');
+  playUntil(run, 121.2, record);
+  assert.deepEqual(offers, [
+    [60, 'carrot'],
+    [120, 'star'],
+  ]);
+  assert.equal(run.cookies - before, 5);
+  assert.equal(run.heartsWon, 1);
+});
+
+test('the magnet still collects both low biscuits, but only a jump catches the minute star', () => {
+  for (const jump of [false, true]) {
+    const run = Chase.newRun(Chase.course('SPROUT'), 0);
+    playUntil(run, 60.5);
+    assert.ok(run.magnetEndTick > run.ticks);
+    const { cookies } = run;
+    const { chain, magnetic } = run.feats;
+    if (jump) Chase.press(run, 'jump');
+    playUntil(run, 61.2);
+    assert.equal(run.cookies - cookies, jump ? 7 : 2);
+    assert.equal(run.feats.magnetic - magnetic, 2);
+    assert.equal(run.feats.chain - chain, jump ? 3 : 2);
+    assert.equal(run.minuteReward, null);
+  }
+});
+
+test('practice never offers a minute reward', () => {
+  const run = Chase.newRun(Chase.course('PINE'), 0, true);
+  playUntil(run, 60);
+  assert.equal(run.minuteReward, null);
 });
 
 test('the lower SPROUT route forces a slide and the magnet lasts exactly eight seconds', () => {

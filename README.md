@@ -76,6 +76,8 @@ Open [the game on this computer](http://127.0.0.1:8000/). Press **Ctrl+C** to st
 
 Jump with ↑, W or Space. Slide with ↓ or S. On a phone, swipe up or down, or tap the buttons. Hold Slide for longer obstacles.
 
+Every minute, jump for a flying reward. With three hearts, catch the **×5 star** for five biscuits (50 points). If you're missing a heart, catch the carrot to win one back. A magnet can collect the two low biscuits, but you still need to jump for the flying reward.
+
 After losing a heart, the gold ring protects you for one second. Another hit during that second still breaks your streak. You can keep collecting biscuits.
 
 If the chase stutters, the game lowers its drawing resolution. If frames keep dropping, it can also switch on **Performance mode** for this visit. The scenery stays still and there are fewer effects. The chase speed and scoring stay the same. In solo play, choose **Pause → Performance mode** to turn it on or off yourself. Your browser remembers that choice.

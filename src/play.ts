@@ -40,9 +40,19 @@ function signal(...[kind, o]: ChaseEvent) {
     $('announce').textContent = 'Shield used. All your hearts are safe.';
   } else if (kind === 'route') {
     $('announce').textContent = Chase.routes[o].name;
-  } else if (kind === 'carrot') {
-    AudioGame.sfx('carrot');
-    $('announce').textContent = timeLabel(run.time) + '. Jump for the carrot to win back a heart!';
+  } else if (kind === 'carrot' || kind === 'star') {
+    AudioGame.sfx('minute');
+    const prompt =
+      kind === 'star'
+        ? 'Jump for the star to collect ' + Chase.BONUS_BISCUITS + ' biscuits!'
+        : 'Jump for the carrot to win back a heart!';
+    $('announce').textContent = timeLabel(run.time) + '. ' + prompt;
+  } else if (kind === 'bonus') {
+    const points = Chase.BONUS_BISCUITS * 10;
+    burst(trackX(o.x - X), F - o.y, 'star', 12);
+    AudioGame.sfx('power');
+    pop('+' + points + ' pts', X + 165, F - run.y - 190);
+    $('announce').textContent = Chase.BONUS_BISCUITS + ' bonus biscuits! ' + points + ' points.';
   } else if (kind === 'heal') {
     burst(trackX(o.x - X), F - o.y, 'star', 6);
     AudioGame.sfx('heal');
