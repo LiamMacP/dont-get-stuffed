@@ -79,7 +79,7 @@ function drawTrack(r: Run, dist: number, extra: number) {
     }
   }
   const size = view.phoneZoom > 1 ? 0.95 : 1.08,
-    magnet = r.magnetEndTick > r.ticks;
+    magnet = Chase.timedPower(r) === 'magnet';
   const target = r.y + (Chase.isSliding(r) ? 35 : 72);
   for (const o of r.track) {
     if (o.done || o.type !== 'cookie') continue;
@@ -102,9 +102,10 @@ function drawTrack(r: Run, dist: number, extra: number) {
   if (r.minuteReward) {
     const { type, x, y } = r.minuteReward;
     const dx = x - X - (930 * extra) / r.flightTime;
-    const drawReward = type === 'star' ? bonusStar : heartCarrot;
+    const t = reduced ? 0 : r.time;
     c.globalAlpha = clamp((dx + 215) / 115, 0, 1);
-    drawReward(trackX(dx), F - y, reduced ? 0 : r.time);
+    if (type === 'star') bonusStar(trackX(dx), F - y, t, Chase.bonusBiscuits(r));
+    else heartCarrot(trackX(dx), F - y, t);
     c.globalAlpha = 1;
   }
 }

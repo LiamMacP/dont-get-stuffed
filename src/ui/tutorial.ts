@@ -42,12 +42,12 @@ export function showHelp() {
       row(
         'power',
         'Jump onto a bridge or zip underneath',
-        'A shield blocks one hit. A magnet pulls in small stars for 8 seconds.',
+        'A shield blocks one hit. Already shielded? Choose ×2 biscuits or a magnet that pulls in small stars. Both last 8 seconds.',
       ) +
       row(
         'minute',
         'Jump every minute',
-        'Catch a carrot to win back a heart. Got all three? The ×5 star gives you five biscuits.',
+        'Catch a carrot to win back a heart. Got all three? The star gives you 5 biscuits, or 10 with ×2.',
       ) +
       '<div class="actions">' +
       action('try', 'Try tutorial', 'book') +

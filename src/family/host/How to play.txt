@@ -69,7 +69,9 @@ Connect the host computer to a TV and choose **Host only** to keep race controls
 
 After losing a heart, the gold ring protects you for one second. Another hit during that second breaks your streak but costs no heart or shield.
 
-Every minute, jump for the flying reward. Catch a carrot to win back a heart or, at full health, a ×5 star worth five biscuits.
+Jump onto a bridge or stay low to choose a reward. A shield blocks one hit. If you already have a shield, its route doubles biscuits for 8 seconds and you keep your shield. The other route offers a magnet that pulls in small stars for 8 seconds.
+
+Every minute, jump for the flying reward. Catch a carrot to win back a heart or, at full health, a star worth five biscuits (ten while ×2 is active).
 
 Jump over gifts and slide under hanging obstacles. Use the arrow keys, swipe up or down, or tap the on-screen buttons. The two downward chevrons on the North Pole gate mean slide underneath. Hold Slide for longer rows. Every metre earns one point and every biscuit earns ten. Highest score wins, with shared places for a tie.
 

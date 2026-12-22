@@ -75,11 +75,10 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
       c.globalAlpha = 1;
     } else {
       if (r.shield) powerBadge('shield', 184, 73, 56);
-      const left = Math.ceil((r.magnetEndTick - r.ticks) * Chase.STEP);
-      if (left > 0) {
+      if (powerSeconds > 0 && r.power) {
         const x = r.shield ? 242 : 184;
-        powerBadge('magnet', x, 73, 56);
-        textAt(left + 's', x + 28, 73, 29, paper, night, 5, 'left');
+        powerBadge(r.power, x, 73, 56);
+        textAt(powerSeconds + 's', x + 28, 73, 29, paper, night, 5, 'left');
       }
     }
   }
@@ -162,14 +161,15 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
     record: boolean,
     hp: number,
     shield: boolean,
-    magnet: number,
+    power: Run['power'],
+    powerSeconds: number,
     second: number,
     pace: number,
     healing: boolean;
   function draw(r: Run) {
     const seconds = Math.floor(r.time),
       speed = Math.floor(r.pace * 10);
-    const left = Math.max(0, Math.ceil((r.magnetEndTick - r.ticks) * Chase.STEP));
+    const left = Math.max(0, Math.ceil((r.powerEndTick - r.ticks) * Chase.STEP));
     const pulse = r.time - r.healedAt < 1.65;
     const samePlayer =
       !hudDirty &&
@@ -178,7 +178,8 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
       playerName === game.nickname &&
       hp === r.hp &&
       shield === r.shield &&
-      left === magnet;
+      power === r.power &&
+      left === powerSeconds;
     const isRecord = game.bestToBeat > 0 && r.score > game.bestToBeat;
     const sameScore = !hudDirty && points === r.score && cookies === r.cookies;
     const sameDetails =
@@ -207,7 +208,8 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
     record = isRecord;
     hp = r.hp;
     shield = r.shield;
-    magnet = left;
+    power = r.power;
+    powerSeconds = left;
     second = seconds;
     pace = speed;
     healing = pulse;

@@ -57,8 +57,9 @@ export function paintPreview(frameTime?: number) {
       starCookie(50, 73, t, 1.36);
       starCookie(126, 55, t, 1.29, true);
     } else if (cv.dataset.prop === 'power') {
-      powerBadge('magnet', 49, 74, 103);
-      powerBadge('shield', 127, 56, 102);
+      powerBadge('magnet', 45, 82, 94);
+      powerBadge('shield', 90, 42, 94);
+      powerBadge('double', 135, 82, 94);
     } else if (cv.dataset.prop === 'minute') {
       group(44, 71, 0, 0.68);
       heartCarrot(0, 0, t, 66);

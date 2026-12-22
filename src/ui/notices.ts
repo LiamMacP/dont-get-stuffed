@@ -7,6 +7,8 @@ import { Scores, game } from '../session.ts';
 // Only change the DOM on a new notice. Route choices take priority and the
 // queue uses chase time so pauses never eat a medal or skip a fork.
 const trailNews = $('trailNews');
+const offer = { shield: 'a shield', magnet: 'a magnet', double: 'double biscuits' };
+const pickup = { shield: 'Shield · 1 hit', magnet: 'Magnet · 8s', double: 'Double biscuits · 8s' };
 let notices: {
   watch: ReturnType<typeof Medals.watch>;
   next: number;
@@ -14,6 +16,7 @@ let notices: {
   kind: string;
   displayedAt: number;
   powerAt: number;
+  forkShield?: boolean;
 } | null = null;
 export function resetNotices() {
   notices = null;
@@ -48,32 +51,35 @@ export function updateNotices(r: Run) {
   n.watch.check(r);
   if (Chase.finishing(r)) return;
   if (r.fork && r.fork.time - r.time <= 2.18) {
-    if (n.kind === 'fork') return;
+    if (n.kind === 'fork' && n.forkShield === r.shield) return;
+    n.forkShield = r.shield;
     if (n.kind === 'prize' && r.time - n.displayedAt < 0.9) n.next--;
     n.kind = 'fork';
     n.until = r.fork.time;
     const high = Chase.routes[r.fork.high].name,
-      low = Chase.routes[r.fork.low].name;
+      low = Chase.routes[r.fork.low].name,
+      topPower = Chase.bridgePower(r, r.fork, true),
+      bottomPower = Chase.bridgePower(r, r.fork, false);
     trailNews.innerHTML =
       '<div class="routeFork"><span>' +
       icon('up') +
       high +
-      icon(r.fork.topPower) +
+      icon(topPower) +
       '</span>' +
       '<span>' +
       icon('down') +
       low +
-      icon(r.fork.bottomPower) +
+      icon(bottomPower) +
       '</span></div>';
     $('announce').textContent =
       'Jump for ' +
       high +
-      ' and a ' +
-      r.fork.topPower +
+      ' and ' +
+      offer[topPower] +
       ', or stay low for ' +
       low +
-      ' and a ' +
-      r.fork.bottomPower +
+      ' and ' +
+      offer[bottomPower] +
       '.';
     trailNews.hidden = false;
     return;
@@ -84,15 +90,11 @@ export function updateNotices(r: Run) {
     trailNews.innerHTML = '<div class="arrival">' + icon('flag') + Chase.routes[r.route].name + '</div>';
     return;
   }
-  if (n.powerAt !== r.powerAt) {
+  if (r.power && n.powerAt !== r.powerAt) {
     n.powerAt = r.powerAt;
     n.kind = 'power';
     n.until = r.time + 1.5;
-    trailNews.innerHTML =
-      '<div class="arrival">' +
-      icon(r.power) +
-      (r.power === 'shield' ? 'Shield · 1 hit' : 'Magnet · 8s') +
-      '</div>';
+    trailNews.innerHTML = '<div class="arrival">' + icon(r.power) + pickup[r.power] + '</div>';
     trailNews.hidden = false;
     return;
   }

@@ -53,8 +53,9 @@ const starArt = [false, true].map((iced) =>
   }),
 );
 const powerArt = {
-  magnet: lazySprite(110, 110, () => bakePower(true), 1.5),
-  shield: lazySprite(110, 110, () => bakePower(false), 1.5),
+  magnet: lazySprite(110, 110, () => bakePower('magnet'), 1.5),
+  shield: lazySprite(110, 110, () => bakePower('shield'), 1.5),
+  double: lazySprite(110, 110, () => bakePower('double'), 1.5),
 };
 const bridgeArt = lazySprite(256, 172, bakeBridge, 1.5);
 export function starCookie(x: number, y: number, t = 0, sc = 1, iced = false) {
@@ -100,25 +101,22 @@ function bakeBiscuit(iced: boolean) {
     end();
   }
 }
-function bakePower(magnet: boolean) {
+function bakePower(kind: Power) {
   c.translate(55, 55);
+  const [halo, rim, top, middle, bottom] = {
+    magnet: ['#ffb22a00', '#f39417', '#ffde50', '#ffe7ac', '#ffae39'],
+    shield: ['#5deeff00', '#2697cf', '#69f4ff', '#efffff', '#61c6fb'],
+    double: ['#df93ff00', '#702cc6', '#efb0ff', '#c477ff', '#8131db'],
+  }[kind];
   const glow = c.createRadialGradient(0, 0, 33, 0, 0, 55);
   glow.addColorStop(0, '#ffffcb');
-  glow.addColorStop(1, magnet ? '#ffb22a00' : '#5deeff00');
+  glow.addColorStop(1, halo);
   oval(0, 0, 55, 55, glow);
-  oval(0, 1, 39, 39, magnet ? '#f39417' : '#2697cf', night, 3.8);
-  oval(
-    0,
-    -2,
-    36,
-    36,
-    magnet
-      ? grad(-35, 31, '#ffde50', '#ffe7ac', '#ffae39')
-      : grad(-35, 31, '#69f4ff', '#efffff', '#61c6fb'),
-    '#fffbd7',
-    3.6,
-  );
-  if (magnet) {
+  oval(0, 1, 39, 39, rim, night, 3.8);
+  oval(0, -2, 36, 36, grad(-35, 31, top, middle, bottom), '#fffbd7', 3.6);
+  if (kind === 'double') {
+    textAt('×2', 0, 0, 48, '#ffec82', night, 6);
+  } else if (kind === 'magnet') {
     group(0, -2, 0.38);
     art(
       'M-24 -21 H-9 V2 A9 9 0 0 0 9 2 V-21 H24 V2 A24 24 0 0 1 -24 2Z',
@@ -200,9 +198,9 @@ export function snowBridge(r: Run, dist: number) {
   if (x > W + 75) return;
   const bob = reduced ? 0 : 4 * sin(r.time * 6);
   if (r.bridge && !b.up) c.globalAlpha = 0.38;
-  powerBadge(b.topPower, x, top - 64 + bob, 115);
+  powerBadge(Chase.bridgePower(r, b, true), x, top - 64 + bob, 115);
   c.globalAlpha = r.bridge && b.up ? 0.38 : 1;
-  powerBadge(b.bottomPower, x, F - 49 + bob, 111);
+  powerBadge(Chase.bridgePower(r, b, false), x, F - 49 + bob, 111);
   c.globalAlpha = 1;
 }
 export function gift(x: number, y: number, style = 0, layers = Chase.gifts[1]) {
@@ -311,11 +309,11 @@ function longJohns(green: number) {
     end();
   }
 }
-export function bonusStar(x: number, y: number, t: number) {
+export function bonusStar(x: number, y: number, t: number, value = Chase.BONUS_BISCUITS) {
   group(x, y + 3 * sin(t * 7));
   starCookie(0, 0, t, 2.75);
   group(62, 61, -0.1);
-  textAt('×' + Chase.BONUS_BISCUITS, 0, 0, 62, '#ffeb7c', night, 10);
+  textAt('×' + value, 0, 0, 62, '#ffeb7c', night, 10);
   end();
   end();
 }

@@ -78,7 +78,9 @@ In solo play, choose **Endless** (the default) or **Escape** in Kids or Classic.
 
 Jump with ↑, W or Space. Slide with ↓ or S. On a phone, swipe up or down, or tap the buttons. Hold Slide for longer obstacles.
 
-Every minute, jump for a flying reward. With three hearts, catch the **×5 star** for five biscuits (50 points). If you're missing a heart, catch the carrot to win one back. A magnet can collect the two low biscuits, but you still need to jump for the flying reward.
+Jump onto a bridge or stay low to choose a reward. A shield blocks one hit. If you already have a shield, its route offers **×2 biscuits** for 8 seconds and you keep your shield. The other route offers a magnet that pulls in small stars for 8 seconds.
+
+Every minute, jump for a flying reward. With three hearts, catch the **×5 star** for five biscuits (50 points), or ten biscuits (100 points) while ×2 is active. If you're missing a heart, catch the carrot to win one back. A magnet can collect the two low biscuits, but you still need to jump for the flying reward.
 
 After losing a heart, the gold ring protects you for one second. Another hit during that second still breaks your streak. You can keep collecting biscuits.
 
