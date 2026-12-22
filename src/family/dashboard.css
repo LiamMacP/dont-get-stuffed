@@ -1,5 +1,4 @@
-/* Only the read-only TV race replaces the parchment lobby. The game
-   continues to paint the same Christmas village behind the display. */
+/* The read-only TV race and results sit over the game's Christmas village. */
 #stage #sheet:has(.tvScores) {
   background: linear-gradient(#09245733, #04143aa3 61%, #06183bee);
 }

@@ -117,19 +117,21 @@ Open the local URL Vite prints. Changes reload as you edit. Players need only a 
 | Starting a round, handling hits and saving the result | [round.ts](src/round.ts), [play.ts](src/play.ts) |
 | Outfits, medals, scores and Star passes | [src/progression/](src/progression/) |
 | Canvas drawings, camera layout and HUD | [src/rendering/](src/rendering/) |
-| Family Race TV dashboard and packaging | [src/family/](src/family/), [build-family.mjs](scripts/build-family.mjs) |
+| Family Race starting line, TV dashboard and packaging | [src/family/](src/family/), [build-family.mjs](scripts/build-family.mjs) |
 | Menus, controls, audio and styles | [src/ui/](src/ui/), [src/controls/](src/controls/), [src/audio/](src/audio/), [src/styles/](src/styles/) |
 | Illustrations, fonts, manifest and licence notices | [public/](public/) |
 
 **Treat `docs/` as generated output.** Run `npm run build` to type-check and replace it with the production site. Vite bundles the TypeScript and CSS and copies `public/` into the site. Run `npm run preview` to play that build locally. Include the updated `docs/` files with your source changes, including any removed bundles.
 
-### Build the Family Race dashboard
+### Build Family Race
 
 Run `npm run build:family` to create **`dist/Family-Race.zip`** and an unpacked copy in **`dist/Family Race/`**. The build downloads the [v0.4.3 release](https://github.com/LiamMacP/dont-get-stuffed/releases/tag/v0.4.3) and checks the ZIP's SHA-256 before updating the embedded browser assets. To build offline after installing dependencies, supply the original ZIP with `npm run build:family -- "/path/to/Dont-Get-Stuffed.zip"`.
 
-Start the updated host with `node "dist/Family Race/host.cjs" --open`. Open the printed TV address (`/live` or `/dashboard`) on a separate screen. The two leaders appear with their hearts and points gap. When three or more turkeys share first, the full table stays together. The results show biscuit totals and shared places.
+Start the updated host with `node "dist/Family Race/host.cjs" --open`. The host, players and TV share a snowy starting line with each turkey’s outfit, name and ready status. The host and TV show the join QR code while places are available. To change your outfit, choose **Unready** if necessary, then **Change turkey → Dress up**. Choose **Done → Save changes** to show everyone your new look.
 
-The server, lobby, host controls and multiplayer game come from that release. The dashboard build leaves the original ZIP and the solo site in `docs/` untouched.
+Open the printed TV address (`/live` or `/dashboard`) on a separate screen. During a race the two leaders appear with their hearts and points gap. When three or more turkeys share first, the full table stays together. The results show biscuit totals and shared places.
+
+This build updates the waiting lobby and TV standings. The release still handles connections, host controls and racing. The original ZIP and the solo site in `docs/` stay untouched.
 
 ## Contributing
 
@@ -142,7 +144,7 @@ Run `npm run check` before opening a pull request. [CI](.github/workflows/ci.yml
 | `npm run format` | Apply Prettier. Use `npm run format:check` to check without writing. |
 | `npm test` | Run the Node tests and compare every file in `docs/` with a fresh in-memory production build. |
 | `npm run test:browser` | Play a local build under a subdirectory in Chromium and test how the release check handles stale or missing files. |
-| `npm run test:family` | After `npm run build:family`, run the packaged host on loopback and test the spectator screens in Chromium. |
+| `npm run test:family` | After `npm run build:family`, run the packaged host on loopback and test the starting line, host controls and spectator screens in Chromium. |
 | `npm run test:live` | Compare the official site with `docs/`, play both modes and check that a score from the previous release still loads. |
 
 For a quick rules check while editing, run `node --test test/game.test.mjs test/motion.test.mjs test/progression.test.mjs`. These tests import the TypeScript directly. They cover both fork choices, hit recovery, frame timing, medals, leaderboards, saved outfits and Star pass transfers.

@@ -1,20 +1,12 @@
 import { createStandings, type Race, type Runner } from './standings.ts';
+import { updateStartingLine } from './starting-line.ts';
+import { paintTurkey } from './art.ts';
 import './dashboard.css';
 
 // The release loads the game first, then the Family Race client as classic scripts.
 // Reuse its screen lifecycle, artwork and equipped turkey renderer.
 declare function show(screen: 'lobby', html: string, announcement: string): void;
 declare function icon(name: 'heart' | 'biscuit'): string;
-declare let c: CanvasRenderingContext2D;
-declare function turkey(
-  x: number,
-  y: number,
-  scale: number,
-  look: number,
-  phase: number,
-  time: number,
-  pose: 'idle',
-): void;
 type Render = (
   race: Race,
   player: number | null,
@@ -24,20 +16,6 @@ type Render = (
 ) => void;
 type Options = { tv: boolean };
 type Factory = (options: Options) => Render;
-
-function paintTurkey(canvas: HTMLCanvasElement, look: number) {
-  const previous = c;
-  try {
-    canvas.width = 520;
-    canvas.height = 496;
-    c = canvas.getContext('2d')!;
-    c.scale(2, 2);
-    c.lineCap = c.lineJoin = 'round';
-    turkey(138, 230, 1, look, 0.35, 0.3, 'idle');
-  } finally {
-    c = previous;
-  }
-}
 
 function text(el: Element, value: string) {
   if (el.textContent !== value) el.textContent = value;
@@ -148,21 +126,22 @@ function mountDisplay() {
   };
 }
 
-// Only /live and /dashboard have tv set. Delegate the QR lobby, host and
-// player views to the release client, including all their controls.
+// The release still owns player identity, host controls, and all messages.
+// Only TV standings replace its board entirely.
 export default function withRaceDisplay(original: Factory, options: Options): Render {
-  if (!options.tv) return original(options);
-  let lobby: Render | undefined;
+  let render = original(options);
   let display: ReturnType<typeof mountDisplay> | undefined;
-  return (race, player, address, countdown) => {
-    if (race.phase === 'waiting') {
-      display = undefined;
-      lobby ??= original(options);
-      lobby(race, player, address, countdown);
-    } else {
-      lobby = undefined;
+  return (race, player, address, countdown, director) => {
+    if (options.tv && race.phase !== 'waiting') {
       display ??= mountDisplay();
       display(race, countdown);
+      return;
     }
+    if (display) {
+      render = original(options);
+      display = undefined;
+    }
+    render(race, player, address, countdown, director);
+    if (race.phase === 'waiting') updateStartingLine(options.tv);
   };
 }
