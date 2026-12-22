@@ -244,7 +244,7 @@ test(
   },
 );
 
-test('rejoining a race preserves recovery and both minute rewards', async (t) => {
+test('rejoining a race preserves recovery, double biscuits and both minute rewards', async (t) => {
   const room = await serve({ ip: '127.0.0.1', port: 0 });
   t.after(() => room.close());
   const browser = await chromium.launch();
@@ -301,15 +301,30 @@ test('rejoining a race preserves recovery and both minute rewards', async (t) =>
         ]
       : [[2 * frame, action]],
   );
+  const bridge = await rejoin(
+    'PINE',
+    51000,
+    3,
+    log.filter(([tick]) => tick < 51 / Chase.STEP),
+  );
+  await bridge.clock.runFor(200);
+  assert.equal(await bridge.locator('.routeFork span:last-child use[href="#i-double"]').count(), 1);
+  assert.match(await bridge.locator('#announce').textContent(), /stay low for .*double biscuits/);
+  await bridge.clock.runFor(2200);
+  assert.equal(await bridge.locator('#trailNews').textContent(), 'Double biscuits · 8s');
+
   for (const hp of [3, 2]) {
     // Skipping the first slide loses one heart.
     const page = await rejoin('PINE', 59900, hp, hp === 3 ? log : log.slice(2));
     const message = page.locator('#announce');
     await page.clock.runFor(600);
-    assert.match(await message.textContent(), hp === 3 ? /Jump for the star/ : /Jump for the carrot/);
+    assert.match(
+      await message.textContent(),
+      hp === 3 ? /Jump for the star to collect 10 biscuits/ : /Jump for the carrot/,
+    );
     await page.keyboard.press('ArrowUp');
     await page.clock.runFor(500);
-    assert.match(await message.textContent(), hp === 3 ? /5 bonus biscuits! 50 points/ : /3 hearts/);
+    assert.match(await message.textContent(), hp === 3 ? /10 bonus biscuits! 100 points/ : /3 hearts/);
   }
   assert.deepEqual(errors, []);
 });

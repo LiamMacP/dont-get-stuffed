@@ -32,6 +32,7 @@ import type {
 const HZ = 120,
   STEP = 1 / HZ,
   RECOVERY_TICKS = HZ,
+  POWER_TICKS = 8 * HZ,
   X = 378,
   FLOOR = 608,
   HP = 3,
@@ -73,7 +74,7 @@ function createRun(recipe: Course, player: number, practice: boolean, goal: Goal
     under: false,
     pickIndex: recipe.seed & 1,
     shield: false,
-    magnetEndTick: 0,
+    powerEndTick: 0,
     powerAt: -10,
     power: '' as Power | '',
     gifts: [] as Gift[],
@@ -152,6 +153,20 @@ function press(r: Run | null, type: Move) {
 function release(r: Run | null, type: Move) {
   if (r && type === 'slide') r.held = false;
 }
+// The course fixes the magnet lane. A hit on the approach can still change the other offer.
+function bridgePower(r: Run, bridge: Fork, up: boolean): Power {
+  if (up === bridge.magnetUp) return 'magnet';
+  return r.shield ? 'double' : 'shield';
+}
+function timedPower(r: Run) {
+  return r.ticks < r.powerEndTick ? r.power : '';
+}
+function biscuitValue(r: Run, value: number) {
+  return timedPower(r) === 'double' ? value * 2 : value;
+}
+function bonusBiscuits(r: Run) {
+  return biscuitValue(r, BONUS_BISCUITS);
+}
 function collectStar(r: Run, value: number) {
   const f = r.feats;
   r.cookies += value;
@@ -168,7 +183,7 @@ function checkMinuteReward(r: Run, o: MinuteReward, dx: number, emit: Emit) {
   if (r.y > 0 && (head || wing)) {
     o.done = true;
     if (o.type === 'star') {
-      collectStar(r, BONUS_BISCUITS);
+      collectStar(r, bonusBiscuits(r));
       emit('bonus', o);
     } else if (r.hp < HP) {
       r.hp++;
@@ -219,10 +234,10 @@ function crossBridge(r: Run, emit: Emit) {
   } else r.floor = 0;
   if (!b.taken && r.dist >= b.pickupX - 48) {
     b.taken = true;
-    r.power = b.up ? b.topPower : b.bottomPower;
+    r.power = bridgePower(r, b, b.up!);
     r.powerAt = r.time;
-    if (r.power === 'magnet') r.magnetEndTick = r.ticks + 8 * HZ;
-    else r.shield = true;
+    r.powerEndTick = r.power === 'shield' ? 0 : r.ticks + POWER_TICKS;
+    if (r.power === 'shield') r.shield = true;
     emit('power', r.power);
   }
   if (age > 3.75) r.bridge = null;
@@ -258,6 +273,7 @@ function tick(r: Run, emit: Emit) {
   r.slide = Math.max(r.held ? 0.06 : 0, r.slide - STEP);
   if (r.fork || r.bridge) crossBridge(r, emit);
   const low = isSliding(r),
+    magnet = timedPower(r) === 'magnet',
     f = r.feats;
   for (const o of r.track) {
     const dx = o.x - r.dist;
@@ -268,11 +284,12 @@ function tick(r: Run, emit: Emit) {
       const reach = low ? 44 : 54;
       const bottom = o.low && (r.bridge ? !r.bridge.up : height < (o.y + o.low) / 2);
       const y = bottom ? o.low! : o.y;
-      if (Math.abs(dx) < 46 && (r.magnetEndTick > r.ticks || Math.abs(y - height) < reach)) {
-        o.pickedY = r.magnetEndTick > r.ticks ? height : y;
-        o.value = o.iced && !bottom ? 3 : 1;
-        if (o.value === 3) f.icy++;
-        if (r.magnetEndTick > r.ticks) f.magnetic++;
+      if (Math.abs(dx) < 46 && (magnet || Math.abs(y - height) < reach)) {
+        o.pickedY = magnet ? height : y;
+        const icy = o.iced && !bottom;
+        o.value = biscuitValue(r, icy ? 3 : 1);
+        if (icy) f.icy++;
+        if (magnet) f.magnetic++;
         o.done = true;
         collectStar(r, o.value);
         emit('cookie', o);
@@ -380,6 +397,9 @@ function result(r: Run) {
 export const Chase = {
   course,
   newRun,
+  bridgePower,
+  timedPower,
+  bonusBiscuits,
   finishing,
   isSliding,
   tick,

@@ -2,7 +2,7 @@ import type { Run } from './chase.ts';
 /* Each run has its own random stream. Only nearby objects are kept. */
 
 export type Move = 'jump' | 'slide';
-export type Power = 'shield' | 'magnet';
+export type Power = 'shield' | 'magnet' | 'double';
 export type Course = Readonly<{ code: string; seed: number; kids: boolean }>;
 export type Gift = { bottom: number; sx: number; sy: number; half: number; top: number }[];
 export type Line = { pairs: number; post: number; half: number };
@@ -35,8 +35,7 @@ export type Fork = {
   startX: number;
   endX: number;
   pickupX: number;
-  topPower: Power;
-  bottomPower: Power;
+  magnetUp: boolean;
   taken?: boolean;
   up?: boolean;
   lip?: number;
@@ -233,7 +232,6 @@ function district(r: Run, lane: Move) {
 }
 function split(r: Run) {
   const time = r.nextFork;
-  const swap = r.pickIndex++ % 2 === 1;
   r.fork = {
     time,
     high: district(r, 'jump'),
@@ -241,8 +239,7 @@ function split(r: Run) {
     startX: distance(time + 0.12),
     endX: distance(time + 2.42),
     pickupX: distance(time + 1.27),
-    topPower: swap ? 'magnet' : 'shield',
-    bottomPower: swap ? 'shield' : 'magnet',
+    magnetUp: r.pickIndex++ % 2 === 1,
   };
   for (const dt of [-0.18, 0, 0.24, 0.48, 0.72, 0.96, 1.59, 1.83, 2.07, 2.31]) {
     const pair = addCookie(r, time + dt, dt === 0 ? 257 : DECK + 64);

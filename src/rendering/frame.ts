@@ -79,7 +79,7 @@ function drawTrack(r: Run, dist: number, extra: number) {
     }
   }
   const size = view.phoneZoom > 1 ? 0.95 : 1.08,
-    magnet = r.magnetEndTick > r.ticks;
+    magnet = Chase.timedPower(r) === 'magnet';
   const target = r.y + (Chase.isSliding(r) ? 35 : 72);
   const pickupMargin = 125 * view.phoneZoom;
   for (const o of r.track) {
@@ -88,9 +88,10 @@ function drawTrack(r: Run, dist: number, extra: number) {
     if (dx > W - origin + pickupMargin) break;
     if (dx < -origin - pickupMargin) continue;
     if (o.type !== 'cookie') {
-      const drawReward = o.type === 'star' ? bonusStar : heartCarrot;
+      const t = reduced ? 0 : r.time;
       c.globalAlpha = clamp((dx + 215) / 115, 0, 1);
-      drawReward(trackX(dx), F - o.y, reduced ? 0 : r.time);
+      if (o.type === 'star') bonusStar(trackX(dx), F - o.y, t, Chase.bonusBiscuits(r));
+      else heartCarrot(trackX(dx), F - o.y, t);
       c.globalAlpha = 1;
       continue;
     }
