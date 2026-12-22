@@ -18,7 +18,6 @@ function copy(run: Run): Run {
     districts: { jump: run.districts.jump.slice(), slide: run.districts.slide.slice() },
     fork: run.fork && { ...run.fork },
     bridge: run.bridge && { ...run.bridge },
-    minuteReward: run.minuteReward && { ...run.minuteReward },
     hanging: Object.fromEntries(
       Object.entries(run.hanging).map(([key, deck]) => [
         key,
