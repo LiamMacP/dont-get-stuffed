@@ -59,8 +59,33 @@ async function startTimedChase(t) {
   await page.locator('#skip').click();
   await page.clock.runFor(2100);
   await page.locator('#stage[data-screen="play"]').waitFor();
-  return { page, bufferWidth, titleWidth };
+  const ground = page.locator('#horizon canvas').last();
+  const groundPosition = () => ground.evaluate((canvas) => canvas.getBoundingClientRect().left);
+  return { page, bufferWidth, titleWidth, groundPosition };
 }
+
+test('resizing the stage repaints the chase before the next animation frame', async (t) => {
+  const { page, bufferWidth } = await startTimedChase(t);
+  const initial = await bufferWidth();
+  // The animation clock is paused. Only the resize can restore the cleared canvas.
+  await page.locator('#stage').evaluate(
+    (stage) =>
+      new Promise((resolve) => {
+        const observer = new globalThis.ResizeObserver(() => {
+          observer.disconnect();
+          resolve();
+        });
+        observer.observe(stage);
+        stage.style.width = '80vw';
+      }),
+  );
+  assert.ok((await bufferWidth()) < initial);
+  const painted = await page.locator('#scene').evaluate((canvas) => {
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    return pixels.data.some((value) => value !== 0);
+  });
+  assert.ok(painted, 'The resized chase canvas was blank');
+});
 
 test('score changes leave the other labels alone and forks reuse the scenery', async (t) => {
   const { page } = await startTimedChase(t);
@@ -102,43 +127,39 @@ test('a smooth countdown cannot hide stalls in the first second of play', async 
 });
 
 test('two long freezes lower resolution while scenery keeps moving', async (t) => {
-  const { page, bufferWidth } = await startTimedChase(t);
+  const { page, bufferWidth, groundPosition } = await startTimedChase(t);
   const initial = await bufferWidth();
   await page.clock.fastForward(88);
   assert.equal(await bufferWidth(), initial);
   await page.clock.fastForward(100);
   assert.ok((await bufferWidth()) < initial);
-  const ground = page.locator('#horizon canvas').last();
-  const position = () => ground.evaluate((canvas) => canvas.getBoundingClientRect().left);
-  const before = await position();
+  const before = await groundPosition();
   await page.clock.runFor(100);
-  assert.notEqual(await position(), before);
+  assert.notEqual(await groundPosition(), before);
 });
 
 test('the chase adapts to persistent stalls in stages and respects a manual override', async (t) => {
-  const { page, bufferWidth, titleWidth } = await startTimedChase(t);
-  const ground = page.locator('#horizon canvas').last();
-  const position = () => ground.evaluate((canvas) => canvas.getBoundingClientRect().left);
+  const { page, bufferWidth, titleWidth, groundPosition } = await startTimedChase(t);
   const initial = await bufferWidth();
   await page.clock.fastForward(80);
   await page.clock.runFor(800);
   assert.equal(await bufferWidth(), initial);
 
-  const before = await position();
+  const before = await groundPosition();
   for (let i = 0; i < 20; i++) {
     await page.clock.fastForward(33);
     await page.clock.fastForward(16);
   }
   assert.ok((await bufferWidth()) < initial, 'Expected a smaller buffer after repeated stalls');
-  assert.notEqual(await position(), before, 'The ground should still scroll at lower resolution');
+  assert.notEqual(await groundPosition(), before, 'The ground should still scroll at lower resolution');
 
   const slowFrames = async () => {
     for (let i = 0; i < 90; i++) await page.clock.fastForward(33);
   };
   await slowFrames();
-  const fixed = await position();
+  const fixed = await groundPosition();
   await page.clock.runFor(100);
-  assert.equal(await position(), fixed);
+  assert.equal(await groundPosition(), fixed);
   await page.locator('#pause').click();
   assert.ok(await page.locator('#steady').isChecked());
   assert.equal(await page.evaluate(() => globalThis.localStorage.getItem('dgs-steady')), null);

@@ -83,6 +83,13 @@ test('a burst of long freezes reduces drawing work before the next full sample',
   assert.equal(monitor.observe(158, true, false), true);
 });
 
+test('two consecutive freezes still count when the first ends a sampling window', () => {
+  const monitor = createFrameMonitor();
+  for (let i = 0; i < 40; i++) monitor.observe(1000 / 60, false, false);
+  assert.equal(monitor.observe(88, false, false), false);
+  assert.equal(monitor.observe(100, false, false), true);
+});
+
 test('returning to smooth refreshes after a freeze never fast-forwards the chase', () => {
   for (const hz of [60, 120]) {
     const pace = createFramePacer();
@@ -92,7 +99,7 @@ test('returning to smooth refreshes after a freeze never fast-forwards the chase
     let repaid = 0;
     for (let i = 0; i < 2 * hz; i++) {
       const dt = pace(frame);
-      assert.ok(dt <= frame * 1.15, `Advanced ${(dt / frame).toFixed(1)} frames at ${hz} Hz`);
+      assert.ok(dt <= frame * 1.14, `Advanced ${(dt / frame).toFixed(1)} frames at ${hz} Hz`);
       repaid += dt - frame;
     }
     assert.ok(Math.abs(repaid - 0.18) < 1e-9, 'The remaining delay was not recovered');
@@ -103,7 +110,7 @@ test('short refreshes between stalls cannot advance the chase several frames at 
   const pace = createFramePacer();
   for (let i = 0; i < 120; i++) pace(1 / 120);
   for (const ms of [85, 24, 9, 8, 9, 25, 8, 8, 24, 10, 16, 67, 8]) {
-    assert.ok(pace(ms / 1000) <= (ms / 1000) * 1.15, `Sped up during a ${ms} ms refresh`);
+    assert.ok(pace(ms / 1000) <= (ms / 1000) * 1.14, `Sped up during a ${ms} ms refresh`);
   }
 });
 

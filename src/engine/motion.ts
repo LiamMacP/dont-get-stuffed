@@ -50,8 +50,10 @@ export function createFrameMonitor() {
     } else if (wasFast) interruptions++;
     wasFast = fast;
     const windowMs = lighterPaint ? 2000 : 750;
-    const burst = elapsedMs >= 50 && lateMs > windowMs * 0.15;
-    if (hit || (sampledMs < windowMs && !burst)) return false;
+    // Keep consecutive freezes in one sample, even across the window boundary.
+    // End the sample early if they already exceed the full window's budget.
+    const sampleReady = ms >= 50 ? lateMs > windowMs * 0.15 : sampledMs >= windowMs;
+    if (hit || !sampleReady) return false;
     // Count frames rather than time so the slower frames don't dominate
     // the sample. A single refresh rate change is only one interruption.
     // Keep the 60 Hz threshold for still scenery.

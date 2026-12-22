@@ -82,7 +82,7 @@ Every minute, jump for a flying reward. With three hearts, catch the **×5 star*
 
 After losing a heart, the gold ring protects you for one second. Another hit during that second still breaks your streak. You can keep collecting biscuits.
 
-The game draws up to 60 frames per second during a chase. It still handles jumps and slides as soon as you press the controls. After a freeze, the chase catches up gradually so obstacles don't suddenly rush past.
+The game draws up to 60 frames per second during a chase. It still handles jumps and slides as soon as you press the controls. After a freeze, solo play catches up gradually so obstacles don't suddenly rush past. Family Race stays on the host's clock.
 
 If the chase stutters, the game lowers its drawing resolution. If frames keep dropping, it can also switch on **Performance mode** for this visit. The scenery stays still and there are fewer effects. The chase speed and scoring stay the same. In solo play, choose **Pause → Performance mode** to turn it on or off yourself. Your browser remembers that choice.
 

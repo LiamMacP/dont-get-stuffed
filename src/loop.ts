@@ -26,7 +26,8 @@ export function redrawStill() {
 document.fonts.addEventListener('loadingdone', redrawStill);
 new ResizeObserver(() => {
   fit();
-  redrawStill();
+  // Resizing clears the canvas, even between scheduled chase paints.
+  drawFrame();
 }).observe(stage);
 const frames = createFrameMonitor();
 const shouldPaint = createPaintLimiter();
