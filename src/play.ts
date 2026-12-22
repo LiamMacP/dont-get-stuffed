@@ -72,7 +72,7 @@ function signal(...[kind, o]: ChaseEvent) {
     $('touch').hidden = $('trailNews').hidden = true;
     $('announce').textContent = 'The gate is opening! Your turkey will run through.';
   } else if (kind === 'caught' || kind === 'escaped') {
-    if (!game.family?.playing) bankResult(run);
+    if (!game.family?.playing) bankResult(Chase.result(run), run.feats);
     game.screen = 'end';
     stage.dataset.screen = game.screen;
     timing.endClock = 0;
@@ -89,6 +89,14 @@ function signal(...[kind, o]: ChaseEvent) {
     if (kind === 'land') burst(X, F - run.floor - 1, 'snow', 6);
     AudioGame.sfx(kind);
   }
+}
+// A backgrounded player can receive the host's final standings before
+// the local frame loop has caught up. Use the usual end-of-chase sequence.
+export function caughtByHost() {
+  if (!game.run || game.run.ended) return;
+  game.run.hp = 0;
+  game.run.ended = true;
+  signal('caught');
 }
 export function update(dt: number) {
   if (game.screen === 'pause') return;

@@ -39,3 +39,5 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
       - name: Play the built game in Chromium
         run: npm run test:browser
+      - name: Build and play Family Race in Chromium
+        run: npm run test:family

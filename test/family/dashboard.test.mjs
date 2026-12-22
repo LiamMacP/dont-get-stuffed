@@ -33,8 +33,10 @@ test(
       await display.locator('.invitation img').waitFor();
       assert.equal(await display.locator('#board button').count(), 0);
     }
+    const players = [];
     for (const name of ['Wing Crosby', 'Gravy Dave']) {
       const page = await open('');
+      players.push(page);
       await page.locator('#start:enabled').waitFor();
       await page.locator('#name').fill(name);
       await page.locator('#start').click();
@@ -44,6 +46,17 @@ test(
     }
     await tv.getByText('Everyone’s ready!', { exact: true }).waitFor();
     assert.equal(await host.locator('#raceCode').inputValue(), 'SPROUT');
+    // Record the recovery arc on the actual play surface, including when
+    // reduced motion keeps the ring full for the whole second.
+    const scene = players[0].locator('#scene');
+    await scene.evaluate((canvas) => {
+      const context = canvas.getContext('2d');
+      const ellipse = context.ellipse;
+      context.ellipse = function (...args) {
+        if (args[2] === 122 && args[5] === -Math.PI / 2) canvas.dataset.recovery = 'visible';
+        return ellipse.apply(this, args);
+      };
+    });
     await host.locator('#startRace').click();
     await tv.locator('.tvScores h1').filter({ hasText: 'Starting in' }).waitFor();
     for (const display of [tv, second]) {
@@ -56,6 +69,7 @@ test(
     // The two idle players are caught together. Both should win, and the
     // host alone should be able to set up another race.
     await host.locator('#repeatRace').waitFor();
+    assert.equal(await scene.getAttribute('data-recovery'), 'visible', 'Missing recovery ring');
     for (const display of [tv, second]) {
       await display.locator('.tvFinal').waitFor();
       assert.equal(await display.locator('#board h1').textContent(), 'Joint winners!');

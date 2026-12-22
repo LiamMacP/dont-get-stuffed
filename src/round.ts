@@ -1,6 +1,6 @@
 import { game, seed, timing, chefPositions, Scores } from './session.ts';
 import { type Course } from './engine/course.ts';
-import { Chase, type Run } from './engine/chase.ts';
+import { Chase, type Run, type Result } from './engine/chase.ts';
 import { createCamera, createFramePacer } from './engine/motion.ts';
 import { startNotices, awardedIds } from './ui/notices.ts';
 import { clearEffects } from './rendering/effects.ts';
@@ -46,6 +46,7 @@ export function resetTrack(player: number, recipe: Course, training: boolean) {
   timing.acc = 0;
   timing.lastFrame = performance.now();
   AudioGame.reset();
+  return game.run;
 }
 export function beginRun() {
   if (!game.kids && game.classicPlayer !== Scores.id(game.nickname)) {
@@ -74,10 +75,9 @@ export function countdown() {
 }
 // The result belongs to the last simulation tick. Only the score sheet
 // waits for the chef animation, so closing the page cannot lose the run.
-export function bankResult(run: Run) {
+export function bankResult(result: Result, feats: Run['feats']) {
   if (game.record) return;
-  const result = Chase.result(run);
-  const placement = Scores.submit(game.kids, game.nickname, result, run.feats);
+  const placement = Scores.submit(game.kids, game.nickname, result, feats);
   placement.earned = [...new Set([...awardedIds(), ...placement.earned])];
   game.record = {
     ...result,
