@@ -13,7 +13,7 @@ export type Command =
   | { type: 'next'; replay?: boolean };
 
 export type Request =
-  | { type: 'hello'; key?: string; echo?: number; standings?: boolean }
+  | { type: 'hello'; key?: string; echo?: number; standings?: boolean; ticker?: boolean }
   | { type: 'ping'; echo?: number }
   | Command;
 type Row = [id: number, hp: number, score: number, rank: number, biscuits: number];

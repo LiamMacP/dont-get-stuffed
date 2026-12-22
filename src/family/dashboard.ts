@@ -16,7 +16,7 @@ type Render = (
 type Options = { tv: boolean };
 type Factory = (options: Options) => Render;
 
-function text(el: Element, value: string) {
+export function text(el: Element, value: string) {
   if (el.textContent !== value) el.textContent = value;
 }
 
@@ -101,9 +101,9 @@ function mountDisplay() {
     gap.classList.toggle('tvLongGap', view.gap.length > 7);
     root.classList.toggle('tvPacked', packed);
     title.classList.toggle('tvLongTitle', view.title.length > 16);
-    feature.hidden = !view.featured.length;
-    gap.hidden = view.featured.length !== 2;
-    table.hidden = !view.rows.length;
+    feature.toggleAttribute('hidden', !view.featured.length);
+    gap.toggleAttribute('hidden', view.featured.length !== 2);
+    table.toggleAttribute('hidden', !view.rows.length);
     const lines = packed ? Math.ceil(view.rows.length / 2) : view.rows.length;
     if (table.style.getPropertyValue('--lines') !== String(lines))
       table.style.setProperty('--lines', String(lines));

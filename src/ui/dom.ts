@@ -51,6 +51,8 @@ export const safe = (s: unknown) =>
     (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
 export const icon = (name: string) => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+// Scores and medal counts are whole numbers with fixed comma grouping.
+export const formatCount = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 const key = (n: string) => '<kbd>' + icon(n) + '</kbd>';
 export const closeBtn =
   '<button class="circle close" aria-label="Back to title" id="back">' + icon('close') + '</button>';

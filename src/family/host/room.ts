@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Chase } from '../../engine/chase.ts';
 import { Wardrobe } from '../../progression/wardrobe.ts';
-import { raceTick, replay } from '../replay.ts';
+import { raceTick } from '../replay.ts';
+import { runner } from './runner.ts';
 import type { Command, Profile } from '../protocol.ts';
 import type { Race, Runner } from '../standings.ts';
 
@@ -15,7 +16,8 @@ export type Seat = {
   ready: boolean;
   online: boolean;
   offlineAt: number;
-  race?: ReturnType<typeof replay>;
+  roundTrip?: number;
+  race?: ReturnType<typeof runner>;
 };
 
 function check(valid: unknown, message: string): asserts valid {
@@ -23,6 +25,9 @@ function check(valid: unknown, message: string): asserts valid {
 }
 
 const nameKey = (s: string) => s.normalize('NFC').toLowerCase();
+const normalDelay = 320;
+const maxDelay = 2 * normalDelay;
+
 export function createRoom(now = () => performance.now()) {
   const seats = new Map<string, Seat>();
   let nextId = 0,
@@ -30,6 +35,7 @@ export function createRoom(now = () => performance.now()) {
     startAt = 0,
     code = '';
   let previousSeed: number | undefined;
+  let inputDelay = normalDelay;
   let phase: Race['phase'] = 'waiting';
   const players = () => [...seats.values()].filter((s) => !s.dashboard);
   const has = (s: Seat) => seats.has(s.key);
@@ -106,9 +112,10 @@ export function createRoom(now = () => performance.now()) {
     previousSeed = course.seed;
     code = course.code;
     round++;
+    inputDelay = normalDelay;
     startAt = now() + 3000;
     phase = 'racing';
-    for (const seat of runners) seat.race = replay(Chase.newRun(course, seat.look));
+    for (const seat of runners) seat.race = runner(Chase.newRun(course, seat.look));
   }
 
   function command(seat: Seat | undefined, message: Command) {
@@ -120,16 +127,19 @@ export function createRoom(now = () => performance.now()) {
           phase === 'racing' && message.round === round && seat.race && !seat.race.run.ended,
           'Race has finished.',
         );
-        const { run, log } = seat.race;
+        const { log } = seat.race;
         const current = raceTick(now() - startAt);
         check(
-          current >= -3 && Number.isInteger(tick) && tick >= run.ticks && tick <= current + 12,
+          current >= -3 &&
+            Number.isInteger(tick) &&
+            tick >= seat.race.earliestTick(current) &&
+            tick <= current + 12,
           'Input outside the race clock.',
         );
         check(action === 'jump' || action === 'slide' || action === 'up', 'Unknown action.');
         check(!log.length || tick >= log.at(-1)![0], 'Input out of order.');
         check(log.length < 8 || log.at(-8)![0] < tick, 'Too many inputs.');
-        log.push([tick, action]);
+        seat.race.record(tick, action);
         return;
       }
       case 'edit':
@@ -165,8 +175,16 @@ export function createRoom(now = () => performance.now()) {
 
   function advance() {
     const time = now();
-    // Leave room for inputs in transit. Limit catch-up work after the computer sleeps.
-    const tick = raceTick(time - startAt - 320);
+    // Keep every runner on the same replay tick. Allow up to three round trips
+    // for jitter, capped at twice the normal delay. Only shrink between races
+    // so a faster ping never jumps the scores ahead.
+    if (phase === 'racing' && inputDelay < maxDelay) {
+      for (const seat of seats.values()) {
+        if (seat.online && seat.race && !seat.race.run.ended && seat.roundTrip)
+          inputDelay = Math.max(inputDelay, Math.min(maxDelay, seat.roundTrip * 3));
+      }
+    }
+    const tick = raceTick(time - startAt - inputDelay);
     let changed = false,
       running = false;
     for (const s of seats.values()) {
@@ -175,6 +193,7 @@ export function createRoom(now = () => performance.now()) {
         changed = true;
       }
       if (phase === 'racing' && s.race) {
+        // Limit catch-up work after the computer sleeps.
         s.race.advance(Math.min(tick, s.race.run.ticks + 600));
         if (!s.race.run.ended) running = true;
       }

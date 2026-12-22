@@ -412,7 +412,9 @@ export function turkey(
     bounce = slide ? 0 : air ? 0 : idle || win ? sin(time * 4) * 2 : Math.abs(wave) * 6;
   const look = runningLook?.player === player ? runningLook.look : Wardrobe.look(player)!,
     p = plumes[look.coat];
-  const racing = !idle || game.screen === 'count';
+  // A podium winner only needs one paint. Don't build a new set of
+  // animated parts for every tied winner or evict the runner's outfit.
+  const racing = game.screen === 'count' || (!idle && game.screen !== 'lobby');
   if (racing && runningLook?.look !== look) runningLook = { player, look };
   group(x, y, 0, scale);
   const stride = slide ? 0 : air ? 1.3 : idle || win ? 0.19 : ph;

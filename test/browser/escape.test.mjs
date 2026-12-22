@@ -7,14 +7,15 @@ import { openGame, previewGame } from './game.mjs';
 test('Escape banks one 5 km finish and keeps the goal on replay', { timeout: 90_000 }, async (t) => {
   const run = Chase.newRun(Chase.course('SPROUT'), 0, false, 'escape');
   const { inputs } = playUntil(run, 24776 / 120);
-  const page = await openGame(t, await previewGame(t));
-  await page.addInitScript(() => {
-    globalThis.requestAnimationFrame = (callback) => {
-      globalThis.advance = callback;
-      return 1;
-    };
+  const page = await openGame(t, await previewGame(t), {
+    beforeLoad: (tab) =>
+      tab.addInitScript(() => {
+        globalThis.requestAnimationFrame = (callback) => {
+          globalThis.advance = callback;
+          return 1;
+        };
+      }),
   });
-  await page.reload();
   await page.locator('#play').evaluate((button) => button.click());
   assert.equal(await page.locator('#endless').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('#escape').textContent(), 'Escape');

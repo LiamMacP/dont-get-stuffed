@@ -153,11 +153,18 @@ If a check times out, inspect the logs and rerun it manually in GitHub Actions. 
 | `npm test` | Run the Node tests and compare every file in `docs/` with a fresh in-memory production build. |
 | `npm run test:browser` | Play a local build under a subdirectory in Chromium and test how the release check handles stale or missing files. |
 | `npm run test:family` | Build Family Race, compare the host’s result with solo Endless and check hit recovery, the starting line, host controls and spectator screens in Chromium. |
+| `npm run test:stress` | Run a local 12-player race with slow Wi-Fi, a throttled phone, a disconnect and a rematch lobby. Report frame gaps during menu changes and play. |
 | `npm run test:live` | Compare the official site with `docs/`, play both modes and check that a score from the previous release still loads. |
 
 For a quick rules check while editing, run `node --test test/game.test.mjs test/motion.test.mjs test/progression.test.mjs`. These tests import the TypeScript directly. They cover both fork choices, hit recovery, frame timing, medals, leaderboards, saved outfits and Star pass transfers.
 
 To run the local browser tests, install Chromium once with `npx playwright install --only-shell chromium`. Repeat after updating Playwright. The tests start and stop their own preview servers and use temporary browser profiles.
+
+The optional stress test opens 12 isolated Chromium pages on one computer. It slows one guest’s CPU by 6×. Set `STRESS_ALL=1` to slow all 11 guests by 4× instead. It delays guest WebSocket traffic by 75–169 ms each way, with spikes of 500 ms to 2 seconds on four guests’ moves. The test fails on lost moves, unexpected resyncs, mismatched standings, browser errors or an incomplete race.
+
+Compare the 95th percentile and worst gap between animation callbacks on the same machine across runs. Throttling all guests can overload the computer. Check the host’s 10 ms timer and worst move delay alongside the frame gaps. A busy computer can add delays beyond the simulated Wi-Fi.
+
+Local controls respond immediately. The host normally follows 320 ms behind, allowing up to 640 ms on slow links. For a move arriving up to 2.5 seconds late, the host can replay just that runner from a recent checkpoint. Standings can change as delayed moves arrive. After a short disconnect the browser can resend up to 32 missing moves from the same race. A confirmed finish stays final.
 
 Keep each commit focused on one change. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) such as `fix(menu): keep icons visible on hover`. To check commit titles locally, review [the hook](.githooks/commit-msg) and run `git config --local core.hooksPath .githooks` in your clone.
 

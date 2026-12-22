@@ -81,7 +81,7 @@ function animate(now: number) {
     game.screen === 'practice';
   if (chasing ? shouldPaint(now, resized) : now - paintTime > 32) {
     if (!previewOnly()) drawFrame();
-    if (previews.length && !reduced && !stillScreen()) paintPreview();
+    if (previews.length && !reduced && !stillScreen()) paintPreview(now);
     paintTime = now;
   }
   requestAnimationFrame(animate);

@@ -13,7 +13,7 @@ import { wake, startLoop } from './loop.ts';
 import { timing } from './session.ts';
 import { fit } from './rendering/viewport.ts';
 import { updateSound } from './ui/settings.ts';
-import { home } from './ui/screen.ts';
+import { home, prepareMenus } from './ui/screen.ts';
 import { Travel } from './ui/travel.ts';
 import { showPass } from './ui/star-pass.ts';
 import { update } from './play.ts';
@@ -63,7 +63,9 @@ if (import.meta.env.MODE === 'family') {
   const { startFamily } = await import('./family/client.ts');
   startFamily();
 } else {
+  AudioGame.prepare();
   home();
+  window.addEventListener('load', prepareMenus, { once: true });
   // A family QR can route via the player's usual copy of the game.
   const invite = Travel.lobby(new URLSearchParams(location.hash.slice(1)).get('join') || '');
   if (invite) showPass(invite.host);

@@ -1,15 +1,50 @@
-import { useContext, c, group, end, shadow, sin } from './canvas.ts';
-import { reduced, timing } from '../session.ts';
+import { useContext, c, group, end, shadow, sin, sprite } from './canvas.ts';
+import { game, reduced, timing } from '../session.ts';
 import { gift, washing, starCookie, powerBadge, heartCarrot, bonusStar } from './props.ts';
 import { Chase } from '../engine/chase.ts';
 import { turkey } from './turkey.ts';
 import { main, board } from '../ui/dom.ts';
 
 export let previews: HTMLCanvasElement[] = [];
+let changedAt = 0;
+const displayed = new WeakMap<HTMLCanvasElement, string>();
+let firstLook: { player: number; image: HTMLCanvasElement } | undefined;
 
-export function paintPreview() {
+function drawLook(player: number, time: number, pose?: string) {
+  shadow(119, 191, 110, 11);
+  turkey(126, 190, 0.905, player, 0.65 * sin(time * 3 + (player % 4)), time + (player % 4) * 0.9, pose);
+}
+
+export function prepareFirstLook() {
+  const player = game.hat;
+  const image = sprite(
+    432,
+    378,
+    () => {
+      c.scale(1.82, 1.82);
+      drawLook(player, reduced ? 0.3 : timing.clock, 'idle');
+    },
+    1,
+  );
+  firstLook = { player, image };
+}
+
+export function paintPreview(frameTime?: number) {
+  // A click paints the new outfit synchronously. Don't immediately draw
+  // it again in the animation callback before that change reaches the screen.
+  if (frameTime === undefined) changedAt = performance.now();
+  else if (frameTime - changedAt < 32) return;
   for (const cv of previews) {
     if (cv.closest('[hidden]')) continue;
+    // All offers show the correct outfit immediately. Only the selected
+    // one keeps moving, and a selection change can reuse the last still.
+    if (game.screen === 'shop' || game.screen === 'awards') {
+      const look = cv.dataset.bird!;
+      const moving =
+        frameTime !== undefined && cv.parentElement?.getAttribute('aria-pressed') === 'true';
+      if (!moving && displayed.get(cv) === look) continue;
+      displayed.set(cv, look);
+    }
     useContext(cv.getContext('2d')!);
     c.clearRect(0, 0, cv.width, cv.height);
     const t = reduced ? 0.3 : timing.clock;
@@ -32,9 +67,11 @@ export function paintPreview() {
       bonusStar(0, 0, t);
       end();
     } else {
-      shadow(119, 191, 110, 11);
       const p = Number(cv.dataset.bird);
-      turkey(126, 190, 0.905, p, 0.65 * sin(t * 3 + (p % 4)), t + (p % 4) * 0.9, cv.dataset.pose);
+      if (firstLook?.player === p && cv.dataset.pose === 'idle') {
+        c.drawImage(firstLook.image, 0, 0, cv.width / 1.82, cv.height / 1.82);
+      } else drawLook(p, t, cv.dataset.pose);
+      firstLook = undefined;
     }
   }
   useContext(main);
@@ -49,6 +86,10 @@ export function preparePreviews(content: string) {
       if (cv.dataset.prop) cc.scale(2, 2);
       else cc.scale(1.82, 1.82);
     }
-    paintPreview();
+    // These menus paint the selected outfit in their initial refresh.
+    if (!['setup', 'shop', 'awards'].includes(game.screen)) paintPreview();
+    // Only the moving illustrations need another frame on the help screen.
+    if (game.screen === 'help')
+      previews = previews.filter((cv) => cv.dataset.prop !== 'gift' && cv.dataset.prop !== 'power');
   } else previews = [];
 }

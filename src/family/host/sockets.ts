@@ -1,13 +1,17 @@
 import { WebSocket, WebSocketServer } from 'ws';
 import { Chase } from '../../engine/chase.ts';
 import type { Message, Request } from '../protocol.ts';
+import { closestRival } from '../standings.ts';
 import { createRoom, type Seat } from './room.ts';
 
 type Peer = {
   seat?: Seat;
   confirmedRound?: number;
   compact: boolean;
+  ticker: boolean;
+  lastTicker?: { hp: number; rank: number; rival?: number; gap: number };
   alive: boolean;
+  pingAt?: number;
   welcomed: boolean;
 };
 
@@ -15,6 +19,11 @@ export function raceSockets(joinURL: string) {
   const room = createRoom();
   const server = new WebSocketServer({ noServer: true, maxPayload: 2048, perMessageDeflate: false });
   const peers = new Map<WebSocket, Peer>();
+  function probe(socket: WebSocket, peer: Peer) {
+    if (peer.pingAt !== undefined) return;
+    peer.pingAt = performance.now();
+    socket.ping();
+  }
   const send = (socket: WebSocket, message: Message) => {
     if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   };
@@ -37,6 +46,28 @@ export function raceSockets(joinURL: string) {
         continue;
       }
       if (update && socket.bufferedAmount > 32768) continue;
+      // The picker ignores the board until join supplies a fresh welcome.
+      const seat = peer.seat;
+      if (peer.ticker && !seat) continue;
+      // Active players draw their own scores. Only send another snapshot when
+      // their ticker or health changes. Caught runners watch the full board.
+      const run = seat?.race?.run;
+      if (peer.ticker && seat && run && !run.ended) {
+        const player = board.players.find((p) => p.id === seat.id)!;
+        const { hp, rank } = player;
+        const other = closestRival(board.players, player);
+        const gap = other ? other.score - player.score : 0;
+        const last = peer.lastTicker;
+        if (
+          update &&
+          last?.hp === hp &&
+          last.rank === rank &&
+          last.rival === other?.id &&
+          last.gap === gap
+        )
+          continue;
+        peer.lastTicker = { hp, rank, rival: other?.id, gap };
+      }
       if (update && peer.compact) {
         compact ??= JSON.stringify({
           type: 'standings',
@@ -48,7 +79,6 @@ export function raceSockets(joinURL: string) {
         full ??= JSON.stringify({ type: 'board', board } satisfies Message);
         socket.send(full);
       }
-      const run = peer.seat?.race?.run;
       if (run?.ended && peer.confirmedRound !== board.round) {
         peer.confirmedRound = board.round;
         send(socket, { type: 'finish', result: Chase.result(run), feats: run.feats });
@@ -59,10 +89,11 @@ export function raceSockets(joinURL: string) {
   server.on('connection', (socket, request) => {
     const host = request.url === '/host-socket',
       tv = request.url === '/display';
-    const peer: Peer = { alive: true, welcomed: false, compact: false };
+    const peer: Peer = { alive: true, welcomed: false, compact: false, ticker: false };
     peers.set(socket, peer);
     function welcome(echo?: number, saved = false) {
       const seat = peer.seat;
+      peer.lastTicker = undefined;
       send(socket, {
         type: 'welcome',
         now: performance.now(),
@@ -78,6 +109,8 @@ export function raceSockets(joinURL: string) {
     }
     socket.on('pong', () => {
       peer.alive = true;
+      if (peer.seat && peer.pingAt !== undefined) peer.seat.roundTrip = performance.now() - peer.pingAt;
+      peer.pingAt = undefined;
     });
     socket.on('error', () => socket.terminate());
     socket.on('close', () => {
@@ -108,6 +141,7 @@ export function raceSockets(joinURL: string) {
         if (peer.welcomed) return;
         peer.welcomed = true;
         peer.compact = message.standings === true;
+        peer.ticker = !tv && peer.compact && message.ticker === true;
         if (!tv) peer.seat = room.resume(message.key, host);
         if (peer.seat) {
           for (const [other, previous] of peers) {
@@ -118,7 +152,10 @@ export function raceSockets(joinURL: string) {
           }
         }
         welcome(message.echo);
-        if (peer.seat) broadcast();
+        if (peer.seat) {
+          probe(socket, peer);
+          broadcast();
+        }
         return;
       }
       if (!peer.welcomed || tv) return;
@@ -126,6 +163,7 @@ export function raceSockets(joinURL: string) {
         if (message.type === 'join' && !peer.seat) {
           peer.seat = room.join(message, host);
           welcome(undefined, true);
+          probe(socket, peer);
         } else {
           room.command(peer.seat, message);
           if (message.type === 'edit') welcome(undefined, true);
@@ -153,7 +191,7 @@ export function raceSockets(joinURL: string) {
       if (!peer.alive || !peer.welcomed) socket.terminate();
       else {
         peer.alive = false;
-        socket.ping();
+        probe(socket, peer);
       }
     }
   }, 5000);
