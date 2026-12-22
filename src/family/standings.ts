@@ -19,6 +19,16 @@ export type Race = {
   players: Runner[];
 };
 
+// Prefer the runner in front when the gaps on both sides are equal.
+export function closestRival(players: Runner[], player: Runner) {
+  const index = players.indexOf(player);
+  const ahead = players[index - 1],
+    behind = players[index + 1];
+  return ahead && (!behind || ahead.score - player.score <= player.score - behind.score)
+    ? ahead
+    : behind;
+}
+
 // Use the host's order and shared places, even when a caught turkey is still winning.
 function podium(players: Runner[]) {
   if (players[1]?.rank === 1) return 2;

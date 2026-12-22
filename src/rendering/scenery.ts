@@ -206,21 +206,27 @@ function prepareLandscape(top: number, bottom: number, scale: number) {
   }
   return { top, bottom, scale, position };
 }
-export function backdrop(scroll: number, t: number) {
+export function prepareBackdrop() {
+  if (!village.complete || !village.naturalWidth) return;
   const scale = view.phoneZoom > 1 ? 1.45 : 1;
   const top = F - (F + view.padY) / scale,
-    bottom = F + (view.height - view.padY - F) / scale,
-    visible = W / scale;
-  if (!village.complete || !village.naturalWidth) {
+    bottom = F + (view.height - view.padY - F) / scale;
+  if (!landscape || top !== landscape.top || bottom !== landscape.bottom || scale !== landscape.scale) {
+    landscape = prepareLandscape(top, bottom, scale);
+  }
+  return landscape;
+}
+export function backdrop(scroll: number, t: number) {
+  const layers = prepareBackdrop();
+  if (!layers) {
     c.fillStyle = '#092654';
     c.fillRect(0, -view.padY, W, view.height);
     return;
   }
-  if (!landscape || top !== landscape.top || bottom !== landscape.bottom || scale !== landscape.scale) {
-    landscape = prepareLandscape(top, bottom, scale);
-  }
+  const { top, scale } = layers,
+    visible = W / scale;
   c.clearRect(-1, -view.padY - 1, W + 2, view.height + 2);
-  landscape.position(scroll);
+  layers.position(scroll);
   if (view.steady) return;
   group(0, F, 0, scale);
   c.translate(0, -F);

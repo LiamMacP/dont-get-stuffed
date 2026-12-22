@@ -14,7 +14,7 @@ export async function previewGame(t, outDir = 'docs') {
   return server.resolvedUrls.local[0];
 }
 
-export async function openGame(t, site, { mobile = false, storageState } = {}) {
+export async function openGame(t, site, { mobile = false, storageState, beforeLoad } = {}) {
   const browser = await (mobile ? webkit : chromium).launch();
   const errors = [];
   t.after(async () => {
@@ -36,6 +36,7 @@ export async function openGame(t, site, { mobile = false, storageState } = {}) {
     if (response.status() >= 400) errors.push(response.url() + ' ' + response.status());
   });
 
+  await beforeLoad?.(page);
   const response = await page.goto(site);
   assert.equal(response.status(), 200);
   assert.equal(page.url(), site);

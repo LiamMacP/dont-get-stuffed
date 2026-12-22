@@ -4,8 +4,8 @@ import { game } from '../session.ts';
 import { $, action, board, findElement, icon, portrait, safe, soundButton, stage } from '../ui/dom.ts';
 import { show } from '../ui/screen.ts';
 import { showPass, starButton } from '../ui/star-pass.ts';
-import { paintTurkey } from './art.ts';
-import withRaceDisplay from './dashboard.ts';
+import { paintThumbnail } from './art.ts';
+import withRaceDisplay, { text } from './dashboard.ts';
 import type { Command } from './protocol.ts';
 import type { Race, Runner } from './standings.ts';
 
@@ -130,7 +130,7 @@ export function createLobby({ host, tv, send, edit, hostOnly }: Options) {
         portrait(player.look) +
         '<span class="playerName"></span><span class="raceState"></span><strong></strong>';
       li.children[2].textContent = player.name + (mine ? ' (you)' : '');
-      if (!waiting) paintTurkey(li.querySelector('canvas')!, player.look);
+      if (!waiting) paintThumbnail(li.querySelector('canvas')!, player.look);
       if (waiting && host && !player.host) {
         const remove = document.createElement('button');
         remove.setAttribute('aria-label', 'Remove ' + player.name);
@@ -150,9 +150,11 @@ export function createLobby({ host, tv, send, edit, hostOnly }: Options) {
         li.remove();
         rows.delete(id);
       }
-      list.dataset.count = String(players.length);
-      list.classList.toggle('packed', players.length > 6);
-      list.style.setProperty('--lines', String(Math.ceil(players.length / 2)));
+      if (list.dataset.count !== String(players.length)) {
+        list.dataset.count = String(players.length);
+        list.classList.toggle('packed', players.length > 6);
+        list.style.setProperty('--lines', String(Math.ceil(players.length / 2)));
+      }
       for (const [index, p] of players.entries()) {
         let li = rows.get(p.id);
         if (
@@ -190,8 +192,8 @@ export function createLobby({ host, tv, send, edit, hostOnly }: Options) {
         li.classList.toggle('onDeck', waiting && (p.ready || p.host) && p.online);
         li.classList.toggle('caught', !waiting && !p.hp);
         li.classList.toggle('leader', !waiting && p.rank === 1 && players.at(-1)?.score !== p.score);
-        place.textContent = String(waiting ? index + 1 : p.rank);
-        if (!waiting) points.textContent = p.score + ' pts';
+        text(place, String(waiting ? index + 1 : p.rank));
+        if (!waiting) text(points, p.score + ' pts');
       }
     }
 
@@ -204,7 +206,7 @@ export function createLobby({ host, tv, send, edit, hostOnly }: Options) {
       }
       const mine = players.find((p) => p.id === me);
       const tip = $('raceTip');
-      $('raceInfo').textContent = phase === 'waiting' ? 'Round ' + (round + 1) : race.code;
+      text($('raceInfo'), phase === 'waiting' ? 'Round ' + (round + 1) : race.code);
       if (phase === 'results') {
         tip.textContent = mine
           ? 'Waiting for the host to set up the next race.'
@@ -233,13 +235,14 @@ export function createLobby({ host, tv, send, edit, hostOnly }: Options) {
       } else {
         const active = players.filter((p) => p.hp > 0).length;
         const leaders = players.filter((p) => p.rank === 1).length;
-        $('raceHeadline').textContent =
+        const headline =
           countdown > 0
             ? 'Starting in ' + Math.ceil(countdown) + '…'
             : active === 1
               ? 'Last turkey running!'
               : active + ' still running';
-        tip.textContent = mine
+        text($('raceHeadline'), headline);
+        const message = mine
           ? 'You scored ' + mine.score + ' points. Cheer on the flock!'
           : !director
             ? 'You’re in for the next race!'
@@ -250,6 +253,7 @@ export function createLobby({ host, tv, send, edit, hostOnly }: Options) {
                 : leaders > 1
                   ? leaders + ' turkeys tied for first!'
                   : players[0].name + ' leads by ' + (players[0].score - players[1].score) + ' pts';
+        text(tip, message);
       }
     };
   }

@@ -28,6 +28,29 @@ function soloResult() {
   return Chase.result(run);
 }
 
+async function connect(room, path, options = {}) {
+  const url = new URL(path, room.joinURL);
+  const socket = new globalThis.WebSocket(url, { headers: { origin: url.origin } });
+  await once(socket, 'open');
+  const send = (message) => socket.send(JSON.stringify(message));
+  const messages = on(socket, 'message');
+  async function read() {
+    const [event] = (await messages.next()).value;
+    const message = JSON.parse(event.data);
+    assert.notEqual(message.type, 'error', message.message);
+    return message;
+  }
+  async function receive(type, matches = () => true) {
+    for (;;) {
+      const message = await read();
+      if (message.type === type && matches(message)) return message;
+    }
+  }
+  send({ type: 'hello', ...options });
+  await receive('welcome');
+  return { send, receive, read };
+}
+
 test(
   'the packaged host scores two close hits exactly like solo Endless',
   { timeout: 5000 },
@@ -38,26 +61,8 @@ test(
     const room = await serve({ ip: '127.0.0.1', port: 0 });
     t.after(() => room.close());
 
-    async function connect(path) {
-      const url = new URL(path, room.joinURL);
-      const socket = new globalThis.WebSocket(url, { headers: { origin: url.origin } });
-      await once(socket, 'open');
-      const send = (message) => socket.send(JSON.stringify(message));
-      const messages = on(socket, 'message');
-      async function receive(type, matches = () => true) {
-        for (;;) {
-          const [event] = (await messages.next()).value;
-          const message = JSON.parse(event.data);
-          assert.notEqual(message.type, 'error', message.message);
-          if (message.type === type && matches(message)) return message;
-        }
-      }
-      send({ type: 'hello' });
-      await receive('welcome');
-      return { send, receive };
-    }
-    const host = await connect('/host-socket');
-    const guest = await connect('/race');
+    const host = await connect(room, '/host-socket');
+    const guest = await connect(room, '/race');
     host.send({ type: 'join', dashboard: true });
     await host.receive('welcome');
     guest.send({ type: 'join', name: 'Gobbles', look: 0 });
@@ -80,6 +85,130 @@ test(
     now = board.startAt + 25000;
     t.mock.timers.tick(300);
     assert.deepEqual((await finish).result, soloResult());
+  },
+);
+
+test(
+  'racers can skip unchanged tickers while spectators keep live scores',
+  { timeout: 5000 },
+  async (t) => {
+    let now = 0;
+    t.mock.method(globalThis.performance, 'now', () => now);
+    t.mock.timers.enable({ apis: ['setInterval'] });
+    const room = await serve({ ip: '127.0.0.1', port: 0 });
+    t.after(() => room.close());
+    const host = await connect(room, '/host-socket', { standings: true });
+    const guest = await connect(room, '/race', { standings: true, ticker: true });
+    const picker = await connect(room, '/race', { standings: true, ticker: true });
+    host.send({ type: 'join', name: 'Holly', look: 0 });
+    await host.receive('welcome');
+    guest.send({ type: 'join', name: 'Ivy', look: 1 });
+    const { me } = await guest.receive('welcome');
+    guest.send({ type: 'ready', value: true });
+    await guest.receive('board', ({ board }) => board.players[1]?.ready);
+    host.send({ type: 'start', code: 'PINE' });
+    const { board } = await guest.receive('board', ({ board }) => board.phase === 'racing');
+
+    function advance(ms) {
+      now = board.startAt + ms;
+      t.mock.timers.tick(200);
+    }
+    // Both gained points, but remain tied. The original standings subscription
+    // still gets every update. A pong fences off messages already in flight.
+    advance(900);
+    guest.send({ type: 'ping' });
+    assert.equal((await guest.read()).type, 'pong');
+    assert.ok((await host.receive('standings')).rows[0][2] > 0);
+    picker.send({ type: 'ping' });
+    assert.equal((await picker.read()).type, 'pong', 'No live board needed while choosing an outfit');
+
+    // Ivy misses the biscuits. The ticker changes before either loses a heart.
+    guest.send({ type: 'input', round: board.round, tick: 96, action: 'jump' });
+    guest.send({ type: 'ping' });
+    await guest.receive('pong');
+    advance(1400);
+    const change = await guest.receive('standings');
+    assert.equal(change.rows[1][0], me);
+    assert.equal(change.rows[1][3], 2);
+    // The gap alone can change while places and hearts stay the same.
+    advance(1800);
+    const wider = await guest.receive('standings');
+    const gap = ({ rows }) => rows[0][2] - rows[1][2];
+    assert.ok(gap(wider) > gap(change));
+
+    // Holly slides under the first obstacle, Ivy loses a heart.
+    now = board.startAt + 2450;
+    host.send({ type: 'input', round: board.round, tick: 294, action: 'slide' });
+    host.send({ type: 'ping' });
+    await host.receive('pong');
+    advance(3500);
+    assert.equal((await guest.receive('standings')).rows[1][1], 2);
+    advance(7500);
+    await guest.receive('finish');
+    advance(7700);
+    const watching = await guest.read();
+    assert.equal(watching.type, 'standings');
+    assert.equal(watching.rows.find(([id]) => id === me)[1], 0);
+  },
+);
+
+test(
+  'a short disconnect recovers a slide in flight and its offline release exactly once',
+  { timeout: 15000 },
+  async (t) => {
+    const room = await serve({ ip: '127.0.0.1', port: 0 });
+    t.after(() => room.close());
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    const received = [];
+    const finished = Promise.withResolvers();
+    let dropped, startAt;
+    await page.routeWebSocket('**/race', (socket) => {
+      socket.onMessage((raw) => {
+        const { type, tick, action, echo } = JSON.parse(raw);
+        if (type === 'hello') {
+          startAt ??= echo - 300;
+          const player = { id: 1, look: 0, name: 'Ivy', rank: 1, hp: 3, score: 0, online: true };
+          const board = { phase: 'racing', round: 1, code: 'SPROUT', startAt, players: [player] };
+          socket.send(
+            JSON.stringify({
+              type: 'welcome',
+              echo,
+              now: echo,
+              me: 1,
+              key: 'ivy',
+              board,
+              log: received,
+              joinURL: room.joinURL,
+            }),
+          );
+        } else if (type === 'input') {
+          if (action === 'slide' && !dropped) {
+            dropped = tick;
+            socket.close({ code: 4000, reason: 'Interrupted' });
+          } else {
+            received.push([tick, action]);
+            if (action === 'jump' && dropped) finished.resolve();
+          }
+        }
+      });
+    });
+    await page.goto(room.joinURL);
+    await page.locator('[data-screen=play]').waitFor();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.down('ArrowDown');
+    await page.getByText(/Reconnecting/).waitFor();
+    await page.keyboard.up('ArrowDown');
+    await page.locator('#linkStatus').waitFor({ state: 'hidden' });
+    await page.keyboard.press('ArrowUp');
+    await finished.promise;
+    assert.deepEqual(
+      received.map(([, move]) => move),
+      ['jump', 'slide', 'up', 'jump'],
+    );
+    assert.equal(received[1][0], dropped);
   },
 );
 

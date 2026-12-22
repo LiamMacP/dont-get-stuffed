@@ -2,20 +2,107 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openGame, playChase, previewGame } from './game.mjs';
 
+test('audio prepares without playback and starts once on a gesture unless muted', async (t) => {
+  const page = await openGame(t, await previewGame(t), {
+    beforeLoad: (tab) =>
+      tab.addInitScript(() => {
+        const counts = (globalThis.audioCounts = { loads: 0, plays: 0, contexts: 0 });
+        globalThis.Audio = class extends globalThis.Audio {
+          load() {
+            counts.loads++;
+            super.load();
+          }
+          play() {
+            counts.plays++;
+            return super.play();
+          }
+        };
+        globalThis.AudioContext = class extends globalThis.AudioContext {
+          constructor(...args) {
+            super(...args);
+            counts.contexts++;
+          }
+        };
+      }),
+  });
+  const counts = () => page.evaluate(() => globalThis.audioCounts);
+  assert.deepEqual(await counts(), { loads: 1, plays: 0, contexts: 0 });
+  await page.locator('#play').click();
+  await page.locator('#dressUp').click();
+  assert.deepEqual(await counts(), { loads: 1, plays: 0, contexts: 1 });
+  await page.evaluate(async () => {
+    await globalThis.document.getElementById('village').decode();
+    await globalThis.document.fonts.ready;
+    globalThis.localStorage.setItem('dgs-mute', '1');
+  });
+  await page.reload();
+  await page.locator('#play').click();
+  assert.deepEqual(await counts(), { loads: 0, plays: 0, contexts: 0 });
+});
+
+test('the shop animates the selected outfit and keeps the other previews visible', async (t) => {
+  const page = await openGame(t, await previewGame(t));
+  await page.locator('#shop').click();
+  await page.locator('#tab-face').click();
+  await page.locator('#offer1').click();
+  const previews = await page.locator('.offer canvas').evaluateAll(async (birds) => {
+    const counts = birds.map(() => 0);
+    const visible = birds.map((bird, i) => {
+      const ctx = bird.getContext('2d');
+      const clear = ctx.clearRect;
+      ctx.clearRect = function (...args) {
+        counts[i]++;
+        return clear.apply(this, args);
+      };
+      return ctx.getImageData(0, 0, bird.width, bird.height).data.some((value) => value);
+    });
+    for (let i = 0; i < 12; i++)
+      await new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+    return { visible, counts };
+  });
+  assert.deepEqual(previews.visible, [true, true, true]);
+  assert.deepEqual(previews.counts.map(Boolean), [false, true, false]);
+});
+
+test('the help menu only animates the moving illustrations', async (t) => {
+  const page = await openGame(t, await previewGame(t));
+  await page.locator('#help').click();
+  const counts = await page.locator('#board canvas[data-prop]').evaluateAll(async (canvases) => {
+    const counts = {};
+    for (const canvas of canvases) {
+      const ctx = canvas.getContext('2d');
+      const clear = ctx.clearRect;
+      const key = canvas.dataset.prop;
+      counts[key] = 0;
+      ctx.clearRect = function (...args) {
+        counts[key]++;
+        return clear.apply(this, args);
+      };
+    }
+    for (let i = 0; i < 12; i++)
+      await new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+    return counts;
+  });
+  assert.equal(counts.gift, 0);
+  assert.equal(counts.power, 0);
+  assert.ok(counts.line && counts.cookie && counts.minute);
+});
+
 test('a self-hosted game can pause, finish and reload a saved chase', { timeout: 90_000 }, async (t) => {
   const page = await openGame(t, await previewGame(t));
   await playChase(page);
 });
 
 test('a 120 Hz display draws 60 chase frames per second without slowing the countdown', async (t) => {
-  const page = await openGame(t, await previewGame(t));
-  await page.addInitScript(() => {
-    globalThis.requestAnimationFrame = (callback) => {
-      globalThis.advanceFrame = callback;
-      return 1;
-    };
+  const page = await openGame(t, await previewGame(t), {
+    beforeLoad: (tab) =>
+      tab.addInitScript(() => {
+        globalThis.requestAnimationFrame = (callback) => {
+          globalThis.advanceFrame = callback;
+          return 1;
+        };
+      }),
   });
-  await page.reload();
   const result = await page.evaluate(async () => {
     const get = (id) => globalThis.document.getElementById(id);
     get('play').click();
@@ -42,12 +129,12 @@ test('a 120 Hz display draws 60 chase frames per second without slowing the coun
 });
 
 async function startTimedChase(t) {
-  const page = await openGame(t, await previewGame(t));
   // Control frame intervals before starting the countdown so the result
   // doesn't depend on the speed or refresh rate of the machine running CI.
   const start = Date.now();
-  await page.clock.install({ time: start });
-  await page.reload();
+  const page = await openGame(t, await previewGame(t), {
+    beforeLoad: (tab) => tab.clock.install({ time: start }),
+  });
   const bufferWidth = () => page.locator('#scene').evaluate((canvas) => canvas.width);
   const titleWidth = await bufferWidth();
   await page.locator('#play').click();

@@ -1,11 +1,26 @@
 import { c, useContext, sprite, hollySprig, twinkle } from '../rendering/canvas.ts';
 import { turkey } from '../rendering/turkey.ts';
 
+// Reuse small stills from the starting line for live scores and rematches.
+const thumbnails = new Map<number, HTMLCanvasElement>();
+function rememberTurkey(canvas: HTMLCanvasElement, look: number) {
+  if (thumbnails.has(look)) return;
+  if (thumbnails.size === 12) thumbnails.delete(thumbnails.keys().next().value!);
+  thumbnails.set(
+    look,
+    sprite(260, 248, () => c.drawImage(canvas, 0, 0, 260, 248), 1),
+  );
+}
+
 export function finishTurkey(look: number, winner: boolean, featured: boolean) {
+  const still = !featured && !winner && thumbnails.get(look);
   const bird = sprite(
     260,
     248,
-    () => turkey(144, 239, 1.09, look, 0.28, 0.36, winner ? 'win' : 'idle'),
+    () =>
+      still
+        ? c.drawImage(still, 0, 0)
+        : turkey(144, 239, 1.09, look, 0.28, 0.36, winner ? 'win' : 'idle'),
     featured ? 3 : 1,
   );
   bird.setAttribute('aria-hidden', 'true');
@@ -54,21 +69,46 @@ export function winnerStars() {
   return stars;
 }
 
-export function paintTurkey(canvas: HTMLCanvasElement, look: number, time?: number, index = 0) {
+export function paintTurkey(
+  canvas: HTMLCanvasElement,
+  look: number,
+  time?: number,
+  index = 0,
+  scale = 2,
+) {
   const previous = c;
   try {
-    if (canvas.width !== 520) {
-      canvas.width = 520;
-      canvas.height = 496;
+    if (canvas.width !== 260 * scale || canvas.height !== 248 * scale) {
+      canvas.width = 260 * scale;
+      canvas.height = 248 * scale;
     }
     useContext(canvas.getContext('2d')!);
-    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.setTransform(scale, 0, 0, scale, 0, 0);
     c.lineCap = c.lineJoin = 'round';
     c.clearRect(0, 0, 260, 248);
     if (time === undefined) turkey(138, 230, 1, look, 0.35, 0.3, 'idle');
     else turkey(150, 242, 1.12, look, time * 1.3 + index * 1.2, time + index * 0.75, 'idle');
   } finally {
     useContext(previous);
+  }
+}
+
+export function paintThumbnail(
+  canvas: HTMLCanvasElement,
+  look: number,
+  portrait?: { index: number; scale: number; animate: boolean },
+) {
+  const still = thumbnails.get(look);
+  const scale = portrait?.scale ?? 1;
+  // Animated portraits get a fresh full-resolution frame on the next cycle.
+  // A still lobby needs the full detail immediately, including after a resize.
+  if (still && (!portrait || portrait.animate)) {
+    canvas.width = 260 * scale;
+    canvas.height = 248 * scale;
+    canvas.getContext('2d')!.drawImage(still, 0, 0, canvas.width, canvas.height);
+  } else {
+    paintTurkey(canvas, look, portrait ? 0.3 : undefined, portrait?.index, scale);
+    rememberTurkey(canvas, look);
   }
 }
 

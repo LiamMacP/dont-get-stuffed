@@ -121,10 +121,12 @@ function distance(t: number) {
   return start * t + gain * (t + ramp * Math.expm1(-t / ramp));
 }
 function rng(seed: number) {
-  return () => {
+  const next = () => {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+  next.state = () => seed;
+  return next;
 }
 // Codes are portable across the local file and the static site. Generated
 // codes encode all 32 bits. Players can also agree on a word of their own.

@@ -1,6 +1,6 @@
 import { type RunRecord, Scores, game } from '../session.ts';
 import { Medals, type Medal } from '../progression/achievements.ts';
-import { icon, safe, closeBtn, portrait, action, findElement, $, board } from './dom.ts';
+import { icon, safe, closeBtn, portrait, action, findElement, formatCount, $, board } from './dom.ts';
 import { home, show } from './screen.ts';
 import { type Player } from '../progression/scores.ts';
 import { showSetup } from './setup.ts';
@@ -100,6 +100,7 @@ export function showAwards(backToResult: () => void = home) {
     filter = 'every';
   $('awardsDone').onclick = fromScore ? leave : () => showSetup(false, people[person]);
   function refresh() {
+    $('album').scrollTop = 0;
     const p = people[person],
       stats = Scores.progress(p.name);
     const eligible = Medals.catalogue,
@@ -132,9 +133,9 @@ export function showAwards(backToResult: () => void = home) {
         : '<div class="medalProgress"><span class="progressTrack"><i style="width:' +
           (100 * n) / m.goal +
           '%"></i></span><span>' +
-          n.toLocaleString('en-GB') +
+          formatCount(n) +
           ' / ' +
-          m.goal.toLocaleString('en-GB') +
+          formatCount(m.goal) +
           '</span></div>';
       return (
         '<li class="medalRow ' +
@@ -168,7 +169,6 @@ export function showAwards(backToResult: () => void = home) {
           : '<h3>Take a bow!</h3><p>You’ve earned every medal in this selection.</p>') +
         '</div>';
     $('album').innerHTML = html;
-    $('album').scrollTop = 0;
     $('bookInfo').textContent = Scores.saved ? 'Saved by player name' : 'Saved for this session only';
     $('announce').textContent =
       p.name +

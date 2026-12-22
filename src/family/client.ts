@@ -11,8 +11,8 @@ import { showPass, starButton } from '../ui/star-pass.ts';
 import { connection } from './connection.ts';
 import { createLobby } from './lobby.ts';
 import type { Message } from './protocol.ts';
-import { raceTick, replay, type Input } from './replay.ts';
-import type { Race, Runner } from './standings.ts';
+import { raceTick, inputHistoryTicks, replay, type Input } from './replay.ts';
+import { closestRival, type Race, type Runner } from './standings.ts';
 import { visitLobby } from './visit.ts';
 
 type Seat = { key?: string; kids?: boolean; banked?: number };
@@ -20,6 +20,7 @@ type Seat = { key?: string; kids?: boolean; banked?: number };
 export function startFamily() {
   const host = location.pathname === '/host';
   const tv = ['/live', '/dashboard'].includes(location.pathname);
+  if (!tv) AudioGame.prepare();
   const ticket = !host && !tv && /^#visit=([a-z0-9]{20})$/.exec(location.hash)?.[1];
   const storage = host ? 'dgs-host' : ticket ? 'dgs-seat-' + ticket : 'dgs-guest';
   let seat: Seat = {};
@@ -75,6 +76,21 @@ export function startFamily() {
   );
   const { send } = link;
   const elapsed = () => link.now() - board.startAt;
+  // A disconnect can strand a move just sent as well as a release made
+  // while offline. The host's ordered log tells us how many it received.
+  const recentLimit = 32;
+  let recent: Input[] = [],
+    inputCount = 0;
+  function recover(log: Input[]) {
+    const missing = inputCount - log.length;
+    if (missing <= 0 || missing > recent.length) return;
+    const oldest = raceTick(elapsed()) - inputHistoryTicks;
+    for (const [tick, action] of recent.slice(-missing)) {
+      if (tick < oldest || tick < (log.at(-1)?.[0] ?? 0)) continue;
+      send({ type: 'input', round, tick, action });
+      log.push([tick, action]);
+    }
+  }
   const remaining = () => Math.max(0, -elapsed() / 1000);
   const hostOnly = () => send({ type: me ? 'edit' : 'join', dashboard: true });
   const render = createLobby({
@@ -123,11 +139,7 @@ export function startFamily() {
     render(board, me, address, remaining(), director);
   }
   function showRank(player: Runner) {
-    const index = board.players.indexOf(player);
-    const ahead = board.players[index - 1],
-      behind = board.players[index + 1];
-    const other =
-      ahead && (!behind || ahead.score - player.score <= player.score - behind.score) ? ahead : behind;
+    const other = closestRival(board.players, player);
     const place = '#' + player.rank + ' / ' + board.players.length;
     const gap = other && Math.abs(other.score - player.score);
     const rival = other
@@ -136,11 +148,13 @@ export function startFamily() {
       : '';
     if (ticker.firstChild!.textContent !== place) ticker.firstChild!.textContent = place;
     if (ticker.lastChild!.textContent !== rival) ticker.lastChild!.textContent = rival;
-    ticker.hidden = false;
+    if (ticker.hidden) ticker.hidden = false;
   }
   function begin(player: Runner, log: Input[] = []) {
     if (audioPanel.open) audioPanel.close();
     round = board.round;
+    recent = log.slice(-recentLimit);
+    inputCount = log.length;
     playing = true;
     game.bestToBeat = 0;
     const run = resetTrack(game.hat, Chase.course(board.code, game.kids)!, false);
@@ -182,6 +196,19 @@ export function startFamily() {
         players.clear();
         for (const p of board.players) players.set(p.id, p);
         if (message.type === 'board') return refresh();
+        // Only a reconnect echoes the hello time. Never retry an input
+        // rejected by the host or carry it into another seat or round.
+        if (
+          message.echo !== undefined &&
+          message.log &&
+          playing &&
+          message.key === seat.key &&
+          message.me === me &&
+          board.round === round &&
+          board.phase === 'racing' &&
+          players.get(me!)?.hp
+        )
+          recover(message.log);
         me = message.me ?? null;
         address = message.joinURL;
         director = !!message.dashboard;
@@ -272,8 +299,12 @@ export function startFamily() {
       lobby();
     },
     input(action) {
-      if (link.online() && playing && game.screen === 'play' && game.run && !game.run.ended)
-        send({ type: 'input', round, tick: game.run.ticks, action });
+      if (!playing || game.screen !== 'play' || !game.run || game.run.ended) return;
+      const tick = game.run.ticks;
+      if (recent.length === recentLimit) recent.shift();
+      recent.push([tick, action]);
+      inputCount++;
+      if (link.online()) send({ type: 'input', round, tick, action });
     },
     delta: () => Math.max(0, Math.min(0.25, elapsed() / 1000 - game.run!.time - timing.acc)),
     finish() {

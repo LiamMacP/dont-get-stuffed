@@ -12,10 +12,14 @@ test(
     const browser = await chromium.launch();
     t.after(() => browser.close());
     const errors = [];
+    const soloArt = [];
     async function open(path) {
       const page = await browser.newPage({ reducedMotion: 'reduce' });
       page.setDefaultTimeout(15000);
       page.on('pageerror', (e) => errors.push(e.message));
+      page.on('request', (r) => {
+        if (/\/(cover|portrait|roast|carrot|field)-/.test(r.url())) soloArt.push(r.url());
+      });
       page.on('response', (r) => {
         if (r.status() >= 400) errors.push(r.url());
       });
@@ -69,6 +73,7 @@ test(
     // The two idle players are caught together. Both should win, and the
     // host alone should be able to set up another race.
     await host.locator('#repeatRace').waitFor();
+    assert.deepEqual(soloArt, [], 'The lobby and race should only load multiplayer artwork');
     assert.equal(await scene.getAttribute('data-recovery'), 'visible', 'Missing recovery ring');
     for (const display of [tv, second]) {
       await display.locator('.tvFinal').waitFor();
@@ -98,6 +103,10 @@ test('the starting line keeps outfits and host controls in sync on phones', asyn
   host.setDefaultTimeout(5000);
   guest.setDefaultTimeout(5000);
   await host.goto(room.hostURL);
+  // The poster is still available when a player actually visits the title.
+  await host.locator('#back').click();
+  await host.locator('#keyArt').evaluate((img) => img.decode());
+  await host.locator('#play').click();
   await host.locator('#start:enabled').waitFor();
   await host.locator('#name').fill('Sprout');
   await host.locator('#start').click();
@@ -140,7 +149,6 @@ test('a full TV board follows the starting line, compact updates and shared plac
   t.after(() => browser.close());
   const page = await browser.newPage({
     viewport: { width: 768, height: 1024 },
-    reducedMotion: 'reduce',
   });
   page.setDefaultTimeout(6000);
   const players = Array.from({ length: 12 }, (_, i) => ({
@@ -176,12 +184,44 @@ test('a full TV board follows the starting line, compact updates and shared plac
   lobby.players[3].online = true;
   send({ type: 'board', board: lobby });
   await page.getByText('Everyone’s ready!', { exact: true }).waitFor();
+  // Observe steady animation separately from the first paint and resizes.
+  await page.evaluate(() => globalThis.document.fonts.ready.then(() => true));
+  const animation = await page.locator('#raceRows canvas').evaluateAll(async (birds) => {
+    const frame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+    await frame();
+    const drawn = new Set();
+    let paints = 0,
+      peak = 0;
+    for (const bird of birds) {
+      const context = bird.getContext('2d');
+      const clear = context.clearRect;
+      context.clearRect = function (...args) {
+        drawn.add(bird);
+        paints++;
+        return clear.apply(this, args);
+      };
+    }
+    for (let i = 0; i < 40 && drawn.size < birds.length; i++) {
+      await frame();
+      peak = Math.max(peak, paints);
+      paints = 0;
+    }
+    return { count: drawn.size, peak };
+  });
+  assert.equal(animation.count, 12);
+  assert.ok(animation.peak <= 4, 'Paint the full lobby over several frames');
   for (const [width, height, rows] of [
     [1280, 720, 2],
     [390, 844, 4],
     [768, 1024, 4],
   ]) {
     await page.setViewportSize({ width, height });
+    await page.waitForFunction(() => {
+      const canvas = globalThis.document.querySelector('#raceRows canvas');
+      const scale = Math.min(canvas.clientWidth / 260, canvas.clientHeight / 248);
+      const target = Math.min(2, scale * globalThis.devicePixelRatio);
+      return Math.abs(canvas.width / 260 - target) < 0.26;
+    });
     const birds = await page
       .locator('#raceRows canvas')
       .evaluateAll((list) => list.map((bird) => bird.getBoundingClientRect().toJSON()));

@@ -1,4 +1,4 @@
-import { icon } from '../ui/dom.ts';
+import { formatCount, icon } from '../ui/dom.ts';
 import { finishTurkey, winnerStars } from './art.ts';
 import { createStandings, type Race, type Runner } from './standings.ts';
 import './snow-podium.css';
@@ -6,12 +6,16 @@ import './snow-podium.css';
 // Allow an especially wide nickname, course or score to shrink within its
 // own column. Watch both widths so the result survives a font load or rotation.
 const fit = new ResizeObserver((entries) => {
+  // Measure all columns before writing styles. Both observers for a field
+  // can fire in the same frame when the results first appear.
+  const sizes = new Map<HTMLElement, number>();
   for (const { target } of entries) {
     const field = target.closest<HTMLElement>('.finishField');
     if (!field?.isConnected) continue;
     const text = field.firstElementChild as HTMLElement;
-    if (text.offsetWidth) text.style.scale = String(Math.min(1, field.clientWidth / text.offsetWidth));
+    if (text.offsetWidth) sizes.set(text, field.clientWidth / text.offsetWidth);
   }
+  for (const [text, scale] of sizes) text.style.scale = scale < 1 ? String(scale) : '';
 });
 
 function field(kind: string, value: string) {
@@ -36,7 +40,7 @@ function place(runner: Runner, featured: boolean, mine: boolean) {
   rank.className = 'finishRank';
   rank.textContent = String(runner.rank);
   const name = field('finishName', runner.name + (mine ? ' (you)' : ''));
-  const points = field('finishPoints', runner.score.toLocaleString('en-GB') + ' pts');
+  const points = field('finishPoints', formatCount(runner.score) + ' pts');
   const biscuits = field('tvState', String(runner.biscuits));
   biscuits.setAttribute('aria-label', runner.biscuits + ' biscuits');
   biscuits.firstElementChild!.insertAdjacentHTML('afterbegin', icon('biscuit'));
