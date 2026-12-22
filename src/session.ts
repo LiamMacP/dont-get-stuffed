@@ -1,5 +1,5 @@
 import { createScores } from './progression/scores.ts';
-import { type Result, type Run, Chase } from './engine/chase.ts';
+import { type Goal, type Result, type Run, Chase } from './engine/chase.ts';
 import { type Move } from './engine/course.ts';
 import { createCamera, createFramePacer } from './engine/motion.ts';
 
@@ -44,6 +44,7 @@ interface Session {
   nickname: string;
   hat: number;
   kids: boolean;
+  goal: Goal;
   lesson: Lesson | null;
   practised: boolean;
   classicPlayer: string | null;
@@ -61,6 +62,7 @@ export const game: Session = {
   nickname: Scores.recent[0]?.name || 'Gobbles',
   hat: Scores.look ?? 0,
   kids: true,
+  goal: 'endless',
   lesson: null,
   practised: false,
   classicPlayer: null,

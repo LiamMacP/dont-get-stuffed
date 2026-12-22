@@ -17,8 +17,9 @@ function stillScreen() {
     (reduced && !['play', 'practice', 'count', 'end'].includes(game.screen))
   );
 }
-// Animate the outfit previews without repainting the full village behind them.
-const previewOnly = () => game.screen === 'setup' || game.screen === 'shop';
+// Animate outfit previews without repainting the village or the still field illustration.
+const previewOnly = () =>
+  game.screen === 'setup' || game.screen === 'shop' || (game.screen === 'final' && game.record?.escaped);
 export function redrawStill() {
   if (stillScreen() || previewOnly()) drawFrame();
 }

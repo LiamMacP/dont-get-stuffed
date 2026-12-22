@@ -7,6 +7,7 @@ import { shopButton, showShop } from './shop.ts';
 import { beginRun, countdown } from '../round.ts';
 import { showSetup } from './setup.ts';
 import { Chase } from '../engine/chase.ts';
+import { goals, bindGoals } from './goals.ts';
 import { modes, askForCode } from './classic.ts';
 import { paintPreview } from '../rendering/preview.ts';
 import { resizeBuffer } from '../rendering/viewport.ts';
@@ -15,7 +16,7 @@ import { drawFrame } from '../rendering/frame.ts';
 export function showResult() {
   const r = game.record;
   if (!r) return;
-  const mode = game.kids ? 'Kids' : 'Classic';
+  const mode = (game.kids ? 'Kids' : 'Classic') + (r.goal === 'escape' ? ' Escape' : '');
   const hearts = r.heartsWon
     ? '<span class="restored" title="Hearts restored"><b>' +
       icon('heart') +
@@ -27,14 +28,14 @@ export function showResult() {
   show(
     'final',
     '<h1>' +
-      (game.kids ? 'Snack time!' : 'Stuffed!') +
+      (r.escaped ? 'Escaped!' : game.kids ? 'Snack time!' : 'Stuffed!') +
       '</h1>' +
       closeBtn +
       '<p class="joke">' +
       r.joke +
       '</p>' +
       '<div class="scoreRow">' +
-      portrait(r.player, game.kids ? 'win' : 'idle') +
+      portrait(r.player, r.escaped || game.kids ? 'win' : 'idle') +
       '<div class="numbers"><h2>' +
       safe(game.nickname) +
       '</h2><strong>' +
@@ -77,7 +78,15 @@ export function showResult() {
       action('swap', 'Change player', '', 'small') +
       action('rank', 'Leaderboard', '', 'small') +
       '</div>',
-    game.nickname + ' scored ' + r.score + ' points. ' + mark + '. ' + r.earned.length + ' new medals.',
+    (r.escaped ? 'Escaped! ' : '') +
+      game.nickname +
+      ' scored ' +
+      r.score +
+      ' points. ' +
+      mark +
+      (r.improved ? ' ' : '. ') +
+      r.earned.length +
+      ' new medals.',
   );
   $('runMedals').onclick = () => showAwards(showResult);
   $('again').onclick = () => {
@@ -95,13 +104,13 @@ export function showResult() {
   };
   $('rank').onclick = () => showScores(game.kids, true);
 }
-export function showScores(category = game.kids, returnToRun = false) {
+export function showScores(category = game.kids, returnToRun = false, goal = game.goal) {
   Scores.restore();
-  const list = Scores.rows(category);
+  const list = Scores.rows(category, goal);
   const top = list.slice(0, 10);
   const entries = top
     .map((r, i) => {
-      const pos = Scores.rank(category, r.score);
+      const pos = Scores.rank(category, r.score, goal);
       const me = Scores.id(r.name) === Scores.id(game.nickname);
       const code = typeof r.code === 'string' ? Chase.course(r.code)?.code : null;
       const replay = code
@@ -132,8 +141,8 @@ export function showScores(category = game.kids, returnToRun = false) {
         '</b>' +
         replay +
         '</div><span class="metres">' +
-        r.metres +
-        ' m</span><strong>' +
+        (r.escaped ? '<span class="sr">Escaped! </span>' + icon('flag') + '5 km' : r.metres + ' m') +
+        '</span><strong>' +
         r.score +
         ' pts</strong></li>'
       );
@@ -155,6 +164,7 @@ export function showScores(category = game.kids, returnToRun = false) {
     '<h1>Leaderboard</h1>' +
       closeBtn +
       modes(category, true) +
+      goals(goal) +
       content +
       '<p class="sub">' +
       description +
@@ -166,7 +176,7 @@ export function showScores(category = game.kids, returnToRun = false) {
       ) +
       more +
       '</div>',
-    (category ? 'Kids' : 'Classic') + ' leaderboard.',
+    (category ? 'Kids' : 'Classic') + (goal === 'escape' ? ' Escape' : ' Endless') + ' leaderboard.',
   );
   if (more) {
     let second = false;
@@ -179,14 +189,16 @@ export function showScores(category = game.kids, returnToRun = false) {
       paintPreview();
     };
   }
-  $('classic').onclick = () => showScores(false, returnToRun);
-  $('kids').onclick = () => showScores(true, returnToRun);
+  bindGoals((next) => showScores(category, returnToRun, next));
+  $('classic').onclick = () => showScores(false, returnToRun, goal);
+  $('kids').onclick = () => showScores(true, returnToRun, goal);
   $('back').onclick = back;
   $('back').setAttribute('aria-label', returnToRun ? 'Back to score' : 'Back to title');
   const launch = (code: string) => {
     const startCourse = () => {
       game.courseDraft = code;
       game.kids = category;
+      game.goal = goal;
       showSetup();
     };
     if (locked) askForCode(startCourse);

@@ -97,6 +97,36 @@ test('personal bests are per mode and clearing the boards keeps purchases and pr
   assert.deepEqual(fresh.profiles, []);
 });
 
+test('Escape has separate records for each mode and shares medals and biscuits with Endless', () => {
+  const load = savedGame(
+    { kids: [{ name: 'Gobbles', player: 0, metres: 100, time: 11, cookies: 3, score: 130 }] },
+    'local00001',
+  );
+  const scores = load();
+  const run = Chase.newRun(Chase.course('SPROUT'), 0, false, 'escape');
+  const result = {
+    ...Chase.result(run),
+    metres: 5000,
+    cookies: 10,
+    time: 206.47,
+    score: 5100,
+    escaped: true,
+  };
+  scores.submit(true, 'Gobbles', result, run.feats);
+  scores.submit(false, 'Gobbles', { ...result, cookies: 13, score: 5130 }, run.feats);
+  const restored = load();
+  assert.equal(restored.best(true, 'Gobbles').score, 130);
+  assert.equal(restored.best(true, 'Gobbles', 'escape').score, 5100);
+  assert.equal(restored.best(false, 'Gobbles', 'escape').score, 5130);
+  assert.equal(restored.rank(true, 5000, 'escape'), 2);
+  assert.deepEqual(restored.rows(false), []);
+  restored.clearBoards();
+  assert.deepEqual(load().rows(true, 'escape'), []);
+  assert.deepEqual(load().rows(false, 'escape'), []);
+  assert.equal(load().progress('Gobbles').runs, 3);
+  assert.equal(load().balance, 26);
+});
+
 test('blocked browser storage still allows session scores and a portable Star pass', () => {
   const scores = createScores({
     source: 'local00001',

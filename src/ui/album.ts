@@ -41,8 +41,7 @@ export function showAwards(backToResult: () => void = home) {
   for (const p of [
     { name: game.nickname, player: game.hat },
     ...Scores.recent,
-    ...Scores.rows(true),
-    ...Scores.rows(false),
+    ...Scores.allEntries(),
     ...Scores.profiles,
   ]) {
     const key = Scores.id(p.name);

@@ -15,10 +15,19 @@ import {
   line,
   oval,
 } from './canvas.ts';
+import { ESCAPE_METRES } from '../engine/course.ts';
 import { type Run, Chase } from '../engine/chase.ts';
 import { reduced, view, game, timing } from '../session.ts';
 import { heart, powerBadge, starCookie } from './props.ts';
 import { scene, $ } from '../ui/dom.ts';
+
+function countingDown(r: Run) {
+  return r.goal === 'escape' && r.metres >= ESCAPE_METRES - 150;
+}
+function escapeLabel(r: Run) {
+  if (!countingDown(r)) return timeLabel(r.time) + '  ·  5 km goal';
+  return r.metres >= ESCAPE_METRES ? 'Gate reached!' : ESCAPE_METRES - r.metres + ' m to gate';
+}
 
 function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
   // Bound both measurements to their last value. The font can change
@@ -84,7 +93,7 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
     }
     const pace = (Math.floor(r.pace * 10) / 10).toFixed(1) + '×';
     textAt(
-      pace + '  ·  ' + timeLabel(r.time),
+      r.goal === 'escape' ? escapeLabel(r) : pace + '  ·  ' + timeLabel(r.time),
       56,
       top + 99,
       56,
@@ -171,9 +180,14 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
       shield === r.shield &&
       left === magnet;
     const isRecord = game.bestToBeat > 0 && r.score > game.bestToBeat;
-    const sameDetails =
-      samePlayer && second === seconds && pace === speed && cookies === r.cookies && record === isRecord;
     const sameScore = !hudDirty && points === r.score && cookies === r.cookies;
+    const sameDetails =
+      samePlayer &&
+      second === seconds &&
+      pace === speed &&
+      cookies === r.cookies &&
+      record === isRecord &&
+      (!countingDown(r) || sameScore);
     if (sameDetails && sameScore) return;
     const tallPhone = view.phoneZoom > 1 && view.height > 2300;
     const phoneTop = tallPhone ? 339 : 269;
@@ -219,13 +233,17 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
     end();
     group(720, tall ? 77 : 60, 0, tall ? 1.26 : 1);
     const shade = r.pace >= 2 ? '#ffc64a' : '#89f6d0';
-    group(-114, 63);
-    line('M-11 -9 L-3 0 L-11 9 M2 -9 L10 0 L2 9', night, 10);
-    line('M-11 -9 L-3 0 L-11 9 M2 -9 L10 0 L2 9', shade, 5.5);
-    end();
-    textAt((Math.floor(r.pace * 10) / 10).toFixed(1) + '×', -49, 63, 32, shade, night, 5);
-    oval(13, 63, 3, 3, paper);
-    textAt(timeLabel(r.time), 79, 63, 29, paper, night, 5, 'center', 'Nunito');
+    if (r.goal === 'escape') {
+      textAt(escapeLabel(r), 0, 63, 30, '#ffe479', night, 5, 'center', 'Nunito');
+    } else {
+      group(-114, 63);
+      line('M-11 -9 L-3 0 L-11 9 M2 -9 L10 0 L2 9', night, 10);
+      line('M-11 -9 L-3 0 L-11 9 M2 -9 L10 0 L2 9', shade, 5.5);
+      end();
+      textAt((Math.floor(r.pace * 10) / 10).toFixed(1) + '×', -49, 63, 32, shade, night, 5);
+      oval(13, 63, 3, 3, paper);
+      textAt(timeLabel(r.time), 79, 63, 29, paper, night, 5, 'center', 'Nunito');
+    }
     end();
     const right = view.phoneWide ? view.scoreEdge : 1174;
     group(right, 49, 0, tall ? 1.18 : 1);

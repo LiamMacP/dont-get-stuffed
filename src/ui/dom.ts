@@ -14,7 +14,7 @@ type ElementFor<Id> = Id extends InputId
   ? HTMLInputElement
   : Id extends 'scene' | 'hudLayer' | 'scoreLayer'
     ? HTMLCanvasElement
-    : Id extends 'village' | 'carrot' | 'roast'
+    : Id extends 'village' | 'carrot' | 'roast' | 'field'
       ? HTMLImageElement
       : Id extends 'audioPanel' | 'pocket' | 'classicGate'
         ? HTMLDialogElement

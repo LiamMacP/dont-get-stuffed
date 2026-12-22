@@ -448,7 +448,7 @@ const list = (stats: Stats) => catalogue.filter((m) => earned(stats, m));
 function add(
   s: Stats,
   kids: boolean,
-  r: Result,
+  r: Run | Result,
   f: Partial<Run['feats']> = {},
   improved = false,
   baseline: Stats | null = null,

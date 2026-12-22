@@ -12,6 +12,9 @@ import {
   lines,
   routes,
   DECK,
+  METRE,
+  ESCAPE_METRES,
+  GATE_APPROACH,
 } from './course.ts';
 import type {
   Move,
@@ -34,11 +37,13 @@ const HZ = 120,
   BONUS_BISCUITS = 5,
   GRAVITY = 2180,
   LIFT = 910;
+export type Goal = 'endless' | 'escape';
 export type Run = ReturnType<typeof createRun>;
 export type Result = ReturnType<typeof result>;
-function createRun(recipe: Course, player: number, practice: boolean) {
+function createRun(recipe: Course, player: number, practice: boolean, goal: Goal) {
   return {
     player,
+    goal,
     kids: recipe.kids,
     seed: recipe.seed,
     code: recipe.code,
@@ -126,14 +131,15 @@ function createRun(recipe: Course, player: number, practice: boolean) {
     metres: 0,
   };
 }
-function newRun(recipe: Course, player: number, practice = false) {
-  const r = createRun(recipe, player, practice);
+function newRun(recipe: Course, player: number, practice = false, goal: Goal = 'endless') {
+  const r = createRun(recipe, player, practice, practice ? 'endless' : goal);
   startTrack(r);
   return r;
 }
 const isSliding = (r: Run) => (r.under || r.slide > 0) && r.y <= r.floor;
+const finishing = (r: Run) => r.goal === 'escape' && r.metres >= GATE_APPROACH && r.hp > 0;
 function press(r: Run | null, type: Move) {
-  if (!r || r.ended) return;
+  if (!r || r.ended || finishing(r)) return;
   if (type === 'jump') {
     r.held = false;
     if (!r.under) r.buffer = 0.145;
@@ -342,20 +348,44 @@ function tick(r: Run, emit: Emit) {
     }
   }
   if (!r.practice && r.hp) checkMinuteReward(r, emit);
-  r.metres = Math.floor(r.dist / 67);
+  const previous = r.metres;
+  r.metres = Math.floor(r.dist / METRE);
   r.score = r.metres + r.cookies * 10;
   if (!r.hp) {
     r.ended = true;
     emit('caught');
+  } else if (finishing(r)) {
+    if (previous < GATE_APPROACH) {
+      r.held = false;
+      r.slide = r.buffer = 0;
+      emit('gate');
+    }
+    if (r.metres >= ESCAPE_METRES) {
+      r.ended = true;
+      emit('escaped');
+    }
   }
 }
 function result(r: Run) {
-  const { player, time, cookies, score, metres, safe, heartsWon, seed, code } = r;
-  return { player, time, cookies, score, metres, safe, heartsWon, seed, code };
+  const { player, time, cookies, score, metres, safe, heartsWon, seed, code, goal } = r;
+  return {
+    player,
+    time,
+    cookies,
+    score,
+    metres,
+    safe,
+    heartsWon,
+    seed,
+    code,
+    goal,
+    escaped: r.ended && finishing(r),
+  };
 }
 export const Chase = {
   course,
   newRun,
+  finishing,
   isSliding,
   tick,
   press,

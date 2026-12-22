@@ -37,6 +37,7 @@ import { backdrop, snowfall } from './scenery.ts';
 import { chef } from './chef.ts';
 import { turkey } from './turkey.ts';
 import { drawFX } from './effects.ts';
+import { drawEscape } from './escape.ts';
 import { hud } from './hud.ts';
 
 // Let the chef start just inside the camera cutout. Keep the final
@@ -140,7 +141,7 @@ function grumble(r: Run) {
 const lastHeartShade = main.createLinearGradient(0, 0, 300, 0);
 lastHeartShade.addColorStop(0, '#d9163040');
 lastHeartShade.addColorStop(1, '#e3382100');
-function drawGame(r: Run) {
+function drawChase(r: Run) {
   const ending = game.screen === 'end',
     standing = (game.screen === 'count' && !r.time) || (r.practice && game.lesson?.waiting);
   // Draw the fraction of a tick already elapsed on this display. Physics,
@@ -219,6 +220,11 @@ function drawGame(r: Run) {
   if (view.phoneZoom > 1) end();
   end();
   if (!view.steady) snowfall(time, view.height, pan);
+}
+function drawGame(r: Run) {
+  const escaping = Chase.finishing(r);
+  if (escaping) drawEscape(r, game.screen === 'play' ? timing.acc : 0, cookX(), drawTrack);
+  else drawChase(r);
   if (!r.practice) hud.draw(r);
   if (game.screen === 'count') {
     const n = Math.max(1, Math.ceil(timing.count / 0.67));
@@ -244,7 +250,7 @@ function drawGame(r: Run) {
           : F + view.padY - 308;
     textAt('GO!', 720, cue, 112 * view.phoneZoom, gold, night, 11);
   }
-  if (ending) {
+  if (game.screen === 'end' && !escaping) {
     const yy = view.phoneWide
       ? Math.max(232, F + view.padY - 257)
       : F + view.padY - 322 * view.phoneZoom;
@@ -320,8 +326,9 @@ function blendEndSky(img: HTMLImageElement, y: number, w: number, h: number, bg:
   c.drawImage(strip, 0, y - radius, w, radius * 2);
 }
 function drawEnding(servedAt: number) {
-  // Keep the oven or carrot clear of the scores, even on a portrait tablet.
-  const img = $(game.kids ? 'carrot' : 'roast'),
+  // Keep the characters clear of the scores, even on a portrait tablet.
+  const escaped = game.record?.escaped;
+  const img = $(escaped ? 'field' : game.kids ? 'carrot' : 'roast'),
     portrait = view.height >= W;
   const h = portrait
     ? Math.min(W * 0.91, Math.max((W * 9) / 16, view.height * (view.resultTop + 0.035)))
@@ -334,8 +341,8 @@ function drawEnding(servedAt: number) {
   if (!img.complete || !img.naturalWidth) return;
   c.drawImage(img, 0, y, w, h);
   if (y > 0) blendEndSky(img, y, w, h, bg);
-  if (!game.kids) chefBubble(w * 0.515, y + h * 0.177, w / 1440, timing.clock - servedAt);
-  if (!reduced) {
+  if (!escaped && !game.kids) chefBubble(w * 0.515, y + h * 0.177, w / 1440, timing.clock - servedAt);
+  if (!escaped && !reduced) {
     if (game.kids) {
       snowfall(timing.clock, h + y);
     }

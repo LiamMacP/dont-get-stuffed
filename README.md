@@ -74,6 +74,8 @@ Open [the game on this computer](http://127.0.0.1:8000/). Press **Ctrl+C** to st
 
 ## Play the same course
 
+In solo play, choose **Endless** (the default) or **Escape** in Kids or Classic. In Escape, the farm gate is 5 km away. The countdown starts with 150 m to go. Survive to the last 40 m and your turkey takes over for the sprint through the gate. Each goal has separate Kids and Classic leaderboards. Biscuits, outfits and medals carry across all four.
+
 Jump with ↑, W or Space. Slide with ↓ or S. On a phone, swipe up or down, or tap the buttons. Hold Slide for longer obstacles.
 
 Every minute, jump for a flying reward. With three hearts, catch the **×5 star** for five biscuits (50 points). If you're missing a heart, catch the carrot to win one back. A magnet can collect the two low biscuits, but you still need to jump for the flying reward.
@@ -82,7 +84,7 @@ After losing a heart, the gold ring protects you for one second. Another hit dur
 
 If the chase stutters, the game lowers its drawing resolution. If frames keep dropping, it can also switch on **Performance mode** for this visit. The scenery stays still and there are fewer effects. The chase speed and scoring stay the same. In solo play, choose **Pause → Performance mode** to turn it on or off yourself. Your browser remembers that choice.
 
-For a solo challenge, use the same version, choose **Play** and enter a shared **Course code** such as `SPROUT` (up to eight letters or numbers). You’ll get the same obstacles and route choices. In Family Race, the host chooses for everyone.
+For a solo challenge, use the same version, choose the same goal under **Play** and enter a shared **Course code** such as `SPROUT` (up to eight letters or numbers). You’ll get the same obstacles and route choices. In Family Race, the host chooses for everyone.
 
 Leave the code blank for a random course. After a solo run, share the code on **Replay**, tap it for a rematch or choose **New run** for a fresh course.
 
@@ -178,7 +180,7 @@ Use [Issues](https://github.com/LiamMacP/dont-get-stuffed/issues) for gameplay b
 ## Licences
 
 - Northern Software Limited releases the game code under the [MIT licence](LICENSE).
-- The five illustrations and game icon have [separate terms](public/licences.txt). You may host them with the game, including a modified version. Keep the notices with your copy.
+- The six illustrations and game icon have [separate terms](public/licences.txt). You may host them with the game, including a modified version. Keep the notices with your copy.
 - Lilita One and Nunito retain their [SIL Open Font Licences](public/licences.txt).
 - `Licences.txt` beside `host.cjs` includes the notices for ws, uqr and fflate.
 - The GitHub logo is a trademark of GitHub, Inc. The festive Motiv logo is separate from the MIT-licensed game code and the game artwork.

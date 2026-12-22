@@ -4,6 +4,7 @@ import { icon, portrait, action, safe, closeBtn, $, board } from './dom.ts';
 import { shopButton, showShop } from './shop.ts';
 import { type Player } from '../progression/scores.ts';
 import { show, home } from './screen.ts';
+import { goals, bindGoals } from './goals.ts';
 import { modes, selectMode } from './classic.ts';
 import { paintPreview } from '../rendering/preview.ts';
 import { mod } from '../rendering/canvas.ts';
@@ -101,10 +102,7 @@ const turkeyNames = (() => {
   const used = new Set();
   return (current: string) => {
     const taken = new Set(
-      [
-        current,
-        ...[...Scores.recent, ...Scores.rows(true), ...Scores.rows(false)].map((p) => p.name),
-      ].map(Scores.id),
+      [current, ...[...Scores.recent, ...Scores.allEntries()].map((p) => p.name)].map(Scores.id),
     );
     let options = pool.filter((x) => !taken.has(Scores.id(x)) && !used.has(x));
     if (!options.length) {
@@ -218,6 +216,7 @@ export function showSetup(change = false, draft: (Player & { editing?: boolean }
       icon('dice') +
       '</button></div>' +
       modes(game.kids) +
+      goals(game.goal) +
       '<div id="explain"><label for="courseCode">Course code</label>' +
       '<div class="codeBox"><input id="courseCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Random" value="' +
       safe(game.courseDraft) +
@@ -263,6 +262,11 @@ export function showSetup(change = false, draft: (Player & { editing?: boolean }
     field.setCustomValidity('');
     $('announce').textContent = 'A new random course each time.';
   };
+  bindGoals((goal) => {
+    game.goal = goal;
+    $('announce').textContent =
+      goal === 'escape' ? 'Run through the farm gate to escape.' : 'Run as far as you can.';
+  });
   selectMode(game.kids);
   $('kids').onclick = () => selectMode(true);
   $('classic').onclick = () => selectMode(false);

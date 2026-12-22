@@ -12,9 +12,9 @@
     <link rel="icon" href="./biscuit-1db6748a316f.png" />
     <link rel="apple-touch-icon" href="./biscuit-1db6748a316f.png" />
     <link rel="manifest" href="./game-9c96a55621cb.webmanifest" />
-    <title>Don't Get Stuffed! · Endless Christmas chase</title>
+    <title>Don't Get Stuffed! · Christmas chase</title>
     <link rel="preload" as="font" type="font/woff2" href="./display-d2575d4fa363.woff2" crossorigin />
-    <script type="module" crossorigin src="./assets/index-zZYyQgBe.js"></script>
+    <script type="module" crossorigin src="./assets/index-Ct7bDtSb.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BCqwJxRi.css">
   </head>
   <body>
@@ -64,6 +64,14 @@
             stroke-width="2"
           />
           <path d="M15 14H21M15 18H22" stroke="#ffcf29" stroke-width="2" />
+        </symbol>
+        <symbol id="i-infinity" viewBox="0 0 36 36">
+          <path
+            d="M18 18C13 11 10 10 7 11C0 13 0 23 7 25C15 28 21 8 29 11C36 13 36 23 29 25C26 26 23 25 18 18Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="4"
+          />
         </symbol>
         <symbol id="i-flag" viewBox="0 0 36 36">
           <path d="M6 32V5" stroke="#372036" stroke-width="4" />
@@ -266,7 +274,7 @@
         </symbol>
       </defs>
     </svg>
-    <main id="stage" data-screen="home" aria-label="Don't Get Stuffed, an endless Christmas chase">
+    <main id="stage" data-screen="home" aria-label="Don't Get Stuffed, a Christmas chase">
       <div id="horizon" aria-hidden="true"></div>
       <div id="cover">
         <picture id="poster">
@@ -285,6 +293,7 @@
       </div>
       <img id="village" decoding="async" data-src="./village-a530309b2226.avif" alt="" hidden />
       <img id="roast" decoding="async" data-src="./roast-3c77d1de787c.avif" alt="" hidden />
+      <img id="field" decoding="async" data-src="./field-6b3c7ac8061a.webp" alt="" hidden />
       <img id="carrot" decoding="async" data-src="./carrot-fbf88491d12a.avif" alt="" hidden />
       <canvas id="scene" aria-label="Snowy Christmas chase" role="img"></canvas>
       <canvas id="hudLayer" width="1" height="1" aria-hidden="true" hidden></canvas>
@@ -431,7 +440,9 @@
           </p>
           <button id="clearBoards">
             <b>Clear leaderboards</b
-            ><span>Remove scores for both modes. Keep players, medals, biscuits and outfits.</span>
+            ><span
+              >Remove all Endless and Escape scores. Keep players, medals, biscuits and outfits.</span
+            >
           </button>
           <button id="clearGame">
             <b>Clear all game data</b
