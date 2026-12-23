@@ -48,6 +48,117 @@ test('audio prepares without playback and starts once on a gesture unless muted'
   assert.deepEqual(await counts(), { loads: 0, plays: 0, contexts: 0 });
 });
 
+test('dragging a volume slider previews changes and writes only the final mix', async (t) => {
+  const page = await openGame(t, await previewGame(t));
+  await page.locator('#sound').click();
+  const music = page.locator('#musicVolume');
+  const writes = await music.evaluate((slider) => {
+    const { Storage, Event } = globalThis;
+    const set = Storage.prototype.setItem;
+    const saved = [];
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'dgs-mix-v1') saved.push(JSON.parse(value).mix);
+      set.call(this, key, value);
+    };
+    for (const value of [15, 40, 0]) {
+      slider.valueAsNumber = value;
+      slider.dispatchEvent(new Event('input'));
+    }
+    slider.dispatchEvent(new Event('change'));
+    Storage.prototype.setItem = set;
+    return saved;
+  });
+  assert.deepEqual(writes, [{ music: 0, effects: 55 }]);
+  assert.equal(await music.getAttribute('aria-valuetext'), '0%');
+  assert.equal(await page.locator('#musicToggle').getAttribute('aria-checked'), 'false');
+  await page.locator('#musicToggle').click();
+  await page.reload();
+  await page.locator('#sound').click();
+  assert.equal(await music.inputValue(), '40');
+});
+
+test('keyboard play wakes each reduced-motion practice prompt without idle paints', async (t) => {
+  const page = await openGame(t, await previewGame(t), {
+    beforeLoad: (tab) => tab.emulateMedia({ reducedMotion: 'reduce' }),
+  });
+  await page.keyboard.press('Enter');
+  await page.locator('#picker').waitFor();
+  await page.keyboard.press('Enter');
+  await page.locator('#stage[data-move="jump"]').waitFor();
+  await page.locator('#village').evaluate((image) => image.decode());
+  await page.evaluate(() => globalThis.document.fonts.ready.then(() => true));
+  const idlePaints = () =>
+    page.locator('#scene').evaluate(async (canvas) => {
+      const ctx = canvas.getContext('2d');
+      const frame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+      await frame();
+      await frame();
+      const clear = ctx.clearRect;
+      let paints = 0;
+      ctx.clearRect = function (...args) {
+        paints++;
+        return clear.apply(this, args);
+      };
+      for (let i = 0; i < 8; i++) await frame();
+      ctx.clearRect = clear;
+      return paints;
+    });
+  assert.equal(await idlePaints(), 0);
+  await page.keyboard.press('ArrowUp');
+  await page.locator('#stage[data-move="slide"]').waitFor();
+  assert.equal(await idlePaints(), 0);
+  await page.keyboard.press('ArrowDown');
+  await page.locator('#ready').waitFor();
+  assert.equal(await idlePaints(), 0);
+  await page.keyboard.press('Enter');
+  await page.locator('#stage[data-screen="play"]').waitFor();
+});
+
+test('shop art follows the phone display size even with motion disabled', async (t) => {
+  const page = await openGame(t, await previewGame(t), {
+    beforeLoad: (tab) => tab.emulateMedia({ reducedMotion: 'reduce' }),
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#play').click();
+  await page.locator('#dressUp').click();
+  await page.locator('#village').evaluate((image) => image.decode());
+  const repaints = await page.locator('#openShop').evaluate((button) => {
+    const ctx = globalThis.document.getElementById('scene').getContext('2d');
+    const clear = ctx.clearRect;
+    let count = 0;
+    ctx.clearRect = function (...args) {
+      count++;
+      return clear.apply(this, args);
+    };
+    button.click();
+    ctx.clearRect = clear;
+    return count;
+  });
+  assert.equal(repaints, 0, 'Keep the existing village when opening the shop from the picker');
+  const previews = page.locator('.offer canvas');
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const sizes = await previews.evaluateAll(async (birds) => {
+      const frame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+      await frame();
+      await frame();
+      return birds.map((bird) => {
+        const pixels = bird.getContext('2d').getImageData(0, 0, bird.width, bird.height);
+        return [bird.clientWidth * globalThis.devicePixelRatio, bird.width, pixels.data.some(Boolean)];
+      });
+    });
+    assert.equal(sizes.length, 3);
+    for (const [target, actual, painted] of sizes) {
+      assert.ok(actual >= target - 1 && actual <= target + 16, 'Match the displayed offer width');
+      assert.ok(painted);
+    }
+  }
+});
+
 test('the shop animates the selected outfit and keeps the other previews visible', async (t) => {
   const page = await openGame(t, await previewGame(t));
   await page.locator('#shop').click();
@@ -157,6 +268,31 @@ test('a self-hosted game can pause, finish and reload a saved chase', { timeout:
   await playChase(page);
 });
 
+test('a late goal change updates the prepared countdown without repainting the score', async (t) => {
+  const page = await openGame(t, await previewGame(t), {
+    beforeLoad: (tab) => tab.addInitScript(() => globalThis.localStorage.setItem('dgs-practised', '1')),
+  });
+  await page.locator('#play').click();
+  await page.waitForFunction(() => globalThis.document.getElementById('scoreLayer').width > 1);
+  const labels = await page.evaluate(() => {
+    const get = (id) => globalThis.document.getElementById(id);
+    const drawn = { hudLayer: [], scoreLayer: [] };
+    for (const id of Object.keys(drawn)) {
+      const ctx = get(id).getContext('2d');
+      const fill = ctx.fillText;
+      ctx.fillText = function (...args) {
+        drawn[id].push(args[0]);
+        return fill.apply(this, args);
+      };
+    }
+    get('escape').click();
+    get('start').click();
+    return drawn;
+  });
+  assert.ok(labels.hudLayer.some((label) => label.includes('5 km goal')));
+  assert.deepEqual(labels.scoreLayer, []);
+});
+
 test('a 120 Hz display draws 60 chase frames per second without slowing the countdown', async (t) => {
   const page = await openGame(t, await previewGame(t), {
     beforeLoad: (tab) =>
@@ -173,7 +309,6 @@ test('a 120 Hz display draws 60 chase frames per second without slowing the coun
     get('courseCode').value = 'SPROUT';
     await get('village').decode();
     get('start').click();
-    get('skip').click();
     const scene = get('scene').getContext('2d');
     const clear = scene.clearRect.bind(scene);
     let paints = 0;
@@ -181,17 +316,23 @@ test('a 120 Hz display draws 60 chase frames per second without slowing the coun
       paints++;
       clear(...args);
     };
+    get('skip').click();
+    const immediate = paints;
     const start = globalThis.performance.now();
     const step = (i) => globalThis.advanceFrame(start + (i * 1000) / 120);
-    for (let i = 1; i <= 120; i++) step(i);
+    step(1);
+    const firstFrame = paints;
+    for (let i = 2; i <= 120; i++) step(i);
     const countdownPaints = paints;
     for (let i = 121; i <= 250; i++) step(i);
     const screen = get('stage').dataset.screen;
     paints = 0;
     for (let i = 251; i <= 370; i++) step(i);
-    return { screen, paints, countdownPaints };
+    return { screen, paints, countdownPaints, immediate, firstFrame };
   });
   assert.equal(result.screen, 'play');
+  assert.equal(result.immediate, 0, 'The skip handler painted the whole track');
+  assert.equal(result.firstFrame, 1, 'The first refresh should paint the countdown exactly once');
   assert.equal(result.paints, 60);
   assert.ok(result.countdownPaints >= 29 && result.countdownPaints <= 31);
   // The synthetic frames can finish before the countdown's image request reaches the server.

@@ -20,6 +20,8 @@ function option(btn: HTMLElement, symbol: string, label: string) {
   btn.querySelector('use')!.setAttribute('href', '#i-' + symbol);
 }
 export function soundIcon() {
+  if (game.family?.playing) soundButton.removeAttribute('aria-haspopup');
+  else soundButton.setAttribute('aria-haspopup', 'dialog');
   if (game.screen === 'home') option(soundButton, 'settings', 'Settings, sound and saved data');
   else
     option(

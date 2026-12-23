@@ -9,6 +9,7 @@ type Peer = {
   confirmedRound?: number;
   compact: boolean;
   ticker: boolean;
+  readyList: boolean;
   lastTicker?: { hp: number; rank: number; rival?: number; gap: number };
   alive: boolean;
   pingAt?: number;
@@ -30,13 +31,18 @@ export function raceSockets(joinURL: string) {
   // A dozen simultaneous joins or ready taps need one roster per screen.
   // Acknowledge joins immediately and share the latest roster within one frame.
   let pendingLobby: ReturnType<typeof setTimeout> | undefined;
-  function updateLobby() {
-    pendingLobby ??= setTimeout(broadcast, 16);
+  let rosterChanged = false;
+  function updateLobby(change: 'join' | 'edit' | 'ready') {
+    // A join or edit in the same batch always needs the whole roster.
+    if (change !== 'ready') rosterChanged = true;
+    pendingLobby ??= setTimeout(() => broadcast(rosterChanged ? 'board' : 'readyList'), 16);
   }
   let lastCount = 0;
-  function broadcast(update = false) {
+  function broadcast(kind: 'board' | 'readyList' | 'standings' = 'board') {
     clearTimeout(pendingLobby);
     pendingLobby = undefined;
+    rosterChanged = false;
+    const update = kind === 'standings';
     const board = room.view();
     const count = Math.ceil((board.startAt - performance.now()) / 1000);
     if (update && count > 0 && count === lastCount) return;
@@ -76,7 +82,14 @@ export function raceSockets(joinURL: string) {
           continue;
         peer.lastTicker = { hp, rank, rival: other?.id, gap };
       }
-      if (update && peer.compact) {
+      if (kind === 'readyList' && peer.readyList) {
+        compact ??= JSON.stringify({
+          type: 'readyList',
+          round: board.round,
+          ids: board.players.filter((p) => p.ready).map((p) => p.id),
+        } satisfies Message);
+        socket.send(compact);
+      } else if (update && peer.compact) {
         compact ??= JSON.stringify({
           type: 'standings',
           round: board.round,
@@ -97,7 +110,7 @@ export function raceSockets(joinURL: string) {
   server.on('connection', (socket, request) => {
     const host = request.url === '/host-socket',
       tv = request.url === '/display';
-    const peer: Peer = { alive: true, welcomed: false, compact: false, ticker: false };
+    const peer: Peer = { alive: true, welcomed: false, compact: false, ticker: false, readyList: false };
     peers.set(socket, peer);
     function welcome(echo?: number, saved = false) {
       const seat = peer.seat;
@@ -149,6 +162,7 @@ export function raceSockets(joinURL: string) {
         if (peer.welcomed) return;
         peer.welcomed = true;
         peer.compact = message.standings === true;
+        peer.readyList = message.readyList === true;
         peer.ticker = !tv && peer.compact && message.ticker === true;
         if (!tv) peer.seat = room.resume(message.key, host);
         if (peer.seat) {
@@ -181,7 +195,7 @@ export function raceSockets(joinURL: string) {
           room.phase() === 'waiting' &&
           (message.type === 'join' || message.type === 'edit' || message.type === 'ready')
         )
-          updateLobby();
+          updateLobby(message.type);
         else broadcast();
       } catch (error) {
         // If a move arrived too late, resynchronise from the accepted log.
@@ -198,7 +212,7 @@ export function raceSockets(joinURL: string) {
   let frame = 0;
   const tick = setInterval(() => {
     if (room.advance()) broadcast();
-    else if (++frame % 2 === 0 && room.phase() === 'racing') broadcast(true);
+    else if (++frame % 2 === 0 && room.phase() === 'racing') broadcast('standings');
   }, 100);
   const ping = setInterval(() => {
     for (const [socket, peer] of peers) {

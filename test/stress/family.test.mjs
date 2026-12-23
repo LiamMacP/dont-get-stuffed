@@ -158,7 +158,7 @@ test(
     server.postMessage('report');
     const [race] = await once(server, 'message');
     t.diagnostic(
-      `Lobby updates to guests before the race — ${race.rosters} rosters, ${Math.round(race.rosterBytes / 1024)} KiB`,
+      `Lobby updates to guests before the race — ${race.rosters} messages, ${Math.round(race.rosterBytes / 1024)} KiB`,
     );
     t.diagnostic(`Worst guest move delay ${Math.round(race.worstInput)} ms`);
     t.diagnostic(

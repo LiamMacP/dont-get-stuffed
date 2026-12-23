@@ -82,3 +82,4 @@ pocket.onclose = () => {
 };
 
 export const classicGate = $('classicGate');
+export const dialogOpen = () => audioPanel.open || classicGate.open || pocket.open;

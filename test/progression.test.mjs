@@ -34,6 +34,80 @@ test('a pre-shop score funds a purchase once and the outfit survives reload', ()
   assert.equal(restored.buy('toque'), false);
 });
 
+test('rank, best and medals stay current across ties, other tabs and resets', () => {
+  const load = savedGame({}, 'local00001');
+  const a = load(),
+    b = load();
+  const run = Chase.newRun(Chase.course('SPROUT'), 0);
+  const submit = (tab, name, score) =>
+    tab.submit(true, name, { ...Chase.result(run), metres: score, score }, run.feats);
+  assert.equal(submit(a, 'Éclair', 100).rank, 1);
+  assert.equal(submit(a, 'Holly', 150).rank, 1);
+  assert.equal(submit(a, 'Ivy', 100).rank, 2);
+  assert.equal(submit(a, 'Pip', 20).rank, 4);
+  assert.equal(a.rank(true, 90), 4);
+  assert.deepEqual(
+    a.rows(true).map((row) => row.name),
+    ['Holly', 'Éclair', 'Ivy', 'Pip'],
+  );
+  assert.equal(a.progress('Éclair').runs, 1);
+  assert.equal(submit(b, ' E\u0301clair ', 150).rank, 1);
+  a.restore();
+  assert.equal(a.best(true, 'éclair').score, 150);
+  assert.equal(a.progress('Éclair').runs, 2);
+  assert.deepEqual(
+    a.rows(true).map((row) => row.score),
+    [150, 150, 100, 20],
+  );
+  assert.equal(a.rank(true, 100), 3);
+  assert.equal(a.rank(true, 0), 5);
+  assert.equal(submit(a, 'Éclair', 75).best, 150);
+  assert.equal(submit(a, 'Éclair', 200).best, 200);
+  assert.equal(a.best(true, 'Éclair').score, 200);
+  b.clearBoards();
+  a.restore();
+  assert.equal(a.best(true, 'Éclair'), undefined);
+  assert.equal(a.progress('Éclair').runs, 4);
+  b.clearGame();
+  a.restore();
+  assert.deepEqual(a.progress('Éclair'), {});
+});
+
+test('clearing legacy tables preserves both best runs and the highest duplicate once', () => {
+  const score = (name, metres) => ({ name, player: 0, metres, score: metres, time: 10, cookies: 0 });
+  const load = savedGame({
+    kids: [score('Pip', 10), score('PIP', 200)],
+    classic: [score('pip', 70)],
+  });
+  const scores = load();
+  assert.equal(scores.best(true, 'Pip').score, 200);
+  scores.clearBoards();
+  const stats = load().progress('Pip');
+  assert.equal(stats.runs, 2);
+  assert.equal(stats.allMetres, 270);
+});
+
+test('an unchanged name and outfit skip writing the whole save', () => {
+  let stored = null,
+    writes = 0;
+  const scores = createScores({
+    storage: () => ({
+      getItem: () => stored,
+      setItem(_, value) {
+        stored = value;
+        writes++;
+      },
+    }),
+  });
+  scores.remember('Pip', 0);
+  scores.remember(' Pip ', 0);
+  assert.equal(writes, 1);
+  scores.remember('Pip', 1);
+  scores.remember('PIP', 1);
+  assert.equal(writes, 3);
+  assert.deepEqual(scores.recent, [{ name: 'PIP', player: 1 }]);
+});
+
 test('a round trip by Star pass preserves purchases and never duplicates biscuits', () => {
   const home = savedGame({ balance: 35 }, 'home000001')();
   const away = savedGame({ balance: 0 }, 'away000001')();

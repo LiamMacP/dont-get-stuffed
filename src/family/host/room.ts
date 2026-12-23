@@ -96,6 +96,7 @@ export function createRoom(now = () => performance.now()) {
       seat.online = true;
       return seat;
     }
+    return undefined;
   }
 
   function start(requested = code) {

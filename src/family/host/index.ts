@@ -27,10 +27,16 @@ function assets(qrURL: string) {
   return new Map(
     Object.entries(files).map(([name, body]) => {
       const type = types[name.split('.').at(-1)!] ?? 'application/octet-stream';
-      const gzip = type.startsWith('text/') ? gzipSync(body) : undefined;
+      const compress = type.startsWith('text/') || type === types.svg || type === types.webmanifest;
+      const gzip = compress ? gzipSync(body) : undefined;
       return ['/' + name, { body, type, gzip }];
     }),
   );
+}
+
+function acceptsGzip(header = '') {
+  const gzip = header.match(/(?:^|,)\s*gzip\s*(?:;\s*q\s*=\s*([\d.]+))?\s*(?:,|$)/i);
+  return gzip !== null && Number(gzip[1] ?? 1) > 0;
 }
 
 function invite(address: string, playerURL?: string) {
@@ -77,8 +83,8 @@ export async function serve({
         res.writeHead(404).end();
         return;
       }
-      const gzip = file.gzip && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
-      const bytes = gzip ? file.gzip! : file.body;
+      const gzip = file.gzip && acceptsGzip(req.headers['accept-encoding']) ? file.gzip : undefined;
+      const bytes = gzip ?? file.body;
       if (file.gzip) res.setHeader('Vary', 'Accept-Encoding');
       if (gzip) res.setHeader('Content-Encoding', 'gzip');
       res.writeHead(200, {

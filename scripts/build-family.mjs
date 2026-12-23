@@ -14,7 +14,9 @@ const shared = (await readdir('public')).filter((name) => !siteOnly.has(name)).s
 const browser = await build({
   mode: 'family',
   base: '/',
-  build: { write: false },
+  // Every family screen needs the race client at startup. Bundle it with
+  // the game so the browser can fetch the script and styles in parallel.
+  build: { write: false, cssCodeSplit: false, rolldownOptions: { output: { codeSplitting: false } } },
   plugins: [
     {
       name: 'family-page',

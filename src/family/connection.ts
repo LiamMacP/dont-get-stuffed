@@ -24,7 +24,14 @@ export function connection(
     socket.onopen = () => {
       latency = Infinity;
       lastReply = performance.now();
-      send({ type: 'hello', key: key(), echo: lastReply, standings: true, ticker: true });
+      send({
+        type: 'hello',
+        key: key(),
+        echo: lastReply,
+        standings: true,
+        ticker: true,
+        readyList: true,
+      });
       send({ type: 'ping', echo: performance.now() });
     };
     socket.onmessage = ({ data }) => {
@@ -39,8 +46,12 @@ export function connection(
           }
         }
         if (message.type === 'pong') return;
-        online = true;
-        status('');
+        // A join acknowledgement also uses welcome. Re-enabling the
+        // picker there forces a layout just before the lobby replaces it.
+        if (!online) {
+          online = true;
+          status('');
+        }
       }
       receive(message);
     };

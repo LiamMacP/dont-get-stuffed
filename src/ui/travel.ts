@@ -16,6 +16,7 @@ export const Travel = (() => {
     const [a, b] = parts;
     if (ip === '127.0.0.1' || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b < 32))
       return new URL('http://' + ip + ':' + port + '/');
+    return undefined;
   }
 
   // The home game assigns each destination its own earnings entry. The

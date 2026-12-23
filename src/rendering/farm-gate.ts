@@ -9,6 +9,7 @@ import {
   group,
   hollySprig,
   ink,
+  lazySprite,
   line,
   night,
   oval,
@@ -57,7 +58,7 @@ function pillar() {
     2.2,
   );
 }
-function roof(t: number) {
+function roof() {
   for (const s of [1, -1]) {
     group(0, 0, 0, s, 1);
     pillar();
@@ -138,14 +139,28 @@ function roof(t: number) {
     art('M-27 3 L0 -21 L27 3Z', '#ec4930', ink, 4);
     oval(0, -21, 6, 6, '#febc3f', ink, 3);
     end();
-    light(x, -225, 33 + 3 * sin(t * 4), '#ffed6680');
   }
 }
+
+// The sign, garlands and pillars never move. Keep the two pulsing lamps
+// separate, and don't bake fallback lettering into the shared bitmap.
+const roofArt = lazySprite(
+  560,
+  472,
+  () => {
+    c.translate(280, 448);
+    roof();
+  },
+  1.5,
+);
+
 function leaf(angle: number, sign: number) {
   group(188 * sign, -1, 0, -sign, 1);
+  const depth = 0.00112 * sin(angle);
+  const width = Math.cos(angle);
   const point = (u: number, v: number): [number, number] => {
-    const z = 1 / (1 - 0.00112 * u * Math.sin(angle));
-    return [u * Math.cos(angle) * z, -86 + (v + 86) * z];
+    const z = 1 / (1 - depth * u);
+    return [u * width * z, -86 + (v + 86) * z];
   };
   const board = (
     x: number,
@@ -156,14 +171,11 @@ function leaf(angle: number, sign: number) {
     edge = ink,
     stroke = 3,
   ) => {
-    const coords = [
-      [x, y],
-      [x + w, y],
-      [x + w, y + h],
-      [x, y + h],
-    ].map(([u, v]) => point(u, v));
     c.beginPath();
-    for (const a of coords) c.lineTo(a[0], a[1]);
+    c.moveTo(...point(x, y));
+    c.lineTo(...point(x + w, y));
+    c.lineTo(...point(x + w, y + h));
+    c.lineTo(...point(x, y + h));
     c.closePath();
     paint(col, edge, stroke);
   };
@@ -175,25 +187,18 @@ function leaf(angle: number, sign: number) {
     c.lineTo(...b);
     paint(null, clr, width);
   };
-  if (Math.abs(Math.cos(angle)) < 0.055) {
+  if (Math.abs(width) < 0.055) {
     rail(0, -169, 0, 0, 14, ink);
     rail(0, -169, 0, 0, 8, '#da702d');
     end();
     return;
   }
   board(0, -158, 188, 155, '#743825', ink, 5);
+  const planks = ['#ff613c', '#fb7950'].map((top) => grad(-171, -6, top, '#c52c21', '#8b1d24'));
   for (let i = 0; i < 7; i++) {
     const x = i * 26.9,
       top = -159 - 12 * sin(i * 0.49);
-    board(
-      x,
-      top,
-      26.9,
-      -top - 4,
-      grad(-171, -6, i % 2 ? '#fb7950' : '#ff613c', '#c52c21', '#8b1d24'),
-      '#661729',
-      2.8,
-    );
+    board(x, top, 26.9, -top - 4, planks[i % 2], '#661729', 2.8);
     rail(x + 5, top + 6, x + 5, -9, 2, '#ff8550');
   }
   for (const [y1, y2] of [
@@ -227,6 +232,7 @@ export function entrance(
   t: number,
   behind: boolean,
 ) {
+  if (!c.globalAlpha) return;
   group(x, y, 0, scale);
   if (behind) {
     shadow(2, 11, 361, 28, 0.36);
@@ -252,7 +258,12 @@ export function entrance(
     c.restore();
     const lightPath = grad(-5, 116, '#fff2a4d0', '#ffde8538', '#ffdc7400');
     art('M-191 0 L193 0 L222 118 L-452 118Z', lightPath, null);
-    roof(t);
+    // During the fade the individual translucent strokes overlap.
+    if (c.globalAlpha < 1 || document.fonts.status === 'loading') roof();
+    else c.drawImage(roofArt(), -280, -448, 560, 472);
+    const glow = 33 + 3 * sin(t * 4);
+    light(-214, -225, glow, '#ffed6680');
+    light(214, -225, glow, '#ffed6680');
     if (open > 0.15)
       for (let i = 0; i < 10; i++) {
         const k = (i * 0.31 + t * 0.3) % 1;

@@ -17,6 +17,24 @@
 #picker #start {
   font-size: 1.19em;
 }
+/* Keep the mouse hit area fixed through hover, press and submission. */
+#picker #start:enabled,
+#picker #start.pressed {
+  scale: none;
+  translate: none;
+  filter: none;
+  transition: none;
+}
+@media (hover: hover) {
+  #picker #start:enabled:hover {
+    border-color: #ffdf70;
+  }
+}
+#picker #start:active,
+#picker #start.pressed {
+  border-color: #ffca49;
+  background: linear-gradient(#e93429, #b71229 88%, #92112b 88%);
+}
 .family button:disabled {
   cursor: default;
   filter: saturate(0.23);

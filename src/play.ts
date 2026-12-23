@@ -1,5 +1,5 @@
 import { X, gold, trackX, F, timeLabel, paper } from './rendering/canvas.ts';
-import { type ChaseEvent } from './engine/course.ts';
+import { ESCAPE_METRES, type ChaseEvent } from './engine/course.ts';
 import { game, view, timing, chefPositions } from './session.ts';
 import { burst, words, pop, clearWords, effects } from './rendering/effects.ts';
 import { streak, bankResult } from './round.ts';
@@ -12,6 +12,10 @@ import { sprintSpeed, closingTime } from './rendering/escape.ts';
 import { cookX } from './rendering/frame.ts';
 import { clearPress } from './controls/input.ts';
 import { showResult } from './ui/results.ts';
+import { loadArt } from './ui/screen.ts';
+
+// Even at top speed the last kilometre gives the field over 30 seconds to load.
+const fieldApproach = ESCAPE_METRES - 1000;
 
 const crumbLabel = { msg: '', x: X - 55, y: 316, col: gold, ttl: 0 };
 const powerAnnouncement = {
@@ -122,6 +126,7 @@ export function update(dt: number) {
   if (!run) return;
   if (game.screen === 'play' || game.screen === 'practice') {
     if (run.practice && lesson?.waiting) return;
+    const previousMetres = run.metres;
     timing.acc += dt * (Chase.finishing(run) ? sprintSpeed : 1);
     while (timing.acc >= Chase.STEP && !run.ended) {
       Chase.tick(run, signal);
@@ -133,6 +138,8 @@ export function update(dt: number) {
       }
     }
     if (!run.ended && !run.practice) {
+      if (run.goal === 'escape' && previousMetres < fieldApproach && run.metres >= fieldApproach)
+        loadArt($('field'));
       updateNotices(run);
       AudioGame.music(run.pace);
     }

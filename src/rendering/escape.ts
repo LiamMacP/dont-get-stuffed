@@ -88,28 +88,31 @@ export function drawEscape(
     entrance(field, gateX, F, size, open, time, false);
     c.globalAlpha = 1;
   }
-  const depth = smooth(after / 0.68);
-  const hop = reduced ? 0 : Math.max(0, 1 - ((crossing + 0.03) / 0.38) ** 2) * 87 * size;
-  const air = Math.max(0, r.y + r.vy * extra);
-  const pose = r.ended ? 'win' : hop > 0 || air > 0 ? 'jump' : 'run';
-  const scale = zoom * (1 - depth * 0.68);
-  const runnerX = origin + (gateX - origin) * sprint * sprint * (2 - sprint);
-  const tx = runnerX + 90 * size * (1 - (1 - clamp(after / 0.65, 0, 1)) ** 3);
-  const floor = F - depth * 95 * size;
-  c.globalAlpha = 1 - smooth((after - 0.39) / 0.28);
-  shadow(tx, floor, 100 * scale, 10 * scale);
-  turkey(
-    tx,
-    floor - air * zoom - hop,
-    (view.phoneWide ? 1.14 : 1.04) * scale,
-    r.player,
-    phase,
-    time,
-    pose,
-    r.flash,
-    r.vy,
-  );
-  c.globalAlpha = 1;
+  const opacity = 1 - smooth((after - 0.39) / 0.28);
+  if (opacity > 0) {
+    const depth = smooth(after / 0.68);
+    const hop = reduced ? 0 : Math.max(0, 1 - ((crossing + 0.03) / 0.38) ** 2) * 87 * size;
+    const air = Math.max(0, r.y + r.vy * extra);
+    const pose = r.ended ? 'win' : hop > 0 || air > 0 ? 'jump' : 'run';
+    const scale = zoom * (1 - depth * 0.68);
+    const runnerX = origin + (gateX - origin) * sprint * sprint * (2 - sprint);
+    const tx = runnerX + 90 * size * (1 - (1 - clamp(after / 0.65, 0, 1)) ** 3);
+    const floor = F - depth * 95 * size;
+    c.globalAlpha = opacity;
+    shadow(tx, floor, 100 * scale, 10 * scale);
+    turkey(
+      tx,
+      floor - air * zoom - hop,
+      (view.phoneWide ? 1.14 : 1.04) * scale,
+      r.player,
+      phase,
+      time,
+      pose,
+      r.flash,
+      r.vy,
+    );
+    c.globalAlpha = 1;
+  }
   if (r.ended) {
     entrance(field, gateX, F, size, open, time, false);
     if (!reduced && after > 0.75) {
