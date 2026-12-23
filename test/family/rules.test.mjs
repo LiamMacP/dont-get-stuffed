@@ -56,11 +56,13 @@ test('the lobby broadcasts only the latest ready state in a burst', { timeout: 5
   const room = await serve({ ip: '127.0.0.1', port: 0 });
   t.after(() => room.close());
   const tv = await connect(room, '/display');
+  const compact = await connect(room, '/display', { readyList: true });
   const guest = await connect(room, '/race');
   guest.send({ type: 'join', name: 'Ivy', look: 0 });
-  await guest.receive('welcome');
+  const { me } = await guest.receive('welcome');
   t.mock.timers.tick(50);
   await tv.receive('board');
+  assert.equal((await compact.read()).type, 'board');
 
   // A pong confirms the host has handled all three commands before we
   // let the pending lobby update run. Only the final state should reach the TV.
@@ -71,6 +73,22 @@ test('the lobby broadcasts only the latest ready state in a burst', { timeout: 5
   tv.send({ type: 'ping' });
   assert.equal((await tv.receive('board')).board.players[0].ready, true);
   assert.equal((await tv.read()).type, 'pong');
+  assert.deepEqual(await compact.read(), { type: 'readyList', round: 0, ids: [me] });
+
+  guest.send({ type: 'ready', value: false });
+  guest.send({ type: 'edit', name: 'Holly', look: 3 });
+  await guest.receive('welcome');
+  t.mock.timers.tick(50);
+  const mixed = await compact.read();
+  assert.equal(mixed.type, 'board');
+  assert.equal(mixed.board.players[0].name, 'Holly');
+  assert.equal(mixed.board.players[0].ready, false);
+  guest.send({ type: 'ready', value: true });
+  guest.send({ type: 'ready', value: false });
+  guest.send({ type: 'ping' });
+  await guest.receive('pong');
+  t.mock.timers.tick(50);
+  assert.deepEqual(await compact.read(), { type: 'readyList', round: 0, ids: [] });
 });
 
 test(

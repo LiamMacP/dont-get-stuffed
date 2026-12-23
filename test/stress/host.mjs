@@ -68,7 +68,7 @@ async function slowConnections(room, race) {
     host.on('message', (data) => {
       const raw = data.toString();
       const msg = JSON.parse(raw);
-      if (msg.type === 'board' && msg.board.phase === 'waiting') {
+      if (msg.type === 'readyList' || (msg.type === 'board' && msg.board.phase === 'waiting')) {
         race.rosters++;
         race.rosterBytes += data.byteLength;
       }

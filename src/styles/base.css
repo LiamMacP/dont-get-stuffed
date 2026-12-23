@@ -128,7 +128,10 @@ button:active,
   height: 100vh;
   width: min(100vw, 194dvh);
   height: 100dvh;
+  /* Only the sheet scrolls. Focusing a button must not pan the stage
+     across the repeating scenery beyond its edges. */
   overflow: hidden;
+  overflow: clip;
   container-type: inline-size;
   background: #09265c;
 }

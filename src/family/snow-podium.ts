@@ -13,7 +13,9 @@ const fit = new ResizeObserver((entries) => {
     const field = target.closest<HTMLElement>('.finishField');
     if (!field?.isConnected) continue;
     const text = field.firstElementChild as HTMLElement;
-    if (text.offsetWidth) sizes.set(text, field.clientWidth / text.offsetWidth);
+    if (sizes.has(text)) continue;
+    const width = text.offsetWidth;
+    if (width) sizes.set(text, field.clientWidth / width);
   }
   for (const [text, scale] of sizes) text.style.scale = scale < 1 ? String(scale) : '';
 });
@@ -60,6 +62,29 @@ function place(runner: Runner, featured: boolean, mine: boolean) {
   return row;
 }
 
+function resultRows(race: Race, player: number | null) {
+  const view = createStandings()(race, 0, performance.now());
+  const count = view.rows.length;
+  const columns = count > 6 ? 3 : count > 1 ? 2 : 1;
+  const lines = Math.ceil(count / columns) || 1;
+  const pairs = Math.ceil(count / 2) || 1;
+  const featured = view.featured.map((p) => place(p, true, p.id === player));
+  const rows = view.rows.map((p, i) => {
+    const row = place(p, false, p.id === player);
+    row.classList.toggle('firstRow', i % lines === 0);
+    row.classList.toggle('firstPair', i % pairs === 0);
+    return row;
+  });
+  return { player, info: view.info, title: view.title, featured, rows, columns, lines, pairs };
+}
+
+// The final board often arrives during the catch animation. Build its rows
+// offscreen then, and only reuse them for that exact snapshot and seat.
+const prepared = new WeakMap<Race, ReturnType<typeof resultRows>>();
+export function prepareResults(race: Race, player: number | null) {
+  prepared.set(race, resultRows(race, player));
+}
+
 // Keep the original client's connected buttons and Star pass. The TV has
 // neither. New board messages may arrive while somebody is using a control.
 export function mountPodium(tv: boolean) {
@@ -87,7 +112,6 @@ export function mountPodium(tv: boolean) {
     root.append(footer);
   }
   board.replaceChildren(root);
-  const standings = createStandings();
   let previous = '';
 
   return (race: Race, player: number | null) => {
@@ -101,29 +125,20 @@ export function mountPodium(tv: boolean) {
     ]);
     if (result === previous) return;
     previous = result;
-    const view = standings(race, 0, performance.now());
+    const saved = prepared.get(race);
+    prepared.delete(race);
+    const view = saved?.player === player ? saved : resultRows(race, player);
     header.firstElementChild!.textContent = view.info;
     title.firstElementChild!.textContent = view.title;
     course.firstElementChild!.textContent = race.code;
     root.classList.toggle('finishCrowded', view.rows.length > 6);
     podium.hidden = !view.featured.length;
     table.hidden = !view.rows.length;
-    const count = view.rows.length;
-    const columns = count > 6 ? 3 : count > 1 ? 2 : 1;
-    const lines = Math.ceil(count / columns) || 1;
-    const pairs = Math.ceil(count / 2) || 1;
-    table.style.setProperty('--columns', String(columns));
-    table.style.setProperty('--rows', String(lines));
-    table.style.setProperty('--pairs', String(pairs));
-    table.style.setProperty('--count', String(count));
-    podium.replaceChildren(...view.featured.map((p) => place(p, true, p.id === player)));
-    table.replaceChildren(
-      ...view.rows.map((p, i) => {
-        const row = place(p, false, p.id === player);
-        row.classList.toggle('firstRow', i % lines === 0);
-        row.classList.toggle('firstPair', i % pairs === 0);
-        return row;
-      }),
-    );
+    table.style.setProperty('--columns', String(view.columns));
+    table.style.setProperty('--rows', String(view.lines));
+    table.style.setProperty('--pairs', String(view.pairs));
+    table.style.setProperty('--count', String(view.rows.length));
+    podium.replaceChildren(...view.featured);
+    table.replaceChildren(...view.rows);
   };
 }

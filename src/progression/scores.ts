@@ -3,7 +3,7 @@ import { StarPass, type Wallet } from './star-pass.ts';
 import { Medals, type Medal, type Stats } from './achievements.ts';
 import type { Goal, Run, Result } from '../engine/chase.ts';
 export type Player = { name: string; player: number };
-type Entry = Player & Result;
+type Entry = Readonly<Player & Result>;
 const boards = ['kids', 'classic', 'escapeKids', 'escapeClassic'] as const;
 type Save = Wallet &
   Record<(typeof boards)[number], Entry[]> & {
@@ -34,6 +34,26 @@ export function createScores({
       .slice(0, 12)
       .trim();
   const id = (s: unknown) => clean(s).normalize('NFC').toLowerCase();
+  // Index on first use. Restoring another tab's save, clearing the boards
+  // and replacing a medal list all supply new arrays and therefore new indexes.
+  function byName<T extends { name: string }>() {
+    const indexes = new WeakMap<T[], Map<string, T>>();
+    return (list: T[]) => {
+      let index = indexes.get(list);
+      if (!index) {
+        index = new Map();
+        for (const row of list) {
+          const key = id(row.name);
+          // Older tables can contain the same name twice. Keep the highest score.
+          if (!index.has(key)) index.set(key, row);
+        }
+        indexes.set(list, index);
+      }
+      return index;
+    };
+  }
+  const records = byName<Entry>();
+  const profiles = byName<Save['medals'][number]>();
   const valid = (p: Player) =>
     p &&
     typeof p.name === 'string' &&
@@ -64,17 +84,23 @@ export function createScores({
   let data = fresh(),
     saved = true,
     stored: string | null = null;
-  const rows = (kids: boolean, goal: Goal = 'endless') =>
+  const table = (kids: boolean, goal: Goal = 'endless') =>
     goal === 'escape' ? data[kids ? 'escapeKids' : 'escapeClassic'] : data[kids ? 'kids' : 'classic'];
   const allEntries = () => boards.flatMap((key) => data[key]);
-  const best = (kids: boolean, name: string, goal?: Goal) =>
-    rows(kids, goal).find((p) => id(p.name) === id(name));
-  function rank(kids: boolean, score: number, goal?: Goal) {
-    // Boards are sorted. Ties share the first matching place.
-    const board = rows(kids, goal);
-    const index = board.findIndex((p) => p.score <= score);
-    return 1 + (index < 0 ? board.length : index);
+  const best = (kids: boolean, name: string, goal?: Goal) => records(table(kids, goal)).get(id(name));
+  // Ties share the first matching rank. A new entry goes after existing ties.
+  function position(board: Entry[], score: number, afterTies = false) {
+    let low = 0,
+      high = board.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      const other = board[mid].score;
+      if (other > score || (afterTies && other === score)) low = mid + 1;
+      else high = mid;
+    }
+    return low;
   }
+  const rank = (kids: boolean, score: number, goal?: Goal) => 1 + position(table(kids, goal), score);
   function restore() {
     if (!saved) return;
     try {
@@ -167,17 +193,17 @@ export function createScores({
   }
   function remember(name: string, player: number) {
     restore();
+    name = clean(name);
+    if (data.look === player && data.recent[0]?.name === name && data.recent[0].player === player)
+      return;
     data.look = player;
-    data.recent = [
-      { name: clean(name), player },
-      ...data.recent.filter((p) => id(p.name) !== id(name)),
-    ].slice(0, 3);
+    data.recent = [{ name, player }, ...data.recent.filter((p) => id(p.name) !== id(name))].slice(0, 3);
     save(true);
   }
   // Older saves contain one best per mode. Import only that evidence for
   // this name, before replacing a record, and never credit an old run twice.
   function progress(name: string) {
-    const profile = data.medals.find((p) => id(p.name) === id(name));
+    const profile = profiles(data.medals).get(id(name));
     if (profile) return Medals.upgrade(profile.stats);
     const stats: Stats = {};
     for (const mode of [true, false]) {
@@ -204,7 +230,7 @@ export function createScores({
   }
   function submit(kids: boolean, name: string, r: Result, feats: Run['feats']) {
     restore();
-    const entries = rows(kids, r.goal),
+    const entries = table(kids, r.goal),
       old = best(kids, name, r.goal);
     const stats = Medals.upgrade(progress(name));
     const before = new Set(Medals.list(stats));
@@ -217,17 +243,19 @@ export function createScores({
       ...data.medals.filter((p) => id(p.name) !== id(name)),
     ];
     data.balance += r.cookies;
-    if (!old || old.score < r.score) {
+    const improved = !old || old.score < r.score;
+    if (improved) {
       if (old) entries.splice(entries.indexOf(old), 1);
-      entries.push({ ...r, name: clean(name) });
-      entries.sort((a: Entry, b: Entry) => b.score - a.score);
+      const entry = { ...r, name: clean(name) };
+      entries.splice(position(entries, r.score, true), 0, entry);
+      records(entries).set(id(name), entry);
     }
     save(true);
-    const record = best(kids, name, r.goal)!;
+    const score = improved ? r.score : old.score;
     return {
-      best: record.score,
-      rank: rank(kids, record.score, r.goal),
-      improved: !old || r.score > old.score,
+      best: score,
+      rank: rank(kids, score, r.goal),
+      improved,
       earned,
     };
   }
@@ -293,13 +321,13 @@ export function createScores({
     restore();
     // Some old saves still derive medals from their best runs. Keep that
     // evidence with the player before removing the score tables.
-    const profiles = new Map(data.medals.map((p) => [id(p.name), p]));
+    const retained = new Map(data.medals.map((p) => [id(p.name), p]));
     for (const row of allEntries()) {
       const who = id(row.name);
-      if (!profiles.has(who)) profiles.set(who, { name: row.name, stats: progress(row.name) });
-      profiles.get(who)!.player ??= row.player;
+      if (!retained.has(who)) retained.set(who, { name: row.name, stats: progress(row.name) });
+      retained.get(who)!.player ??= row.player;
     }
-    data.medals = [...profiles.values()];
+    data.medals = [...retained.values()];
     for (const key of boards) data[key] = [];
     save();
     return saved;
@@ -320,7 +348,7 @@ export function createScores({
   return {
     clean,
     id,
-    rows,
+    rows: (kids: boolean, goal?: Goal): readonly Entry[] => table(kids, goal),
     allEntries,
     rank,
     best,

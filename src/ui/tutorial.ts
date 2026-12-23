@@ -1,6 +1,7 @@
 import { show, home } from './screen.ts';
 import { closeBtn, action, $, stage, icon } from './dom.ts';
-import { game } from '../session.ts';
+import { game, reduced } from '../session.ts';
+import { redrawStill, wake } from '../loop.ts';
 import { resetTrack } from '../round.ts';
 import { Chase } from '../engine/chase.ts';
 import { clearPress } from '../controls/input.ts';
@@ -97,6 +98,8 @@ export function promptLesson(step: number) {
         : 'Tap Jump or press ↑. Each star biscuit is worth 10 points.';
   $('announce').textContent = done ? 'Practice complete.' : 'Practice move ' + (step + 1) + ' of 2.';
   if (done) AudioGame.sfx('go');
+  // Reduced-motion prompts sleep until the player makes the next move.
+  if (reduced && step > 0) redrawStill();
 }
 export function teachMove(key: Move) {
   const required = stage.dataset.move;
@@ -107,6 +110,7 @@ export function teachMove(key: Move) {
     return;
   }
   game.lesson.waiting = false;
+  wake();
   stage.dataset.move = '';
   $('lessonHeading').textContent = key === 'jump' ? 'Nice jump!' : 'Smooth slide!';
   $('lessonHint').textContent =

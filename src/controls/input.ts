@@ -277,7 +277,7 @@ const actionTarget = () =>
   (
     ({
       home: 'play',
-      setup: findElement('outfitDone')?.hidden === false ? 'outfitDone' : 'start',
+      setup: findElement('outfit')?.hidden === false ? 'outfitDone' : 'start',
       shop: 'shopDone',
       help: 'got',
       scores: 'boardAction',

@@ -11,28 +11,37 @@ import { home } from './screen.ts';
 import { countdown } from '../round.ts';
 import { clearPress } from '../controls/input.ts';
 
-export function updateSound() {
-  soundIcon();
-  $('muteAll').textContent = AudioGame.muted ? 'Unmute' : 'Mute all';
-  for (const part of ['music', 'effects'] as const) {
-    const value = AudioGame.level(part),
-      toggle = $(part + 'Toggle'),
-      range = $(part === 'music' ? 'musicVolume' : 'effectsVolume');
-    range.value = String(value);
-    range.style.setProperty('--level', value + '%');
-    range.setAttribute('aria-valuetext', value + '%');
-    $(part + 'Value').textContent = value + '%';
+function updateChannel(part: 'music' | 'effects') {
+  const value = AudioGame.level(part),
+    toggle = $(part + 'Toggle'),
+    range = $(part === 'music' ? 'musicVolume' : 'effectsVolume');
+  if (range.valueAsNumber !== value) range.valueAsNumber = value;
+  range.style.setProperty('--level', value + '%');
+  range.setAttribute('aria-valuetext', value + '%');
+  $(part + 'Value').textContent = value + '%';
+  if (toggle.getAttribute('aria-checked') !== String(value > 0)) {
     toggle.setAttribute('aria-checked', String(value > 0));
     toggle.querySelector('use')!.setAttribute('href', value ? '#i-sound' : '#i-quiet');
   }
 }
+export function updateSound() {
+  soundIcon();
+  $('muteAll').textContent = AudioGame.muted ? 'Unmute' : 'Mute all';
+  updateChannel('music');
+  updateChannel('effects');
+}
 for (const part of ['music', 'effects'] as const) {
   const control = $(part === 'music' ? 'musicVolume' : 'effectsVolume');
   control.oninput = () => {
-    AudioGame.volume(part, Number(control.value));
-    updateSound();
+    const muted = AudioGame.muted;
+    AudioGame.volume(part, control.valueAsNumber);
+    if (muted !== AudioGame.muted) updateSound();
+    else updateChannel(part);
   };
-  control.onchange = () => AudioGame.preview(part);
+  control.onchange = () => {
+    AudioGame.saveMix();
+    AudioGame.preview(part);
+  };
   $(part + 'Toggle').onclick = () => {
     AudioGame.toggle(part);
     updateSound();

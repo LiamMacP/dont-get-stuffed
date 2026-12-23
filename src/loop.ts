@@ -1,8 +1,9 @@
 import { game, reduced, timing, view } from './session.ts';
 import { createFrameMonitor, createPaintLimiter } from './engine/motion.ts';
 import { drawFrame } from './rendering/frame.ts';
+import { hud } from './rendering/hud.ts';
 import { fit, resizeBuffer } from './rendering/viewport.ts';
-import { stage, audioPanel, pocket, classicGate } from './ui/dom.ts';
+import { stage, dialogOpen } from './ui/dom.ts';
 import { previews, paintPreview } from './rendering/preview.ts';
 
 let sleeping = false;
@@ -13,6 +14,7 @@ function stillScreen() {
     game.screen === 'lobby' ||
     game.screen === 'scores' ||
     game.screen === 'awards' ||
+    (reduced && game.screen === 'practice' && game.lesson?.waiting) ||
     (reduced && !['play', 'practice', 'count', 'end'].includes(game.screen))
   );
 }
@@ -27,15 +29,25 @@ new ResizeObserver(() => {
   fit();
   // Resizing clears the canvas, even between scheduled chase paints.
   drawFrame();
+  if (game.screen === 'count') paintIdle(performance.now(), true);
 }).observe(stage);
 const frames = createFrameMonitor();
 const paintChase = createPaintLimiter();
-const paintIdle = createPaintLimiter(30);
+let paintIdle = createPaintLimiter(30);
+export function paintScreen() {
+  if (game.screen === 'count' && game.run) {
+    // Finish the score strips now and leave the track to the animation
+    // loop. A fresh limiter guarantees a paint on the very first refresh,
+    // even if the picker or practice painted just before the countdown.
+    hud.draw(game.run);
+    paintIdle = createPaintLimiter(30);
+  } else drawFrame();
+}
 function watchFrames(now: number) {
-  if (view.steady || (view.lighterPaint && view.steadyPreference !== null)) return;
+  if (view.steady || (view.lighterPaint && view.steadyPreference !== null)) return false;
   if (game.screen !== 'play' && game.screen !== 'count') {
     frames.reset();
-    return;
+    return false;
   }
   if (frames.observe(now - timing.lastFrame, view.lighterPaint, !!game.run?.flash)) {
     if (view.lighterPaint) view.autoSteady = true;
@@ -43,6 +55,7 @@ function watchFrames(now: number) {
     resizeBuffer(stage.clientWidth);
     return true;
   }
+  return false;
 }
 export function wake() {
   if (!sleeping || document.hidden || stillScreen()) return;
@@ -53,7 +66,7 @@ export function wake() {
 function animate(now: number) {
   // A hidden game or an open dialog needs no polling, including the home
   // tab while the player is racing in another window.
-  if (stillScreen() || document.hidden || audioPanel.open || classicGate.open || pocket.open) {
+  if (stillScreen() || document.hidden || dialogOpen()) {
     frames.reset();
     sleeping = true;
     return;

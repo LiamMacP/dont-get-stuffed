@@ -16,6 +16,9 @@ test('Escape banks one 5 km finish and keeps the goal on replay', { timeout: 90_
         };
       }),
   });
+  // A slow connection must not hold up the gate or leave the still results blank.
+  const fieldRequest = Promise.withResolvers();
+  await page.route('**/field-*.webp', (route) => fieldRequest.promise.then(() => route.continue()));
   await page.locator('#play').evaluate((button) => button.click());
   assert.equal(await page.locator('#endless').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('#escape').textContent(), 'Escape');
@@ -29,7 +32,9 @@ test('Escape banks one 5 km finish and keeps the goal on replay', { timeout: 90_
     await get('village').decode();
     get('start').click();
     get('skip').click();
-    await get('field').decode();
+    const field = get('field');
+    if (field.hasAttribute('src')) throw new Error('Loaded the finish artwork during the countdown');
+    let requested = false;
     let frame = 0;
     const start = globalThis.performance.now();
     const next = () => globalThis.advance(start + (++frame * 1000) / 60);
@@ -37,11 +42,26 @@ test('Escape banks one 5 km finish and keeps the goal on replay', { timeout: 90_
     for (let step = 0; step < 60 * 211 && screen() !== 'final'; step++) {
       if (step === moves[0]?.[0]) get(moves.shift()[1]).click();
       next();
+      if (!requested && field.hasAttribute('src')) {
+        if (get('touch').hidden || screen() !== 'play') throw new Error('Field requested too late');
+        requested = true;
+      }
     }
+    if (!requested) throw new Error('Missing finish artwork');
     return get('board').querySelector('h1')?.textContent;
   }, inputs);
   assert.equal(result, 'Escaped!');
   assert.match(await page.locator('#scene').getAttribute('aria-label'), /field/);
+  const scenePixel = () =>
+    page
+      .locator('#scene')
+      .evaluate((canvas) =>
+        Array.from(canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data),
+      );
+  const fallback = await scenePixel();
+  fieldRequest.resolve();
+  await page.locator('#field').evaluate((image) => image.decode());
+  assert.notDeepEqual(await scenePixel(), fallback);
   const saved = () => page.evaluate(() => JSON.parse(globalThis.localStorage.getItem('dgs-endless-v1')));
   const first = await saved();
   assert.equal(first.balance, run.cookies);

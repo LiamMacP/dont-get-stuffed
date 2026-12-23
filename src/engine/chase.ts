@@ -42,10 +42,31 @@ const HZ = 120,
 export type Goal = 'endless' | 'escape';
 export type Run = ReturnType<typeof createRun>;
 export type Result = ReturnType<typeof result>;
+
+// The starting scores and powers are known before a course is chosen.
+// Preparing them never builds the track or advances a random generator.
+export function startingStats(goal: Goal) {
+  return {
+    goal,
+    time: 0,
+    ticks: 0,
+    metres: 0,
+    score: 0,
+    cookies: 0,
+    hp: HP,
+    pace: 1,
+    healedAt: -10,
+    shield: false,
+    power: '' as Power | '',
+    powerEndTick: 0,
+  };
+}
+export type RunStats = ReturnType<typeof startingStats>;
+
 function createRun(recipe: Course, player: number, practice: boolean, goal: Goal) {
   return {
+    ...startingStats(goal),
     player,
-    goal,
     kids: recipe.kids,
     seed: recipe.seed,
     code: recipe.code,
@@ -73,15 +94,10 @@ function createRun(recipe: Course, player: number, practice: boolean, goal: Goal
     floor: 0,
     under: false,
     pickIndex: recipe.seed & 1,
-    shield: false,
-    powerEndTick: 0,
     powerAt: -10,
-    power: '' as Power | '',
     gifts: [] as Gift[],
     lines: [] as Line[],
-    ticks: 0,
     nextMinute: 60,
-    healedAt: -10,
     heartsWon: 0,
     recoveryEndTick: 0,
     feats: {
@@ -112,13 +128,9 @@ function createRun(recipe: Course, player: number, practice: boolean, goal: Goal
     },
     index: 0,
     nextTime: 2.8,
-    time: 0,
     dist: 0,
     y: 0,
     vy: 0,
-    hp: HP,
-    pace: 1,
-    cookies: 0,
     slide: 0,
     held: false,
     buffer: 0,
@@ -127,8 +139,6 @@ function createRun(recipe: Course, player: number, practice: boolean, goal: Goal
     stepPhase: 0,
     stepRate: stride(start),
     safe: 0,
-    score: 0,
-    metres: 0,
   };
 }
 function newRun(recipe: Course, player: number, practice = false, goal: Goal = 'endless') {

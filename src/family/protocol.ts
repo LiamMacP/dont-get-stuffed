@@ -13,7 +13,14 @@ export type Command =
   | { type: 'next'; replay?: boolean };
 
 export type Request =
-  | { type: 'hello'; key?: string; echo?: number; standings?: boolean; ticker?: boolean }
+  | {
+      type: 'hello';
+      key?: string;
+      echo?: number;
+      standings?: boolean;
+      ticker?: boolean;
+      readyList?: boolean;
+    }
   | { type: 'ping'; echo?: number }
   | Command;
 type Row = [id: number, hp: number, score: number, rank: number, biscuits: number];
@@ -32,6 +39,7 @@ export type Message =
     }
   | { type: 'pong'; now: number; echo?: number }
   | { type: 'board'; board: Race }
+  | { type: 'readyList'; round: number; ids: number[] }
   | { type: 'standings'; round: number; rows: Row[] }
   | { type: 'finish'; result: Result; feats: Run['feats'] }
   | { type: 'left' }
