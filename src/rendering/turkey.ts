@@ -338,6 +338,21 @@ function leg(ph: number, air: boolean, sliding: boolean, bg: boolean) {
   end();
   end();
 }
+function legs(stride: number, air: boolean, slide: boolean) {
+  leg(stride + PI, air, slide, true);
+  leg(stride, air, slide, false);
+}
+// All outfits share the same feet. Only a running stride changes their
+// angles. Keep the fixed poses small enough to reuse in a full lobby.
+function drawLegs(ph: number, pose: string) {
+  if (pose === 'idle' || pose === 'win')
+    (birdParts.standing ??= paintedPart(-32, -40, 76, 48, () => legs(0.19, false, false)))();
+  else if (pose === 'slide')
+    (birdParts.sliding ??= paintedPart(-16, -40, 96, 52, () => legs(0, false, true)))();
+  else if (pose === 'jump')
+    (birdParts.jumping ??= paintedPart(-64, -48, 132, 56, () => legs(1.3, true, false)))();
+  else legs(ph, false, false);
+}
 function paintBody(coat: number) {
   const p = plumes[coat];
   art(
@@ -404,7 +419,19 @@ const wing = byStyle(-65, -24, 86, 55, paintWing);
 const scarf = byStyle(-91, -23, 104, 44, paintScarf);
 const glasses = byStyle(-50, -44, 122, 84, eyewear);
 
-let runningLook: { player: number; look: Look; head?: () => void; hat?: () => void };
+// Keep one runner's pair. Lobby and podium portraits must not evict it.
+let runningLook: { player: number; look: Look; head: () => void; hat: () => void };
+export function prepareRunner(player: number) {
+  if (runningLook?.player === player) return runningLook;
+  const look = Wardrobe.look(player)!;
+  runningLook = {
+    player,
+    look,
+    head: paintedPart(-35, -35, 70, 84, () => paintHead(look, false)),
+    hat: paintedPart(-90, -104, 172, 142, () => headwear(look, 0)),
+  };
+  return runningLook;
+}
 export function turkey(
   x: number,
   y: number,
@@ -423,16 +450,12 @@ export function turkey(
     ouch = hurt > 0.35 || pose === 'sad';
   const wave = sin(ph),
     bounce = slide ? 0 : air ? 0 : idle || win ? sin(time * 4) * 2 : Math.abs(wave) * 6;
+  const racing = game.screen === 'count' || (!idle && game.screen !== 'lobby');
+  const runner = racing ? prepareRunner(player) : undefined;
   const look = runningLook?.player === player ? runningLook.look : Wardrobe.look(player)!,
     p = plumes[look.coat];
-  // The head and hat combine several styles. Only retain the runner's pair
-  // so a full lobby or podium never evicts them.
-  const racing = game.screen === 'count' || (!idle && game.screen !== 'lobby');
-  if (racing && runningLook?.look !== look) runningLook = { player, look };
   group(x, y, 0, scale);
-  const stride = slide ? 0 : air ? 1.3 : idle || win ? 0.19 : ph;
-  leg(stride + PI, air, slide, true);
-  leg(stride, air, slide, false);
+  drawLegs(ph, pose);
   group(0, (slide ? -30 : -65) - bounce, ouch ? -0.21 : air ? -vy * 0.00014 : 0);
   // Wide fan of barred feathers, folded back for sliding.
   group(-18, 3, (slide ? -1.44 : -1.04) + 0.05 * sin(ph * 2));
@@ -450,11 +473,10 @@ export function turkey(
   scarf(look.colour);
   end();
   // The scarf band and head move together. Keep the hat, eyes and jaw live.
-  if (racing && !slide)
-    (runningLook.head ??= paintedPart(-35, -35, 70, 84, () => paintHead(look, false)))();
+  if (runner && !slide) runner.head();
   else paintHead(look, slide);
   group(-4, -18, slide ? -0.2 : sin(ph * 2) * 0.055, 1, slide ? 0.57 : 1);
-  if (racing) (runningLook.hat ??= paintedPart(-90, -104, 172, 142, () => headwear(look, 0)))();
+  if (runner) runner.hat();
   else headwear(look, ph);
   end();
   const blink = (time % 3.8 > 3.68 && !air) || ouch;

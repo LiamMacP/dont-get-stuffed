@@ -2,7 +2,7 @@ import './lobby.css';
 import { Chase } from '../engine/chase.ts';
 import { game } from '../session.ts';
 import { $, action, board, findElement, icon, portrait, safe, soundButton, stage } from '../ui/dom.ts';
-import { show } from '../ui/screen.ts';
+import { prepareCountdown, show } from '../ui/screen.ts';
 import { showPass, starButton } from '../ui/star-pass.ts';
 import { paintThumbnail } from './art.ts';
 import withRaceDisplay, { text } from './dashboard.ts';
@@ -90,6 +90,7 @@ export function createLobby({ host, tv, send, edit, hostOnly }: Options) {
           '</section></div>',
         title,
       );
+      if (waiting && !tv && !director) prepareCountdown('lobby');
       board.dataset.phase = race.phase;
       board.classList.toggle('sharing', sharing);
       soundButton.hidden = tv || (director && race.phase === 'racing');
@@ -228,9 +229,10 @@ export function createLobby({ host, tv, send, edit, hostOnly }: Options) {
             ready.setAttribute('aria-pressed', String(mine.ready));
             ready.onclick = () => send({ type: 'ready', value: !mine.ready });
           }
-          tip.textContent = mine.ready
-            ? 'Waiting for the host to start.'
-            : 'Jump the gifts. Slide under the washing.';
+          text(
+            tip,
+            mine.ready ? 'Waiting for the host to start.' : 'Jump the gifts. Slide under the washing.',
+          );
         }
       } else {
         const active = players.filter((p) => p.hp > 0).length;

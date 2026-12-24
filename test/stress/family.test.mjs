@@ -7,7 +7,7 @@ import { URL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { chromium } from 'playwright';
 
-// Run in the two sampled pages. Include the transition into each screen.
+// Run in each player's page. Include the transition into each screen.
 function measureFrames() {
   const { document, performance, requestAnimationFrame } = globalThis;
   let last = performance.now();
@@ -38,19 +38,21 @@ function measureFrames() {
   requestAnimationFrame(sample);
 }
 
+function reportGaps(t, label, times) {
+  times.sort((a, b) => a - b);
+  const p95 = times[Math.ceil(times.length * 0.95) - 1];
+  const slow = times.filter((ms) => ms >= 50).length;
+  t.diagnostic(
+    `${label} — p95 ${Math.round(p95)} ms, max ${Math.round(times.at(-1))} ms, ${slow}/${times.length} gaps ≥50 ms`,
+  );
+}
+
 async function report(t, page, label) {
   const { gaps, menuGaps } = await page.evaluate(() => ({
     gaps: globalThis.gaps,
     menuGaps: globalThis.menuGaps,
   }));
-  for (const [phase, times] of Object.entries(gaps)) {
-    times.sort((a, b) => a - b);
-    const p95 = times[Math.ceil(times.length * 0.95) - 1];
-    const slow = times.filter((ms) => ms >= 50).length;
-    t.diagnostic(
-      `${label} ${phase} — p95 ${Math.round(p95)} ms, max ${Math.round(times.at(-1))} ms, ${slow}/${times.length} gaps ≥50 ms`,
-    );
-  }
+  for (const [phase, times] of Object.entries(gaps)) reportGaps(t, label + ' ' + phase, times);
   const buttons = Object.entries(menuGaps).map(([id, ms]) => id + ' ' + Math.round(ms));
   if (buttons.length)
     t.diagnostic(label + ' largest frame gap after each menu click (ms) — ' + buttons.join(', '));
@@ -81,10 +83,10 @@ test(
             }
           };
         }, room.proxy + id);
-        if (id === 1 || slowAll) {
-          const session = await page.context().newCDPSession(page);
-          await session.send('Emulation.setCPUThrottlingRate', { rate: slowAll ? 4 : 6 });
-        }
+      }
+      if (id === 1 || slowAll) {
+        const session = await page.context().newCDPSession(page);
+        await session.send('Emulation.setCPUThrottlingRate', { rate: slowAll ? 4 : 6 });
       }
       await page.goto(id ? room.joinURL : room.hostURL);
       await page.locator('#start:enabled').waitFor();
@@ -92,19 +94,17 @@ test(
       return page;
     }
     const players = await Promise.all(Array.from({ length: 12 }, (_, i) => open(i)));
-    const [host, phone, ...others] = players;
-    const sampled = [host, phone];
-    const phase = (name) =>
-      Promise.all(
-        sampled.map((p) =>
-          p.evaluate((n) => {
-            globalThis.phase = n;
-          }, name),
-        ),
-      );
+    const [host, ...guests] = players;
+    const [phone, ...others] = guests;
     const all = (action) => Promise.all(players.map(action));
+    const phase = (name) =>
+      all((p) =>
+        p.evaluate((n) => {
+          globalThis.phase = n;
+        }, name),
+      );
     const fullLobby = (p) => p.locator('#raceRows[data-count="12"]').waitFor();
-    await Promise.all(sampled.map((p) => p.evaluate(measureFrames)));
+    await all((p) => p.evaluate(measureFrames));
     await host.locator('#start').click();
     await phone.locator('#start').click();
     await phone.locator('.mine').waitFor();
@@ -113,12 +113,21 @@ test(
     await phase('idle');
     await sleep(2000);
     await phase('ready');
-    for (const count of [11, 1, 11]) {
-      await Promise.all(others.map((p) => p.locator('#readyRace').click()));
-      await host.getByText(count + ' of 12 ready', { exact: true }).waitFor();
+    server.postMessage('ready');
+    // The host is ready automatically. Include the slow phone in every burst.
+    for (const ready of [true, false, true]) {
+      await Promise.all(guests.map((p) => p.locator('#readyRace').click()));
+      const status = ready ? 'Everyone’s ready!' : '1 of 12 ready';
+      await all((p) => p.getByText(status, { exact: true }).waitFor());
+      await host.locator(ready ? '#startRace:enabled' : '#startRace:disabled').waitFor();
       await sleep(450);
     }
+    server.postMessage('menus');
     await phase('menus');
+    const readyGaps = await all((p) => p.evaluate(() => globalThis.gaps.ready));
+    reportGaps(t, 'Ready on all 12 screens', readyGaps.flat());
+    await phone.locator('#readyRace').click();
+    await host.locator('#startRace:disabled').waitFor();
     for (const id of [
       'editRunner',
       'dressUp',
@@ -149,10 +158,11 @@ test(
     server.postMessage('report');
     const [race] = await once(server, 'message');
     t.diagnostic(
-      `Lobby updates to guests before the race — ${race.rosters} rosters, ${Math.round(race.rosterBytes / 1024)} KiB`,
+      `Lobby updates to guests before the race — ${race.rosters} messages, ${Math.round(race.rosterBytes / 1024)} KiB`,
     );
+    t.diagnostic(`Worst guest move delay ${Math.round(race.worstInput)} ms`);
     t.diagnostic(
-      `Worst guest move delay ${Math.round(race.worstInput)} ms, longest host timer interval ${Math.round(race.worstTimer)} ms (10 ms target)`,
+      `Longest host timer interval (10 ms target) — Ready ${Math.round(race.readyTimer)} ms, race ${Math.round(race.worstTimer)} ms`,
     );
     const results = await all((p) =>
       p
@@ -166,7 +176,7 @@ test(
     await host.locator('#repeatRace').click();
     await all(fullLobby);
     await sleep(600);
-    await report(t, host, 'host');
+    await report(t, host, slowAll ? '4× host' : 'host');
     await report(t, phone, slowAll ? '4× phone' : '6× phone');
     assert.deepEqual([...errors, ...race.errors], []);
     for (const moves of race.inputs.slice(1)) assert.deepEqual(moves, ['jump', 'slide', 'up']);

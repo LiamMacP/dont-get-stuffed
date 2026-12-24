@@ -118,9 +118,39 @@ test('a ten-minute chase discards passed obstacles and pickups at full speed', (
   assert.ok(peak < 64, `Retained ${peak} track items`);
 });
 
-test('jumping for the minute star at full health earns five biscuits and 50 points', () => {
-  // PINE gives a shield at the last fork, so the two low biscuits stay on the ground.
+test('the carrot and star stay between the two low biscuits as the course speeds up', () => {
   const run = Chase.newRun(Chase.course('PINE'), 0);
+  for (const [minute, hp, type] of [
+    [60, 2, 'carrot'],
+    [120, 3, 'star'],
+  ]) {
+    playUntil(run, minute - 0.1);
+    run.hp = hp;
+    let reward;
+    playUntil(run, minute, (kind, item) => {
+      if (kind === type) reward = item;
+    });
+    assert.ok(reward);
+    const x = reward.x;
+    playUntil(run, minute + 0.5);
+    assert.equal(reward.x, x);
+    const index = run.track.indexOf(reward);
+    assert.ok(index > 0, 'The minute reward should follow a biscuit on the track');
+    const before = run.track[index - 1];
+    const after = run.track[index + 1];
+    assert.equal(before.type, 'cookie');
+    assert.equal(after.type, 'cookie');
+    assert.ok(before.x < x && x < after.x);
+    playUntil(run, minute + 0.9);
+    assert.equal(run.dist, x);
+  }
+});
+
+test('jumping for the minute star at full health earns five biscuits and 50 points', () => {
+  // Take two magnets so the third bridge offers the first shield.
+  const run = Chase.newRun(Chase.course('PINE'), 0);
+  playUntil(run, 11.7);
+  Chase.press(run, 'jump');
   playUntil(run, 60.5);
   assert.equal(run.hp, 3);
   const { cookies, score, metres } = Chase.result(run);
@@ -155,7 +185,8 @@ test('the minute reward switches from a carrot to a star after a full recovery',
     [60, 'carrot'],
     [120, 'star'],
   ]);
-  assert.equal(run.cookies - before, 5);
+  // The shield from the second bridge was still intact at the last fork.
+  assert.equal(run.cookies - before, 10);
   assert.equal(run.heartsWon, 1);
 });
 
@@ -163,7 +194,7 @@ test('the magnet still collects both low biscuits, but only a jump catches the m
   for (const jump of [false, true]) {
     const run = Chase.newRun(Chase.course('SPROUT'), 0);
     playUntil(run, 60.5);
-    assert.ok(run.magnetEndTick > run.ticks);
+    assert.equal(Chase.timedPower(run), 'magnet');
     const { cookies } = run;
     const { chain, magnetic } = run.feats;
     if (jump) Chase.press(run, 'jump');
@@ -171,14 +202,73 @@ test('the magnet still collects both low biscuits, but only a jump catches the m
     assert.equal(run.cookies - cookies, jump ? 7 : 2);
     assert.equal(run.feats.magnetic - magnetic, 2);
     assert.equal(run.feats.chain - chain, jump ? 3 : 2);
-    assert.equal(run.minuteReward, null);
+    assert.ok(!run.track.some((item) => item.type === 'star' && !item.done));
   }
 });
 
 test('practice never offers a minute reward', () => {
   const run = Chase.newRun(Chase.course('PINE'), 0, true);
-  playUntil(run, 60);
-  assert.equal(run.minuteReward, null);
+  playUntil(run, 60, (kind) => {
+    assert.ok(kind !== 'carrot' && kind !== 'star');
+  });
+});
+
+test('an intact shield turns the next shield into eight seconds of double biscuits', () => {
+  const run = Chase.newRun(Chase.course('PINE'), 0);
+  playUntil(run, 31.7);
+  assert.ok(run.shield);
+  assert.equal(Chase.bridgePower(run, run.fork, true), 'double');
+  assert.equal(Chase.bridgePower(run, run.fork, false), 'magnet');
+  Chase.press(run, 'jump');
+  let pickedUp;
+  playUntil(run, 33.4, (kind, power) => {
+    if (kind === 'power') {
+      assert.equal(power, 'double');
+      pickedUp = run.ticks;
+    }
+  });
+  assert.ok(pickedUp);
+  assert.ok(run.shield);
+  const { cookies, metres, score } = run;
+  const { chain, icy, magnetic } = run.feats;
+  const values = [];
+  playUntil(run, 34.4, (kind, item) => {
+    if (kind === 'cookie') values.push(item.value);
+  });
+  assert.deepEqual(values, [2, 2, 6, 2]);
+  assert.equal(run.cookies - cookies, 12);
+  assert.equal(run.score - score - (run.metres - metres), 120);
+  assert.equal(run.feats.icy - icy, 1);
+  assert.equal(run.feats.chain - chain, 4);
+  assert.equal(run.feats.magnetic, magnetic);
+
+  // Let the shield block the washing. The bonus should still expire on schedule.
+  while (run.time < 36) Chase.tick(run, () => {});
+  playUntil(run, 41.2);
+  assert.equal(run.shield, false);
+  assert.equal(run.hp, 3);
+  const expiry = pickedUp + 8 / Chase.STEP;
+  while (run.ticks < expiry - 2) Chase.tick(run, () => {});
+  const before = run.cookies;
+  for (const gain of [2, 3]) {
+    run.track = [{ type: 'cookie', x: run.dist, y: 72 }];
+    Chase.tick(run, () => {});
+    assert.equal(run.cookies, before + gain);
+  }
+});
+
+test('breaking a shield on the approach restores the shield offer and pickup', () => {
+  const run = Chase.newRun(Chase.course('PINE'), 0);
+  playUntil(run, 29.3);
+  assert.equal(Chase.bridgePower(run, run.fork, true), 'double');
+  // Run into the final stack of gifts before the bridge.
+  while (run.time < 31.7) Chase.tick(run, () => {});
+  assert.equal(run.shield, false);
+  assert.equal(Chase.bridgePower(run, run.fork, true), 'shield');
+  Chase.press(run, 'jump');
+  playUntil(run, 33.4);
+  assert.equal(run.power, 'shield');
+  assert.ok(run.shield);
 });
 
 test('the lower SPROUT route forces a slide and the magnet lasts exactly eight seconds', () => {

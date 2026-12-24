@@ -56,11 +56,13 @@ test('the lobby broadcasts only the latest ready state in a burst', { timeout: 5
   const room = await serve({ ip: '127.0.0.1', port: 0 });
   t.after(() => room.close());
   const tv = await connect(room, '/display');
+  const compact = await connect(room, '/display', { readyList: true });
   const guest = await connect(room, '/race');
   guest.send({ type: 'join', name: 'Ivy', look: 0 });
-  await guest.receive('welcome');
+  const { me } = await guest.receive('welcome');
   t.mock.timers.tick(50);
   await tv.receive('board');
+  assert.equal((await compact.read()).type, 'board');
 
   // A pong confirms the host has handled all three commands before we
   // let the pending lobby update run. Only the final state should reach the TV.
@@ -71,6 +73,22 @@ test('the lobby broadcasts only the latest ready state in a burst', { timeout: 5
   tv.send({ type: 'ping' });
   assert.equal((await tv.receive('board')).board.players[0].ready, true);
   assert.equal((await tv.read()).type, 'pong');
+  assert.deepEqual(await compact.read(), { type: 'readyList', round: 0, ids: [me] });
+
+  guest.send({ type: 'ready', value: false });
+  guest.send({ type: 'edit', name: 'Holly', look: 3 });
+  await guest.receive('welcome');
+  t.mock.timers.tick(50);
+  const mixed = await compact.read();
+  assert.equal(mixed.type, 'board');
+  assert.equal(mixed.board.players[0].name, 'Holly');
+  assert.equal(mixed.board.players[0].ready, false);
+  guest.send({ type: 'ready', value: true });
+  guest.send({ type: 'ready', value: false });
+  guest.send({ type: 'ping' });
+  await guest.receive('pong');
+  t.mock.timers.tick(50);
+  assert.deepEqual(await compact.read(), { type: 'readyList', round: 0, ids: [] });
 });
 
 test(
@@ -244,7 +262,7 @@ test(
   },
 );
 
-test('rejoining a race preserves recovery and both minute rewards', async (t) => {
+test('rejoining a race preserves recovery, double biscuits and both minute rewards', async (t) => {
   const room = await serve({ ip: '127.0.0.1', port: 0 });
   t.after(() => room.close());
   const browser = await chromium.launch();
@@ -301,15 +319,30 @@ test('rejoining a race preserves recovery and both minute rewards', async (t) =>
         ]
       : [[2 * frame, action]],
   );
+  const bridge = await rejoin(
+    'PINE',
+    51000,
+    3,
+    log.filter(([tick]) => tick < 51 / Chase.STEP),
+  );
+  await bridge.clock.runFor(200);
+  assert.equal(await bridge.locator('.routeFork span:last-child use[href="#i-double"]').count(), 1);
+  assert.match(await bridge.locator('#announce').textContent(), /stay low for .*double biscuits/);
+  await bridge.clock.runFor(2200);
+  assert.equal(await bridge.locator('#trailNews').textContent(), 'Double biscuits · 8s');
+
   for (const hp of [3, 2]) {
     // Skipping the first slide loses one heart.
     const page = await rejoin('PINE', 59900, hp, hp === 3 ? log : log.slice(2));
     const message = page.locator('#announce');
     await page.clock.runFor(600);
-    assert.match(await message.textContent(), hp === 3 ? /Jump for the star/ : /Jump for the carrot/);
+    assert.match(
+      await message.textContent(),
+      hp === 3 ? /Jump for the star to collect 10 biscuits/ : /Jump for the carrot/,
+    );
     await page.keyboard.press('ArrowUp');
     await page.clock.runFor(500);
-    assert.match(await message.textContent(), hp === 3 ? /5 bonus biscuits! 50 points/ : /3 hearts/);
+    assert.match(await message.textContent(), hp === 3 ? /10 bonus biscuits! 100 points/ : /3 hearts/);
   }
   assert.deepEqual(errors, []);
 });

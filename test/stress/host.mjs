@@ -68,7 +68,7 @@ async function slowConnections(room, race) {
     host.on('message', (data) => {
       const raw = data.toString();
       const msg = JSON.parse(raw);
-      if (msg.type === 'board' && msg.board.phase === 'waiting') {
+      if (msg.type === 'readyList' || (msg.type === 'board' && msg.board.phase === 'waiting')) {
         race.rosters++;
         race.rosterBytes += data.byteLength;
       }
@@ -99,7 +99,14 @@ const proxy = await slowConnections(room, race);
 
 const lag = monitorEventLoopDelay({ resolution: 10 });
 parentPort.on('message', (command) => {
-  if (command === 'start') lag.enable();
+  if (command === 'ready' || command === 'start') {
+    lag.reset();
+    lag.enable();
+  }
+  if (command === 'menus') {
+    lag.disable();
+    race.readyTimer = lag.max / 1e6;
+  }
   if (command === 'disconnect') disconnect();
   if (command === 'report') {
     lag.disable();

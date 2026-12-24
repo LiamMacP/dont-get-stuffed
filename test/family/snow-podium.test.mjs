@@ -82,6 +82,25 @@ test('the host can see the whole podium, scores and course buttons for 1–12 fi
     assert.ok(
       controls.y + controls.height <= height && controls.x >= 0 && controls.x + controls.width <= width,
     );
+    const portraits = await page
+      .locator('.tvFinal li canvas:not(.winnerStars)')
+      .evaluateAll(async (birds) => {
+        const frame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
+        for (let i = 0; i < 8; i++) await frame();
+        return birds.map((bird) => {
+          const fit = Math.min(bird.clientWidth / 260, bird.clientHeight / 248);
+          const target = Math.min(bird.closest('.tvFeature') ? 3 : 1, fit * globalThis.devicePixelRatio);
+          const pixels = bird.getContext('2d').getImageData(0, 0, bird.width, bird.height);
+          return [target, bird.width / 260, pixels.data.some(Boolean)];
+        });
+      });
+    for (const [target, actual, painted] of portraits) {
+      assert.ok(
+        actual >= target - 0.01 && actual <= target + 0.26,
+        'Fit each podium and table portrait',
+      );
+      assert.ok(painted);
+    }
   }
   await page.locator('#freshRace').click();
   await page.locator('.startingLine').waitFor();

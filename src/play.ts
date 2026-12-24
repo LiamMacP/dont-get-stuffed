@@ -1,5 +1,5 @@
 import { X, gold, trackX, F, timeLabel, paper } from './rendering/canvas.ts';
-import { type ChaseEvent } from './engine/course.ts';
+import { ESCAPE_METRES, type ChaseEvent } from './engine/course.ts';
 import { game, view, timing, chefPositions } from './session.ts';
 import { burst, words, pop, clearWords, effects } from './rendering/effects.ts';
 import { streak, bankResult } from './round.ts';
@@ -12,8 +12,17 @@ import { sprintSpeed, closingTime } from './rendering/escape.ts';
 import { cookX } from './rendering/frame.ts';
 import { clearPress } from './controls/input.ts';
 import { showResult } from './ui/results.ts';
+import { loadArt } from './ui/screen.ts';
+
+// Even at top speed the last kilometre gives the field over 30 seconds to load.
+const fieldApproach = ESCAPE_METRES - 1000;
 
 const crumbLabel = { msg: '', x: X - 55, y: 316, col: gold, ttl: 0 };
+const powerAnnouncement = {
+  shield: 'Shield blocks one hit.',
+  magnet: 'Biscuit magnet for eight seconds.',
+  double: 'Double biscuits for eight seconds. Your shield stays on.',
+};
 function signal(...[kind, o]: ChaseEvent) {
   const run = game.run;
   if (!run) return;
@@ -26,14 +35,14 @@ function signal(...[kind, o]: ChaseEvent) {
     streak.lastCookie = run.time;
     if (!words.includes(crumbLabel)) words.push(crumbLabel);
     crumbLabel.msg = '+' + streak.points;
-    crumbLabel.col = o.value! > 1 ? '#9cffff' : gold;
-    crumbLabel.y = Math.min(316, F - run.y - 219);
+    crumbLabel.col = o.value! >= 3 ? '#9cffff' : gold;
+    // Leave space for the chef's speech bubble on the close-up phone camera.
+    crumbLabel.y = Math.min(view.phoneZoom > 1 ? 248 : 316, F - run.y - 219);
     crumbLabel.ttl = 0.52;
   } else if (kind === 'power') {
     burst(X, F - run.y - 60, 'star', 12);
     AudioGame.sfx('power');
-    $('announce').textContent =
-      o === 'shield' ? 'Shield blocks one hit.' : 'Biscuit magnet for eight seconds.';
+    $('announce').textContent = powerAnnouncement[o];
   } else if (kind === 'block') {
     burst(X, F - run.y - 73, 'snow', 8);
     AudioGame.sfx('block');
@@ -45,17 +54,18 @@ function signal(...[kind, o]: ChaseEvent) {
     AudioGame.sfx('minute');
     const prompt =
       kind === 'star'
-        ? 'Jump for the star to collect ' + Chase.BONUS_BISCUITS + ' biscuits!'
+        ? 'Jump for the star to collect ' + Chase.bonusBiscuits(run) + ' biscuits!'
         : 'Jump for the carrot to win back a heart!';
     $('announce').textContent = timeLabel(run.time) + '. ' + prompt;
   } else if (kind === 'bonus') {
-    const points = Chase.BONUS_BISCUITS * 10;
-    burst(trackX(o.x - X), F - o.y, 'star', 12);
+    const biscuits = Chase.bonusBiscuits(run);
+    const points = biscuits * 10;
+    burst(trackX(o.x - run.dist), F - o.y, 'star', 12);
     AudioGame.sfx('power');
     pop('+' + points + ' pts', X + 165, F - run.y - 190);
-    $('announce').textContent = Chase.BONUS_BISCUITS + ' bonus biscuits! ' + points + ' points.';
+    $('announce').textContent = biscuits + ' bonus biscuits! ' + points + ' points.';
   } else if (kind === 'heal') {
-    burst(trackX(o.x - X), F - o.y, 'star', 6);
+    burst(trackX(o.x - run.dist), F - o.y, 'star', 6);
     AudioGame.sfx('heal');
     $('announce').textContent = 'One heart restored. You have ' + run.hp + ' hearts.';
   } else if (kind === 'clear') {
@@ -116,6 +126,7 @@ export function update(dt: number) {
   if (!run) return;
   if (game.screen === 'play' || game.screen === 'practice') {
     if (run.practice && lesson?.waiting) return;
+    const previousMetres = run.metres;
     timing.acc += dt * (Chase.finishing(run) ? sprintSpeed : 1);
     while (timing.acc >= Chase.STEP && !run.ended) {
       Chase.tick(run, signal);
@@ -127,6 +138,8 @@ export function update(dt: number) {
       }
     }
     if (!run.ended && !run.practice) {
+      if (run.goal === 'escape' && previousMetres < fieldApproach && run.metres >= fieldApproach)
+        loadArt($('field'));
       updateNotices(run);
       AudioGame.music(run.pace);
     }

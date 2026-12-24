@@ -1,81 +1,159 @@
 import { c, useContext, sprite, hollySprig, twinkle } from '../rendering/canvas.ts';
 import { turkey } from '../rendering/turkey.ts';
+import { reduced, view } from '../session.ts';
+
+// These canvases use object-fit: contain. Round up to a quarter step so
+// small layout changes don't invalidate every portrait on the board.
+const maxScale = { table: 1, lobby: 2, podium: 3 };
+type Portrait = { role: keyof typeof maxScale; scale: number; draw: (scale: number) => void };
+const thumbnails = new Map<number, HTMLCanvasElement>();
+const portraits = new WeakMap<HTMLCanvasElement, Portrait>();
+const pending = new Set<HTMLCanvasElement>();
+let nextRoster: (() => void) | undefined;
+let frame: number | undefined;
+
+// Resizing the grid can change every portrait's resolution. Give the
+// latest roster the frame and paint at the new sizes after layout.
+function schedulePaint() {
+  frame ??= requestAnimationFrame(() => {
+    frame = undefined;
+    if (!nextRoster) return paintBatch();
+    const render = nextRoster;
+    nextRoster = undefined;
+    render();
+    if (pending.size) schedulePaint();
+  });
+}
+export function queueRoster(render: () => void) {
+  nextRoster = render;
+  schedulePaint();
+}
+export function cancelRoster() {
+  nextRoster = undefined;
+}
+
+function prepared(canvas: HTMLCanvasElement) {
+  return !reduced && !view.steady && thumbnails.has(Number(canvas.dataset.bird));
+}
+function paintBatch(immediate = false) {
+  let painted = 0,
+    fresh = 0;
+  for (const canvas of pending) {
+    if (!canvas.isConnected) {
+      pending.delete(canvas);
+      continue;
+    }
+    const portrait = portraits.get(canvas)!;
+    if (portrait.role === 'lobby' && !prepared(canvas)) {
+      if (immediate) continue;
+      fresh++;
+    }
+    pending.delete(canvas);
+    portrait.draw(portrait.scale);
+    if (++painted === 3 || fresh === 2) break;
+  }
+  if (pending.size) schedulePaint();
+}
+const measure = new ResizeObserver((entries) => {
+  const queued = pending.size > 0;
+  let immediate = false;
+  for (const { target, contentRect } of entries) {
+    const canvas = target as HTMLCanvasElement;
+    const portrait = portraits.get(canvas)!;
+    const fit = Math.min(contentRect.width / 260, contentRect.height / 248);
+    const scale = Math.min(maxScale[portrait.role], Math.ceil(fit * devicePixelRatio * 4) / 4);
+    if (!scale || scale === portrait.scale) continue;
+    portrait.scale = scale;
+    if (portrait.role === 'podium' || (portrait.role === 'lobby' && prepared(canvas))) immediate = true;
+    pending.add(canvas);
+  }
+  // Keep cold portrait drawing off the frame that lays out a full roster.
+  // The podium and prepared lobby stills can appear immediately.
+  if (queued || !pending.size) return;
+  if (immediate) paintBatch(true);
+  else schedulePaint();
+});
+
+export function fitPortrait(canvas: HTMLCanvasElement, role: Portrait['role'], draw: Portrait['draw']) {
+  portraits.set(canvas, { role, scale: 0, draw });
+  measure.observe(canvas);
+}
+
+export function portraitsPending() {
+  return !!nextRoster || pending.size > 0;
+}
 
 // Reuse small stills from the starting line for live scores and rematches.
-const thumbnails = new Map<number, HTMLCanvasElement>();
-function rememberTurkey(canvas: HTMLCanvasElement, look: number) {
+function rememberTurkey(look: number, draw: () => void) {
   if (thumbnails.has(look)) return;
   if (thumbnails.size === 12) thumbnails.delete(thumbnails.keys().next().value!);
-  thumbnails.set(
-    look,
-    sprite(260, 248, () => c.drawImage(canvas, 0, 0, 260, 248), 1),
-  );
+  thumbnails.set(look, sprite(260, 248, draw, 1));
+}
+
+export function prepareThumbnail(look: number) {
+  rememberTurkey(look, () => turkey(150, 242, 1.12, look, 0.39, 0.3, 'idle'));
 }
 
 export function finishTurkey(look: number, winner: boolean, featured: boolean) {
-  const still = !featured && !winner && thumbnails.get(look);
-  const bird = sprite(
-    260,
-    248,
-    () =>
-      still
-        ? c.drawImage(still, 0, 0)
-        : turkey(144, 239, 1.09, look, 0.28, 0.36, winner ? 'win' : 'idle'),
-    featured ? 3 : 1,
-  );
+  const bird = document.createElement('canvas');
   bird.setAttribute('aria-hidden', 'true');
+  fitPortrait(bird, featured ? 'podium' : 'table', (scale) => {
+    const still = !featured && !winner && thumbnails.get(look);
+    paintPortrait(bird, scale, () => {
+      if (still) c.drawImage(still, 0, 0);
+      else turkey(144, 239, 1.09, look, 0.28, 0.36, winner ? 'win' : 'idle');
+    });
+  });
   return bird;
 }
 
+function drawStars() {
+  const rays = c.createRadialGradient(230, 222, 6, 230, 222, 212);
+  rays.addColorStop(0, '#ffe870c9');
+  rays.addColorStop(0.66, '#ffdb8442');
+  rays.addColorStop(1, '#fff0ae00');
+  c.fillStyle = rays;
+  c.save();
+  c.translate(230, 222);
+  for (let i = 0; i < 21; i++) {
+    c.rotate((2 * Math.PI) / 21);
+    c.beginPath();
+    c.moveTo(-4, 2);
+    c.lineTo(-20, -221);
+    c.lineTo(10, -221);
+    c.lineTo(3, 2);
+    c.fill();
+  }
+  c.restore();
+  for (const [x, y, size] of [
+    [72, 130, 11],
+    [110, 68, 7],
+    [158, 86, 13],
+    [335, 60, 11],
+    [377, 159, 14],
+    [413, 207, 7],
+    [100, 215, 6],
+    [358, 253, 6],
+    [73, 264, 13],
+    [330, 91, 5],
+    [145, 37, 6],
+    [391, 115, 5],
+    [120, 100, 4],
+    [100, 177, 5],
+  ])
+    twinkle(x, y, size, size > 7 ? '#ffdd53' : '#fffbe4');
+}
+
 export function winnerStars() {
-  const stars = sprite(460, 360, () => {
-    const rays = c.createRadialGradient(230, 222, 6, 230, 222, 212);
-    rays.addColorStop(0, '#ffe870c9');
-    rays.addColorStop(0.66, '#ffdb8442');
-    rays.addColorStop(1, '#fff0ae00');
-    c.fillStyle = rays;
-    c.save();
-    c.translate(230, 222);
-    for (let i = 0; i < 21; i++) {
-      c.rotate((2 * Math.PI) / 21);
-      c.beginPath();
-      c.moveTo(-4, 2);
-      c.lineTo(-20, -221);
-      c.lineTo(10, -221);
-      c.lineTo(3, 2);
-      c.fill();
-    }
-    c.restore();
-    for (const [x, y, size] of [
-      [72, 130, 11],
-      [110, 68, 7],
-      [158, 86, 13],
-      [335, 60, 11],
-      [377, 159, 14],
-      [413, 207, 7],
-      [100, 215, 6],
-      [358, 253, 6],
-      [73, 264, 13],
-      [330, 91, 5],
-      [145, 37, 6],
-      [391, 115, 5],
-      [120, 100, 4],
-      [100, 177, 5],
-    ])
-      twinkle(x, y, size, size > 7 ? '#ffdd53' : '#fffbe4');
-  });
+  // Keep the soft glow at its base size on portrait phones. Each joint
+  // winner gets a separate canvas behind their full-detail portrait.
+  const stars = sprite(460, 360, drawStars, view.phoneZoom > 1 ? 1 : 2);
   stars.className = 'winnerStars';
   stars.setAttribute('aria-hidden', 'true');
   return stars;
 }
 
-export function paintTurkey(
-  canvas: HTMLCanvasElement,
-  look: number,
-  time?: number,
-  index = 0,
-  scale = 2,
-) {
+function paintPortrait(canvas: HTMLCanvasElement, scale: number, draw: () => void) {
   const previous = c;
   try {
     if (canvas.width !== 260 * scale || canvas.height !== 248 * scale) {
@@ -86,11 +164,23 @@ export function paintTurkey(
     c.setTransform(scale, 0, 0, scale, 0, 0);
     c.lineCap = c.lineJoin = 'round';
     c.clearRect(0, 0, 260, 248);
-    if (time === undefined) turkey(138, 230, 1, look, 0.35, 0.3, 'idle');
-    else turkey(150, 242, 1.12, look, time * 1.3 + index * 1.2, time + index * 0.75, 'idle');
+    draw();
   } finally {
     useContext(previous);
   }
+}
+
+export function paintTurkey(
+  canvas: HTMLCanvasElement,
+  look: number,
+  time?: number,
+  index = 0,
+  scale = 2,
+) {
+  paintPortrait(canvas, scale, () => {
+    if (time === undefined) turkey(138, 230, 1, look, 0.35, 0.3, 'idle');
+    else turkey(150, 242, 1.12, look, time * 1.3 + index * 1.2, time + index * 0.75, 'idle');
+  });
 }
 
 export function paintThumbnail(
@@ -108,7 +198,7 @@ export function paintThumbnail(
     canvas.getContext('2d')!.drawImage(still, 0, 0, canvas.width, canvas.height);
   } else {
     paintTurkey(canvas, look, portrait ? 0.3 : undefined, portrait?.index, scale);
-    rememberTurkey(canvas, look);
+    rememberTurkey(look, () => c.drawImage(canvas, 0, 0, 260, 248));
   }
 }
 

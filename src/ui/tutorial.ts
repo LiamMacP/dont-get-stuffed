@@ -1,6 +1,7 @@
 import { show, home } from './screen.ts';
 import { closeBtn, action, $, stage, icon } from './dom.ts';
-import { game } from '../session.ts';
+import { game, reduced } from '../session.ts';
+import { redrawStill, wake } from '../loop.ts';
 import { resetTrack } from '../round.ts';
 import { Chase } from '../engine/chase.ts';
 import { clearPress } from '../controls/input.ts';
@@ -42,12 +43,12 @@ export function showHelp() {
       row(
         'power',
         'Jump onto a bridge or zip underneath',
-        'A shield blocks one hit. A magnet pulls in small stars for 8 seconds.',
+        'A shield blocks one hit. Already shielded? Choose ×2 biscuits or a magnet that pulls in small stars. Both last 8 seconds.',
       ) +
       row(
         'minute',
         'Jump every minute',
-        'Catch a carrot to win back a heart. Got all three? The ×5 star gives you five biscuits.',
+        'Catch a carrot to win back a heart. Got all three? The star gives you 5 biscuits, or 10 with ×2.',
       ) +
       '<div class="actions">' +
       action('try', 'Try tutorial', 'book') +
@@ -97,6 +98,8 @@ export function promptLesson(step: number) {
         : 'Tap Jump or press ↑. Each star biscuit is worth 10 points.';
   $('announce').textContent = done ? 'Practice complete.' : 'Practice move ' + (step + 1) + ' of 2.';
   if (done) AudioGame.sfx('go');
+  // Reduced-motion prompts sleep until the player makes the next move.
+  if (reduced && step > 0) redrawStill();
 }
 export function teachMove(key: Move) {
   const required = stage.dataset.move;
@@ -107,6 +110,7 @@ export function teachMove(key: Move) {
     return;
   }
   game.lesson.waiting = false;
+  wake();
   stage.dataset.move = '';
   $('lessonHeading').textContent = key === 'jump' ? 'Nice jump!' : 'Smooth slide!';
   $('lessonHint').textContent =

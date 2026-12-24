@@ -9,6 +9,25 @@ import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { unzipSync } from 'fflate';
 import { openGame, previewGame } from '../browser/game.mjs';
+import { serve } from '../../dist/Family Race/host.cjs';
+
+test('the host compresses QR images only for clients accepting gzip', async (t) => {
+  const room = await serve({ port: 0 });
+  t.after(() => room.close());
+  const qr = (encoding) =>
+    globalThis.fetch(room.joinURL + 'join.svg', {
+      headers: { 'Accept-Encoding': encoding },
+    });
+  const compressed = await qr('gzip');
+  const original = await qr('gzip;q=0, identity');
+  assert.equal(compressed.headers.get('content-encoding'), 'gzip');
+  assert.equal(compressed.headers.get('vary'), 'Accept-Encoding');
+  assert.equal(original.headers.get('content-encoding'), null);
+  assert.ok(
+    Number(compressed.headers.get('content-length')) < Number(original.headers.get('content-length')),
+  );
+  assert.equal(await compressed.text(), await original.text());
+});
 
 // Extract both games outside the repository, without any project dependencies.
 function extractDownload(t) {

@@ -1,32 +1,47 @@
-import { holly, lights, paintThumbnail, paintTurkey } from './art.ts';
+import {
+  fitPortrait,
+  holly,
+  lights,
+  prepareThumbnail,
+  paintThumbnail,
+  paintTurkey,
+  portraitsPending,
+} from './art.ts';
 import './starting-line.css';
 
+import type { Runner } from './standings.ts';
+import { whenIdleOn } from '../ui/screen.ts';
 import { reduced, view } from '../session.ts';
-import { icon, village } from '../ui/dom.ts';
+import { dialogOpen, icon, village } from '../ui/dom.ts';
 
 const portraits = new WeakMap<HTMLCanvasElement, { index: number; scale: number }>();
 
-// The canvas uses object-fit: contain. Match its shorter dimension to the
-// display, rounding up in quarter steps so small resizes reuse the bitmap.
-const fitPortraits = new ResizeObserver((entries) => {
-  for (const { target, contentRect } of entries) {
-    const canvas = target as HTMLCanvasElement;
-    const portrait = portraits.get(canvas)!;
-    const fit = Math.min(contentRect.width / 260, contentRect.height / 248);
-    const scale = Math.min(2, Math.ceil(fit * devicePixelRatio * 4) / 4);
-    if (!scale || portrait.scale === scale) continue;
-    portrait.scale = scale;
-    paintThumbnail(canvas, Number(canvas.dataset.bird), {
-      index: portrait.index,
-      scale,
-      animate: !reduced && !view.steady,
-    });
+// The welcome message already contains the outfits of the other players.
+// Prepare one at a time while the picker is open. A new roster may arrive
+// before we finish, so the normal first paint still handles any missing looks.
+let preparedLights: HTMLCanvasElement | undefined;
+export function prepareStartingLine(picker: HTMLElement, players: readonly Runner[]) {
+  whenIdleOn('setup', () => {
+    preparedLights ??= lights();
+  });
+  if (reduced || view.steady || !players.length) return;
+  let next = 0;
+  function prepareNext() {
+    if (!picker.isConnected || document.hidden) return;
+    prepareThumbnail(players[next++].look);
+    if (next === players.length) return;
+    if (window.requestIdleCallback) window.requestIdleCallback(prepareNext);
+    else requestAnimationFrame(prepareNext);
   }
-});
+  whenIdleOn('setup', prepareNext);
+}
 
 // The lobby replaces a row when its name or outfit changes. Read the
 // current canvases on each idle frame and stop when show() clears the board.
 function idle(rows: HTMLElement) {
+  // This live collection follows edits, joins and removals without querying
+  // the whole starting line again for every batch.
+  const birds = rows.getElementsByTagName('canvas');
   let next = 0,
     batch = 0;
   function frame(now: number) {
@@ -34,10 +49,9 @@ function idle(rows: HTMLElement) {
       delete rows.dataset.animating;
       return;
     }
-    if (now >= next && !document.hidden && !document.querySelector('dialog[open]')) {
+    if (now >= next && !document.hidden && !dialogOpen() && !portraitsPending()) {
       // Spread a full line over three refreshes. Each bird still moves at
       // the original cadence, with no backlog to paint after a slow frame.
-      const birds = rows.querySelectorAll('canvas');
       const batches = Math.ceil(birds.length / 4);
       const interval = 80 / batches;
       for (let i = batch % batches; i < birds.length; i += batches) {
@@ -54,17 +68,25 @@ function idle(rows: HTMLElement) {
   requestAnimationFrame(frame);
 }
 
-// Keep every nickname, including "(you)", visible when the font loads,
-// a player joins or the phone rotates. Scaling doesn't resize the grid.
+// Either the grid or the font can change independently. Keep the last
+// reported widths so fitting a name never forces another layout.
+const widths = new WeakMap<Element, number>();
 const fitNames = new ResizeObserver((entries) => {
-  const sizes = new Map<HTMLElement, number>();
-  for (const { target } of entries) {
+  const rows = new Set<HTMLLIElement>();
+  for (const { target, contentRect } of entries) {
     const row = target.closest('li');
     if (!row?.isConnected) continue;
-    const name = row.querySelector<HTMLElement>('.playerName')!;
-    sizes.set(name, (row.clientWidth * 0.94) / name.offsetWidth);
+    widths.set(target, contentRect.width);
+    rows.add(row);
   }
-  for (const [name, scale] of sizes) name.style.scale = scale < 1 ? String(scale) : '';
+  for (const row of rows) {
+    const name = row.querySelector<HTMLElement>('.playerName')!;
+    const available = widths.get(row);
+    const text = widths.get(name);
+    if (!available || !text) continue;
+    const scale = (available * 0.94) / text;
+    name.style.scale = scale < 1 ? String(scale) : '';
+  }
 });
 
 function mount(rows: HTMLElement, tv: boolean) {
@@ -100,7 +122,8 @@ function mount(rows: HTMLElement, tv: boolean) {
   controls.append(headline, ...board.querySelectorAll('#raceTip, .raceActions, .hostChoice'));
   rows.setAttribute('aria-label', 'Turkeys on the starting line');
   line.insertBefore(rows, footer);
-  line.prepend(lights());
+  line.prepend(preparedLights ?? lights());
+  preparedLights = undefined;
   if (tv) footer.append(holly(), holly());
   board.replaceChildren(line);
   return line;
@@ -149,8 +172,16 @@ export function updateStartingLine(tv: boolean) {
     const portrait = portraits.get(canvas);
     if (portrait) portrait.index = i;
     else {
-      portraits.set(canvas, { index: i, scale: 0 });
-      fitPortraits.observe(canvas);
+      const bird = { index: i, scale: 0 };
+      portraits.set(canvas, bird);
+      fitPortrait(canvas, 'lobby', (scale) => {
+        bird.scale = scale;
+        paintThumbnail(canvas, Number(canvas.dataset.bird), {
+          index: bird.index,
+          scale,
+          animate: !reduced && !view.steady,
+        });
+      });
       fitNames.observe(row);
       fitNames.observe(row.querySelector('.playerName')!);
     }

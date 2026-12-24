@@ -78,7 +78,9 @@ In solo play, choose **Endless** (the default) or **Escape** in Kids or Classic.
 
 Jump with ↑, W or Space. Slide with ↓ or S. On a phone, swipe up or down, or tap the buttons. Hold Slide for longer obstacles.
 
-Every minute, jump for a flying reward. With three hearts, catch the **×5 star** for five biscuits (50 points). If you're missing a heart, catch the carrot to win one back. A magnet can collect the two low biscuits, but you still need to jump for the flying reward.
+Jump onto a bridge or stay low to choose a reward. A shield blocks one hit. If you already have a shield, its route offers **×2 biscuits** for 8 seconds and you keep your shield. The other route offers a magnet that pulls in small stars for 8 seconds.
+
+Every minute, jump for a flying reward. With three hearts, catch the **×5 star** for five biscuits (50 points), or ten biscuits (100 points) while ×2 is active. If you're missing a heart, catch the carrot to win one back. A magnet can collect the two low biscuits, but you still need to jump for the flying reward.
 
 After losing a heart, the gold ring protects you for one second. Another hit during that second still breaks your streak. You can keep collecting biscuits.
 
@@ -160,9 +162,11 @@ For a quick rules check while editing, run `node --test test/game.test.mjs test/
 
 To run the local browser tests, install Chromium once with `npx playwright install --only-shell chromium`. Repeat after updating Playwright. The tests start and stop their own preview servers and use temporary browser profiles.
 
-The optional stress test opens 12 isolated Chromium pages on one computer. It slows one guest’s CPU by 6×. Set `STRESS_ALL=1` to slow all 11 guests by 4× instead. It delays guest WebSocket traffic by 75–169 ms each way, with spikes of 500 ms to 2 seconds on four guests’ moves. The test fails on lost moves, unexpected resyncs, mismatched standings, browser errors or an incomplete race.
+The optional stress test opens 12 isolated Chromium pages on one computer. It slows one guest’s CPU by 6×. Set `STRESS_ALL=1` to slow all 12 browsers by 4×, including the host’s screen. It delays guest WebSocket traffic by 75–169 ms each way, with spikes of 500 ms to 2 seconds on four guests’ moves. The test fails on lost moves, unexpected resyncs, mismatched standings, browser errors or an incomplete race.
 
-Compare the 95th percentile and worst gap between animation callbacks on the same machine across runs. The report also shows the largest gap after each menu click and the roster traffic sent to guests before the race. Throttling all guests can overload the computer. Check the host’s 10 ms timer and worst move delay alongside the frame gaps. A busy computer can add delays beyond the simulated Wi-Fi.
+All 11 guests tap Ready, Unready and Ready together. Each time, the test checks the count on all 12 screens and whether the host can start. The lobby traffic total counts full rosters and lists of ready player IDs sent to guests before the race. The host sends just the IDs when only readiness changes. Older clients still receive the full roster.
+
+Compare the 95th percentile, worst gap and share of frames at least 50 ms apart across runs on the same machine. The report also shows the largest gap after each menu click. Check the host’s 10 ms timer and worst move delay alongside the frame gaps. Running 12 browsers on one computer can add delays beyond the simulated Wi-Fi.
 
 Local controls respond immediately. The host normally follows 320 ms behind, allowing up to 640 ms on slow links. For a move arriving up to 2.5 seconds late, the host can replay just that runner from a recent checkpoint. Standings can change as delayed moves arrive. After a short disconnect the browser can resend up to 32 missing moves from the same race. A confirmed finish stays final.
 

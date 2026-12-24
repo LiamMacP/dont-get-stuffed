@@ -5,7 +5,7 @@ import { createRoom } from '../src/family/host/room.ts';
 import { replay } from '../src/family/replay.ts';
 import { playUntil } from './play-course.mjs';
 
-test('the host follows the solo course through forks, a reconnect and the minute star', () => {
+test('the host matches solo through a reconnect and a doubled minute star', () => {
   let time = 0;
   const room = createRoom(() => time);
   const host = room.join({ name: 'Holly', look: 0 }, true);
@@ -15,11 +15,13 @@ test('the host follows the solo course through forks, a reconnect and the minute
   const { startAt, round } = room.view();
   const solo = Chase.newRun(Chase.course('PINE', false), guest.look);
   const { inputs } = playUntil(solo, 60.5);
+  assert.equal(Chase.timedPower(solo), 'double');
+  assert.ok(solo.shield);
   const cookies = solo.cookies;
   inputs.push([solo.ticks / 2, 'jump']);
   Chase.press(solo, 'jump');
   playUntil(solo, 61.2);
-  assert.equal(solo.cookies, cookies + Chase.BONUS_BISCUITS);
+  assert.equal(solo.cookies, cookies + 10);
   for (const [frame, action] of inputs) {
     const tick = frame * 2;
     time = startAt + tick * Chase.STEP * 1000;

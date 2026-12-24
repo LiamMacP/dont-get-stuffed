@@ -2,7 +2,7 @@ import type { Run } from './chase.ts';
 /* Each run has its own random stream. Only nearby objects are kept. */
 
 export type Move = 'jump' | 'slide';
-export type Power = 'shield' | 'magnet';
+export type Power = 'shield' | 'magnet' | 'double';
 export type Course = Readonly<{ code: string; seed: number; kids: boolean }>;
 export type Gift = { bottom: number; sx: number; sy: number; half: number; top: number }[];
 export type Line = { pairs: number; post: number; half: number };
@@ -26,7 +26,8 @@ export type Obstacle = Position & { style: number; hit?: boolean; hitAt?: number
     | { type: 'line'; action: 'slide'; shape: Line }
     | Special
   );
-export type TrackItem = Cookie | Obstacle;
+export type MinuteReward = Position & ({ type: 'carrot' } | { type: 'star' });
+export type TrackItem = Cookie | MinuteReward | Obstacle;
 export type Fork = {
   time: number;
   high: number;
@@ -34,13 +35,11 @@ export type Fork = {
   startX: number;
   endX: number;
   pickupX: number;
-  topPower: Power;
-  bottomPower: Power;
+  magnetUp: boolean;
   taken?: boolean;
   up?: boolean;
   lip?: number;
 };
-export type MinuteReward = { type: 'carrot' | 'star'; born: number; x: number; y: number };
 export type ChaseEvent =
   | ['jump' | 'land' | 'caught' | 'gate' | 'escaped']
   | ['hit' | 'block' | 'clear', Obstacle]
@@ -207,6 +206,16 @@ function lowBiscuits(r: Run, t: number) {
   addCookie(r, t - 0.094, 72);
   addCookie(r, t + 0.094, 72);
 }
+// Reserve the gap in advance, but choose the reward from the runner's
+// health at the minute chime. Keep the track sorted for drawing and hits.
+const REWARD_DELAY = 0.9;
+export function addMinuteReward(r: Run, type: MinuteReward['type']) {
+  const t = r.time + REWARD_DELAY;
+  const reward: MinuteReward = { type, t, x: distance(t), y: 277 };
+  const next = r.track.findIndex((item) => item.x > reward.x);
+  r.track.splice(next < 0 ? r.track.length : next, 0, reward);
+  return reward;
+}
 // Deal every district in each lane before refilling. Both lanes are
 // always dealt, so a different choice never changes later fork offers.
 function district(r: Run, lane: Move) {
@@ -223,7 +232,6 @@ function district(r: Run, lane: Move) {
 }
 function split(r: Run) {
   const time = r.nextFork;
-  const swap = r.pickIndex++ % 2 === 1;
   r.fork = {
     time,
     high: district(r, 'jump'),
@@ -231,8 +239,7 @@ function split(r: Run) {
     startX: distance(time + 0.12),
     endX: distance(time + 2.42),
     pickupX: distance(time + 1.27),
-    topPower: swap ? 'magnet' : 'shield',
-    bottomPower: swap ? 'shield' : 'magnet',
+    magnetUp: r.pickIndex++ % 2 === 1,
   };
   for (const dt of [-0.18, 0, 0.24, 0.48, 0.72, 0.96, 1.59, 1.83, 2.07, 2.31]) {
     const pair = addCookie(r, time + dt, dt === 0 ? 257 : DECK + 64);
@@ -292,7 +299,7 @@ function fill(r: Run) {
     }
     if (t + gap >= r.nextMinute - 0.44) {
       if (r.nextMinute - t > 1.6) lowBiscuits(r, (t + r.nextMinute) / 2);
-      lowBiscuits(r, r.nextMinute + r.flightTime);
+      lowBiscuits(r, r.nextMinute + REWARD_DELAY);
       r.switchNext = false;
       r.rush = 0;
       r.nextTime = r.nextMinute + 2.13;

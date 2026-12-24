@@ -16,15 +16,15 @@ import {
   oval,
 } from './canvas.ts';
 import { ESCAPE_METRES } from '../engine/course.ts';
-import { type Run, Chase } from '../engine/chase.ts';
+import { type RunStats, Chase } from '../engine/chase.ts';
 import { reduced, view, game, timing } from '../session.ts';
 import { heart, powerBadge, starCookie } from './props.ts';
 import { scene, $ } from '../ui/dom.ts';
 
-function countingDown(r: Run) {
+function countingDown(r: RunStats) {
   return r.goal === 'escape' && r.metres >= ESCAPE_METRES - 150;
 }
-function escapeLabel(r: Run) {
+function escapeLabel(r: RunStats) {
   if (!countingDown(r)) return timeLabel(r.time) + '  ·  5 km goal';
   return r.metres >= ESCAPE_METRES ? 'Gate reached!' : ESCAPE_METRES - r.metres + ' m to gate';
 }
@@ -62,7 +62,7 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
     const scaled = Math.min(size, (size * max) / (nameWidth(str) + 1));
     textAt(str, x, y, scaled, paper, night, 5, align);
   }
-  function meter(r: Run) {
+  function meter(r: RunStats) {
     const sinceHeal = r.time - r.healedAt;
     for (let i = 0; i < Chase.HP; i++) {
       const pulse =
@@ -75,15 +75,14 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
       c.globalAlpha = 1;
     } else {
       if (r.shield) powerBadge('shield', 184, 73, 56);
-      const left = Math.ceil((r.magnetEndTick - r.ticks) * Chase.STEP);
-      if (left > 0) {
+      if (powerSeconds > 0 && r.power) {
         const x = r.shield ? 242 : 184;
-        powerBadge('magnet', x, 73, 56);
-        textAt(left + 's', x + 28, 73, 29, paper, night, 5, 'left');
+        powerBadge(r.power, x, 73, 56);
+        textAt(powerSeconds + 's', x + 28, 73, 29, paper, night, 5, 'left');
       }
     }
   }
-  function phoneHud(r: Run, top: number, keepPlayer: boolean) {
+  function phoneHud(r: RunStats, top: number, keepPlayer: boolean) {
     group(0, view.topInset + 36);
     if (!keepPlayer) {
       group(56, 0, 0, 1.95);
@@ -106,9 +105,9 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
     const total = '× ' + r.cookies;
     textAt(total, 1383, top + 99, 56, paper, night, 8, 'right', 'Nunito');
     starCookie(1320 - totalWidth(total), top + 96, timing.clock, 1.35);
-    if (game.bestToBeat)
+    if (best)
       textAt(
-        r.score > game.bestToBeat ? 'New record!' : 'Best  ' + game.bestToBeat + ' pts',
+        r.score > best ? 'New record!' : 'Best  ' + best + ' pts',
         720,
         top + 190,
         47,
@@ -136,7 +135,7 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
     ctx.setTransform(scene.width / W, 0, 0, scale, 0, -offset);
     ctx.lineCap = ctx.lineJoin = 'round';
   }
-  function drawScore(r: Run, phoneY: number, tall: boolean, sy: number) {
+  function drawScore(r: RunStats, phoneY: number, tall: boolean, sy: number) {
     useContext(scoreContext);
     c.clearRect(0, 0, W + 1, view.height);
     if (view.phoneZoom > 1) {
@@ -160,16 +159,19 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
     points: number,
     cookies: number,
     record: boolean,
+    goal: RunStats['goal'],
+    best: number,
     hp: number,
     shield: boolean,
-    magnet: number,
+    power: RunStats['power'],
+    powerSeconds: number,
     second: number,
     pace: number,
     healing: boolean;
-  function draw(r: Run) {
+  function draw(r: RunStats, target = game.bestToBeat) {
     const seconds = Math.floor(r.time),
       speed = Math.floor(r.pace * 10);
-    const left = Math.max(0, Math.ceil((r.magnetEndTick - r.ticks) * Chase.STEP));
+    const left = Math.max(0, Math.ceil((r.powerEndTick - r.ticks) * Chase.STEP));
     const pulse = r.time - r.healedAt < 1.65;
     const samePlayer =
       !hudDirty &&
@@ -178,11 +180,14 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
       playerName === game.nickname &&
       hp === r.hp &&
       shield === r.shield &&
-      left === magnet;
-    const isRecord = game.bestToBeat > 0 && r.score > game.bestToBeat;
+      power === r.power &&
+      left === powerSeconds;
+    const isRecord = target > 0 && r.score > target;
     const sameScore = !hudDirty && points === r.score && cookies === r.cookies;
     const sameDetails =
       samePlayer &&
+      goal === r.goal &&
+      best === target &&
       second === seconds &&
       pace === speed &&
       cookies === r.cookies &&
@@ -205,9 +210,12 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
     points = r.score;
     cookies = r.cookies;
     record = isRecord;
+    goal = r.goal;
+    best = target;
     hp = r.hp;
     shield = r.shield;
-    magnet = left;
+    power = r.power;
+    powerSeconds = left;
     second = seconds;
     pace = speed;
     healing = pulse;
@@ -225,7 +233,7 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
       useContext(prev);
     }
   }
-  function wideHud(r: Run, tall: boolean, sy: number) {
+  function wideHud(r: RunStats, tall: boolean, sy: number) {
     group(0, sy);
     group(view.phoneWide ? view.nameEdge : 34, view.phoneWide ? 22 : 32, 0, tall ? 1.22 : 1);
     drawName(game.nickname, 0, 19, 41, 300);
@@ -251,15 +259,17 @@ function createHud(layer: HTMLCanvasElement, scores: HTMLCanvasElement) {
     textAt(total, 0, 55, 28, paper, night, 4, 'right', 'Nunito');
     starCookie(-28 - totalWidth(total), 53, timing.clock, 0.7);
     end();
-    if (game.bestToBeat) {
-      const goal = r.score > game.bestToBeat ? 'New record!' : 'Record  ' + game.bestToBeat + ' pts';
-      textAt(goal, right, 145, 24, paper, night, 5, 'right', 'Nunito');
+    if (best) {
+      const label = r.score > best ? 'New record!' : 'Record  ' + best + ' pts';
+      textAt(label, right, 145, 24, paper, night, 5, 'right', 'Nunito');
     }
     end();
   }
   function show(visible: boolean) {
+    // Keep the hidden strips prepared before a countdown. Resizing,
+    // changing fonts and leaving a race all invalidate them independently.
+    if (!visible || !layer.hidden) invalidate();
     scores.hidden = layer.hidden = !visible;
-    invalidate();
   }
   return { draw, show, invalidate };
 }

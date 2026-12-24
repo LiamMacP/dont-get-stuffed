@@ -55,6 +55,23 @@ test(
     const scene = players[0].locator('#scene');
     await scene.evaluate((canvas) => {
       const context = canvas.getContext('2d');
+      const stage = canvas.closest('#stage');
+      const clear = context.clearRect;
+      let paints = 0;
+      context.clearRect = function (...args) {
+        if (stage.dataset.screen === 'count') paints++;
+        return clear.apply(this, args);
+      };
+      const observer = new globalThis.MutationObserver(() => {
+        if (stage.dataset.screen !== 'count') return;
+        observer.disconnect();
+        canvas.dataset.beforeFrame = String(paints);
+        globalThis.requestAnimationFrame(() => {
+          canvas.dataset.firstFrame = String(paints);
+          context.clearRect = clear;
+        });
+      });
+      observer.observe(stage, { attributes: true, attributeFilter: ['data-screen'] });
       const ellipse = context.ellipse;
       context.ellipse = function (...args) {
         if (args[2] === 122 && args[5] === -Math.PI / 2) canvas.dataset.recovery = 'visible';
@@ -63,6 +80,9 @@ test(
     });
     await host.locator('#startRace').click();
     await tv.locator('.tvScores h1').filter({ hasText: 'Starting in' }).waitFor();
+    await players[0].locator('#scene[data-first-frame]').waitFor();
+    assert.equal(await scene.getAttribute('data-before-frame'), '0', 'Race message painted the scene');
+    assert.equal(await scene.getAttribute('data-first-frame'), '1', 'Missing or duplicate first paint');
     for (const display of [tv, second]) {
       await display.locator('.tvGap').waitFor();
       assert.equal(await display.locator('.tvScores li').count(), 2);
@@ -119,8 +139,35 @@ test('the starting line keeps outfits and host controls in sync on phones', asyn
   await guest.goto(room.joinURL);
   await guest.locator('#start:enabled').waitFor();
   await guest.locator('#name').fill('Wing Crosby');
+  // The scenery is wider than the phone. Scrolling a control into view
+  // should move only the menu, never the entire play surface.
+  await guest.locator('#horizon canvas').first().waitFor();
+  await guest.locator('#rollName').evaluate((button) => {
+    button.scrollIntoView({ block: 'nearest', inline: 'center' });
+  });
+  assert.equal(await guest.locator('#stage').evaluate((stage) => stage.scrollLeft), 0);
+  // Sample the real mouse click after the join handler, before either
+  // the next frame or a fast host reply can replace the button.
+  await guest.locator('#start').evaluate((button) => {
+    button.addEventListener('click', () => {
+      const { filter, scale, translate } = globalThis.getComputedStyle(button);
+      globalThis.joinPress = { disabled: button.disabled, filter, scale, translate };
+    });
+  });
   await guest.locator('#start').click();
+  assert.deepEqual(await guest.evaluate(() => globalThis.joinPress), {
+    disabled: true,
+    filter: 'none',
+    scale: 'none',
+    translate: 'none',
+  });
   await host.getByText('1 of 2 ready', { exact: true }).waitFor();
+  await guest.waitForFunction(() =>
+    ['scoreLayer', 'hudLayer'].every((id) => {
+      const layer = globalThis.document.getElementById(id);
+      return layer.hidden && layer.width > 1;
+    }),
+  );
   const wing = host.locator('#raceRows li').filter({ hasText: 'Wing Crosby' });
   const firstLook = await wing.locator('canvas').getAttribute('data-bird');
   await guest.locator('#editRunner').click();
@@ -142,6 +189,107 @@ test('the starting line keeps outfits and host controls in sync on phones', asyn
   await guest.locator('#picker').waitFor();
 });
 
+test(
+  'a twelfth player reuses portraits through edits and a burst of roster changes',
+  { timeout: 15000 },
+  async (t) => {
+    const room = await serve({ ip: '127.0.0.1', port: 0 });
+    t.after(() => room.close());
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      hasTouch: true,
+    });
+    page.setDefaultTimeout(5000);
+    await page.addInitScript(() => {
+      const idle = [];
+      globalThis.requestIdleCallback = (fn) => idle.push(fn);
+      globalThis.finishPreparation = () => {
+        while (idle.length) idle.shift()();
+      };
+      // A cached first frame copies a still. A freshly drawn portrait
+      // clears its canvas first. Ignore all subsequent animation frames.
+      const first = (globalThis.firstPaints = new Map());
+      const proto = globalThis.CanvasRenderingContext2D.prototype;
+      for (const method of ['clearRect', 'drawImage']) {
+        const draw = proto[method];
+        proto[method] = function (...args) {
+          if (this.canvas.closest('#raceRows') && !first.has(this.canvas))
+            first.set(this.canvas, method);
+          return draw.apply(this, args);
+        };
+      }
+    });
+    const players = Array.from({ length: 11 }, (_, i) => ({
+      id: i + 1,
+      name: 'Bird ' + i,
+      look: i * 53,
+      host: !i,
+      ready: !i,
+      online: true,
+    }));
+    const board = { phase: 'waiting', round: 0, code: '', startAt: 0, players };
+    const joined = Promise.withResolvers();
+    let welcome, send;
+    await page.routeWebSocket('**/race', (socket) => {
+      send = (message) => socket.send(JSON.stringify(message));
+      welcome = (seat) => send({ type: 'welcome', joinURL: room.joinURL, board, ...seat });
+      socket.onMessage((data) => {
+        const message = JSON.parse(data);
+        if (message.type === 'hello') welcome();
+        if (message.type === 'join') joined.resolve(message);
+      });
+    });
+    await page.goto(room.joinURL);
+    await page.locator('#start:enabled').waitFor();
+    await page.locator('#name').fill('Wing McWings');
+    await page.evaluate(() => globalThis.finishPreparation());
+    await page.locator('#start').tap();
+    const { look, name } = await joined.promise;
+    await page.evaluate(() => globalThis.finishPreparation());
+    players[3].look = look === 601 ? 602 : 601;
+    players.push({ id: 12, name, look, ready: false, online: true });
+    welcome({ me: 12, saved: true, key: 'guest' });
+    await page.waitForFunction(() => globalThis.firstPaints.size === 12);
+    const fresh = await page.evaluate(() =>
+      [...globalThis.firstPaints]
+        .filter(([, method]) => method === 'clearRect')
+        .map(([canvas]) => Number(canvas.dataset.bird)),
+    );
+    assert.deepEqual(fresh, [players[3].look]);
+    assert.equal(await page.locator('#raceRows .mine canvas').getAttribute('data-bird'), String(look));
+    const mine = page.locator('#raceRows .mine');
+    const label = mine.locator('.playerName');
+    assert.equal(await label.textContent(), 'Wing McWings (you)');
+    assert.ok((await label.boundingBox()).width <= (await mine.boundingBox()).width);
+    // Hold the next display refresh while seats disappear and refill.
+    // A ready update confirms the last roster reached the game.
+    await page.evaluate(() => {
+      const frames = [];
+      const original = globalThis.requestAnimationFrame;
+      globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+      globalThis.resumeFrames = () => {
+        globalThis.requestAnimationFrame = original;
+        frames.forEach((fn) => original(fn));
+      };
+      globalThis.beforeBurst = globalThis.document.querySelector('#raceRows li:nth-child(11)');
+    });
+    send({ type: 'board', board: { ...board, players: [...players.slice(0, 9), players[11]] } });
+    send({ type: 'board', board });
+    send({ type: 'readyList', round: 0, ids: [1, 11] });
+    await page.locator('#raceRows li:nth-child(11).onDeck').waitFor({ state: 'attached' });
+    assert.ok(
+      await page.evaluate(() => {
+        globalThis.resumeFrames();
+        return globalThis.beforeBurst.isConnected;
+      }),
+      'A transient roster should not remove and repaint an unchanged player',
+    );
+  },
+);
+
 test('a full TV board follows the starting line, compact updates and shared places', async (t) => {
   const room = await serve({ ip: '127.0.0.1', port: 0 });
   t.after(() => room.close());
@@ -149,6 +297,30 @@ test('a full TV board follows the starting line, compact updates and shared plac
   t.after(() => browser.close());
   const page = await browser.newPage({
     viewport: { width: 768, height: 1024 },
+  });
+  // Include the first ResizeObserver delivery, before idle animation starts.
+  await page.addInitScript(() => {
+    const { CanvasRenderingContext2D, requestAnimationFrame } = globalThis;
+    const clear = CanvasRenderingContext2D.prototype.clearRect;
+    const drawn = new Set();
+    let paints = 0;
+    globalThis.openingPeak = 0;
+    function frame() {
+      paints = 0;
+      if (drawn.size < 12) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+      if (this.canvas.closest('.startingLine #raceRows')) {
+        drawn.add(this.canvas);
+        globalThis.openingPeak = Math.max(globalThis.openingPeak, ++paints);
+        if (drawn.size === 12) {
+          CanvasRenderingContext2D.prototype.clearRect = clear;
+          globalThis.linePainted = true;
+        }
+      }
+      return clear.apply(this, args);
+    };
   });
   page.setDefaultTimeout(6000);
   const players = Array.from({ length: 12 }, (_, i) => ({
@@ -178,6 +350,11 @@ test('a full TV board follows the starting line, compact updates and shared plac
   });
   await page.goto(room.joinURL + 'dashboard');
   await page.getByText('11 of 12 ready', { exact: true }).waitFor();
+  await page.waitForFunction(() => globalThis.linePainted);
+  assert.ok(
+    (await page.evaluate(() => globalThis.openingPeak)) <= 2,
+    'Draw at most two uncached portraits per frame when the full lobby opens',
+  );
   assert.equal(await page.locator('#raceRows .raceState').filter({ hasText: 'Offline' }).count(), 1);
   assert.ok(await page.locator('.invitation img').isHidden());
   assert.equal(await page.locator('#board button').count(), 0);
@@ -187,6 +364,7 @@ test('a full TV board follows the starting line, compact updates and shared plac
   // Observe steady animation separately from the first paint and resizes.
   await page.evaluate(() => globalThis.document.fonts.ready.then(() => true));
   const animation = await page.locator('#raceRows canvas').evaluateAll(async (birds) => {
+    const filtered = birds.filter((bird) => globalThis.getComputedStyle(bird).filter !== 'none');
     const frame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
     await frame();
     const drawn = new Set();
@@ -206,10 +384,11 @@ test('a full TV board follows the starting line, compact updates and shared plac
       peak = Math.max(peak, paints);
       paints = 0;
     }
-    return { count: drawn.size, peak };
+    return { count: drawn.size, peak, filtered: filtered.length };
   });
   assert.equal(animation.count, 12);
   assert.ok(animation.peak <= 4, 'Paint the full lobby over several frames');
+  assert.equal(animation.filtered, 0, 'Avoid filtering every animated portrait in a full lobby');
   for (const [width, height, rows] of [
     [1280, 720, 2],
     [390, 844, 4],

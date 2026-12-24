@@ -83,7 +83,7 @@ export const AudioGame = (() => {
       if (ctx.state === 'suspended' || String(ctx.state) === 'interrupted') ctx.resume().catch(() => {});
     } catch {}
   }
-  function apply(persist = true) {
+  function apply() {
     wake();
     if (!mix.effects) hushChef();
     if (master) {
@@ -91,14 +91,21 @@ export const AudioGame = (() => {
       effects.gain.setTargetAtTime(mix.effects / 100, now, 0.009);
       background.gain.setTargetAtTime(mix.music / 100, now, 0.018);
     }
-    if (persist)
-      try {
-        localStorage.setItem('dgs-mix-v1', JSON.stringify({ mix, last, restore }));
-      } catch {}
   }
+  // Apply each slider input immediately. Persist the completed gesture once.
+  let dirty = false;
+  function saveMix() {
+    if (!dirty) return;
+    dirty = false;
+    try {
+      localStorage.setItem('dgs-mix-v1', JSON.stringify({ mix, last, restore }));
+    } catch {}
+  }
+  window.addEventListener('pagehide', saveMix);
   function restoreDefaults() {
     for (const target of [mix, last, restore]) Object.assign(target, defaults);
-    apply(false);
+    dirty = false;
+    apply();
     try {
       localStorage.removeItem('dgs-mix-v1');
       localStorage.removeItem('dgs-mute');
@@ -108,14 +115,16 @@ export const AudioGame = (() => {
     }
   }
   function volume(part: Channel, value: number) {
-    if (!Object.hasOwn(mix, part) || !valid(value)) return;
+    if (!Object.hasOwn(mix, part) || !valid(value) || mix[part] === value) return;
     if (value) last[part] = value;
     mix[part] = value;
     if (silent()) restore = { ...last };
+    dirty = true;
     apply();
   }
   function toggle(part: Channel) {
     volume(part, mix[part] ? 0 : last[part]);
+    saveMix();
   }
   function mute() {
     if (silent()) Object.assign(mix, restore);
@@ -123,7 +132,9 @@ export const AudioGame = (() => {
       restore = { ...mix };
       mix.music = mix.effects = 0;
     }
+    dirty = true;
     apply();
+    saveMix();
   }
   function tone(
     f: number,
@@ -282,6 +293,7 @@ export const AudioGame = (() => {
     wake,
     mute,
     volume,
+    saveMix,
     toggle,
     preview,
     restoreDefaults,

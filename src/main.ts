@@ -35,6 +35,7 @@ function menuButton(e: Event) {
   if (!(e.target instanceof Element)) return;
   const btn = e.target.closest('button');
   if (btn && btn !== soundButton && !btn.closest('.pad') && !audioPanel.contains(btn)) return btn;
+  return undefined;
 }
 // Let the audio clock start on release, before the first click builds a menu.
 // Playback still requires the click, which also covers keyboard activation.

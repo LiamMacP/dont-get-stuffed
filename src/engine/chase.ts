@@ -2,6 +2,7 @@ import {
   course,
   rng,
   fill,
+  addMinuteReward,
   startTrack,
   distance,
   speed,
@@ -31,6 +32,7 @@ import type {
 const HZ = 120,
   STEP = 1 / HZ,
   RECOVERY_TICKS = HZ,
+  POWER_TICKS = 8 * HZ,
   X = 378,
   FLOOR = 608,
   HP = 3,
@@ -40,10 +42,31 @@ const HZ = 120,
 export type Goal = 'endless' | 'escape';
 export type Run = ReturnType<typeof createRun>;
 export type Result = ReturnType<typeof result>;
+
+// The starting scores and powers are known before a course is chosen.
+// Preparing them never builds the track or advances a random generator.
+export function startingStats(goal: Goal) {
+  return {
+    goal,
+    time: 0,
+    ticks: 0,
+    metres: 0,
+    score: 0,
+    cookies: 0,
+    hp: HP,
+    pace: 1,
+    healedAt: -10,
+    shield: false,
+    power: '' as Power | '',
+    powerEndTick: 0,
+  };
+}
+export type RunStats = ReturnType<typeof startingStats>;
+
 function createRun(recipe: Course, player: number, practice: boolean, goal: Goal) {
   return {
+    ...startingStats(goal),
     player,
-    goal,
     kids: recipe.kids,
     seed: recipe.seed,
     code: recipe.code,
@@ -71,17 +94,10 @@ function createRun(recipe: Course, player: number, practice: boolean, goal: Goal
     floor: 0,
     under: false,
     pickIndex: recipe.seed & 1,
-    shield: false,
-    magnetEndTick: 0,
     powerAt: -10,
-    power: '' as Power | '',
     gifts: [] as Gift[],
     lines: [] as Line[],
-    ticks: 0,
     nextMinute: 60,
-    minuteReward: null as MinuteReward | null,
-    flightTime: 0.9,
-    healedAt: -10,
     heartsWon: 0,
     recoveryEndTick: 0,
     feats: {
@@ -112,13 +128,9 @@ function createRun(recipe: Course, player: number, practice: boolean, goal: Goal
     },
     index: 0,
     nextTime: 2.8,
-    time: 0,
     dist: 0,
     y: 0,
     vy: 0,
-    hp: HP,
-    pace: 1,
-    cookies: 0,
     slide: 0,
     held: false,
     buffer: 0,
@@ -127,8 +139,6 @@ function createRun(recipe: Course, player: number, practice: boolean, goal: Goal
     stepPhase: 0,
     stepRate: stride(start),
     safe: 0,
-    score: 0,
-    metres: 0,
   };
 }
 function newRun(recipe: Course, player: number, practice = false, goal: Goal = 'endless') {
@@ -153,6 +163,20 @@ function press(r: Run | null, type: Move) {
 function release(r: Run | null, type: Move) {
   if (r && type === 'slide') r.held = false;
 }
+// The course fixes the magnet lane. A hit on the approach can still change the other offer.
+function bridgePower(r: Run, bridge: Fork, up: boolean): Power {
+  if (up === bridge.magnetUp) return 'magnet';
+  return r.shield ? 'double' : 'shield';
+}
+function timedPower(r: Run) {
+  return r.ticks < r.powerEndTick ? r.power : '';
+}
+function biscuitValue(r: Run, value: number) {
+  return timedPower(r) === 'double' ? value * 2 : value;
+}
+function bonusBiscuits(r: Run) {
+  return biscuitValue(r, BONUS_BISCUITS);
+}
 function collectStar(r: Run, value: number) {
   const f = r.feats;
   r.cookies += value;
@@ -160,27 +184,16 @@ function collectStar(r: Run, value: number) {
   if (isSliding(r)) f.low++;
   f.bestChain = Math.max(f.bestChain, ++f.chain);
 }
-function checkMinuteReward(r: Run, emit: Emit) {
-  // A fixed flight time leaves a readable cue even at top speed.
-  if (r.ticks % (60 * HZ) === 0) {
-    const type = r.hp === HP ? 'star' : 'carrot';
-    r.minuteReward = { type, born: r.time, x: X + 930, y: 277 };
-    emit(type, r.minuteReward);
-  }
-  const o = r.minuteReward;
-  if (!o) return;
-  const age = r.time - o.born;
-  o.x = X + 930 * (1 - age / r.flightTime);
+function checkMinuteReward(r: Run, o: MinuteReward, dx: number, emit: Emit) {
   // The beak is well ahead of the feet. Count the face on approach and
   // the wing on the way past, even on a rising or falling jump.
-  const dx = o.x - X,
-    aboveFeet = o.y - r.y;
+  const aboveFeet = o.y - r.y;
   const head = dx >= -15 && dx <= 115 && aboveFeet <= 182;
   const wing = dx >= -76 && dx <= 55 && aboveFeet <= 146;
   if (r.y > 0 && (head || wing)) {
-    r.minuteReward = null;
+    o.done = true;
     if (o.type === 'star') {
-      collectStar(r, BONUS_BISCUITS);
+      collectStar(r, bonusBiscuits(r));
       emit('bonus', o);
     } else if (r.hp < HP) {
       r.hp++;
@@ -189,7 +202,7 @@ function checkMinuteReward(r: Run, emit: Emit) {
       r.heartsWon++;
       emit('heal', o);
     }
-  } else if (dx < -215) r.minuteReward = null;
+  } else if (dx < -215) o.done = true;
 }
 function crossBridge(r: Run, emit: Emit) {
   if (r.fork && r.time >= r.fork.time) {
@@ -231,10 +244,10 @@ function crossBridge(r: Run, emit: Emit) {
   } else r.floor = 0;
   if (!b.taken && r.dist >= b.pickupX - 48) {
     b.taken = true;
-    r.power = b.up ? b.topPower : b.bottomPower;
+    r.power = bridgePower(r, b, b.up!);
     r.powerAt = r.time;
-    if (r.power === 'magnet') r.magnetEndTick = r.ticks + 8 * HZ;
-    else r.shield = true;
+    r.powerEndTick = r.power === 'shield' ? 0 : r.ticks + POWER_TICKS;
+    if (r.power === 'shield') r.shield = true;
     emit('power', r.power);
   }
   if (age > 3.75) r.bridge = null;
@@ -270,6 +283,7 @@ function tick(r: Run, emit: Emit) {
   r.slide = Math.max(r.held ? 0.06 : 0, r.slide - STEP);
   if (r.fork || r.bridge) crossBridge(r, emit);
   const low = isSliding(r),
+    magnet = timedPower(r) === 'magnet',
     f = r.feats;
   for (const o of r.track) {
     const dx = o.x - r.dist;
@@ -280,11 +294,12 @@ function tick(r: Run, emit: Emit) {
       const reach = low ? 44 : 54;
       const bottom = o.low && (r.bridge ? !r.bridge.up : height < (o.y + o.low) / 2);
       const y = bottom ? o.low! : o.y;
-      if (Math.abs(dx) < 46 && (r.magnetEndTick > r.ticks || Math.abs(y - height) < reach)) {
-        o.pickedY = r.magnetEndTick > r.ticks ? height : y;
-        o.value = o.iced && !bottom ? 3 : 1;
-        if (o.value === 3) f.icy++;
-        if (r.magnetEndTick > r.ticks) f.magnetic++;
+      if (Math.abs(dx) < 46 && (magnet || Math.abs(y - height) < reach)) {
+        o.pickedY = magnet ? height : y;
+        const icy = o.iced && !bottom;
+        o.value = biscuitValue(r, icy ? 3 : 1);
+        if (icy) f.icy++;
+        if (magnet) f.magnetic++;
         o.done = true;
         collectStar(r, o.value);
         emit('cookie', o);
@@ -292,6 +307,10 @@ function tick(r: Run, emit: Emit) {
         o.done = true;
         f.chain = 0;
       }
+      continue;
+    }
+    if (o.type === 'carrot' || o.type === 'star') {
+      checkMinuteReward(r, o, dx, emit);
       continue;
     }
     const gift = o.type === 'gift';
@@ -347,7 +366,10 @@ function tick(r: Run, emit: Emit) {
       }
     }
   }
-  if (!r.practice && r.hp) checkMinuteReward(r, emit);
+  if (!r.practice && r.hp && r.ticks % (60 * HZ) === 0) {
+    const reward = addMinuteReward(r, r.hp === HP ? 'star' : 'carrot');
+    emit(reward.type, reward);
+  }
   const previous = r.metres;
   r.metres = Math.floor(r.dist / METRE);
   r.score = r.metres + r.cookies * 10;
@@ -385,6 +407,9 @@ function result(r: Run) {
 export const Chase = {
   course,
   newRun,
+  bridgePower,
+  timedPower,
+  bonusBiscuits,
   finishing,
   isSliding,
   tick,

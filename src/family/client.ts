@@ -2,14 +2,17 @@ import { AudioGame } from '../audio/sound.ts';
 import { Chase } from '../engine/chase.ts';
 import { caughtByHost } from '../play.ts';
 import { bankResult, resetTrack } from '../round.ts';
-import { game, Scores, seed, timing } from '../session.ts';
+import { game, reduced, Scores, seed, timing, view } from '../session.ts';
 import { $, action, audioPanel, classicGate, findElement, icon, stage } from '../ui/dom.ts';
 import { resetNotices } from '../ui/notices.ts';
-import { home, show } from '../ui/screen.ts';
+import { home, show, whenIdleOn } from '../ui/screen.ts';
 import { showSetup, turkeyNames } from '../ui/setup.ts';
 import { showPass, starButton } from '../ui/star-pass.ts';
+import { cancelRoster, prepareThumbnail, queueRoster } from './art.ts';
+import { prepareStartingLine } from './starting-line.ts';
 import { connection } from './connection.ts';
 import { createLobby } from './lobby.ts';
+import { prepareResults } from './snow-podium.ts';
 import type { Message } from './protocol.ts';
 import { raceTick, inputHistoryTicks, replay, type Input } from './replay.ts';
 import { closestRival, type Race, type Runner } from './standings.ts';
@@ -131,6 +134,7 @@ export function startFamily() {
     $('courseCode').value = '';
     const start = document.querySelector<HTMLButtonElement>('#start')!;
     start.disabled = !link.online();
+    if (board?.phase === 'waiting') prepareStartingLine(start, board.players);
     start.innerHTML =
       editing && !director
         ? icon('tick') + 'Save changes'
@@ -187,6 +191,7 @@ export function startFamily() {
     showRank(player);
   }
   function refresh(log?: Input[]) {
+    cancelRoster();
     if (tv) return lobby();
     if (me === null) return;
     const player = players.get(me);
@@ -200,6 +205,12 @@ export function startFamily() {
     }
     if (playing && board.phase !== 'waiting') {
       if (!document.hidden && player && !player.hp) caughtByHost();
+      if (board.phase === 'results') {
+        const final = board;
+        whenIdleOn('end', () => {
+          if (board === final) prepareResults(final, me);
+        });
+      }
       return;
     }
     if (board.phase === 'waiting') {
@@ -213,9 +224,18 @@ export function startFamily() {
     switch (message.type) {
       case 'welcome':
       case 'board': {
+        const waiting = board?.phase === 'waiting' && game.screen === 'lobby';
         board = message.board;
         players.clear();
         for (const p of board.players) players.set(p.id, p);
+        // Apply every snapshot to the model, but lay out only the latest
+        // roster in a burst. A welcome, ready change or race start wins immediately.
+        if (message.type === 'board' && waiting && board.phase === 'waiting') {
+          queueRoster(() => {
+            if (game.screen === 'lobby') refresh();
+          });
+          return;
+        }
         if (message.type === 'board') return refresh();
         if (resumeRace(message)) return refresh();
         me = message.me ?? null;
@@ -226,6 +246,7 @@ export function startFamily() {
           save();
         }
         if (message.saved) {
+          if (!banner.hidden) status('');
           editing = false;
           if (!director) {
             Scores.remember(game.nickname, game.hat);
@@ -248,6 +269,12 @@ export function startFamily() {
           }
         }
         return refresh(message.log ?? []);
+      }
+      case 'readyList': {
+        if (board?.phase !== 'waiting' || board.round !== message.round) return;
+        const ready = new Set(message.ids);
+        for (const player of board.players) player.ready = ready.has(player.id);
+        return refresh();
       }
       case 'standings':
         if (board?.phase !== 'racing' || board.round !== message.round || (!me && !tv)) return;
@@ -297,8 +324,18 @@ export function startFamily() {
     remaining,
     join() {
       if (!link.online()) return status('Waiting for the host…', true);
-      document.querySelector<HTMLButtonElement>('#start')!.disabled = true;
+      const start = document.querySelector<HTMLButtonElement>('#start')!;
+      // Block repeat submissions immediately. Let the disabled filter
+      // replace the pressed colour on the next frame, off the click path.
+      start.classList.add('pressed');
+      start.disabled = true;
       send({ type: editing ? 'edit' : 'join', name: game.nickname, look: game.hat });
+      requestAnimationFrame(() => start.classList.remove('pressed'));
+      // The player may have changed outfits while the picker was open.
+      if (!reduced && !view.steady) {
+        const look = game.hat;
+        whenIdleOn('setup', () => prepareThumbnail(look));
+      }
     },
     cancelEdit() {
       editing = false;
