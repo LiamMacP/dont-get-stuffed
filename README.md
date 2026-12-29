@@ -174,9 +174,15 @@ Keep each commit focused on one change. Use [Conventional Commits](https://www.c
 
 ### Release the official site and download
 
-Merge a separate pull request from `main` into `gh-pages`. [Deploy to GitHub Pages](.github/workflows/pages.yml) reruns the [CI checks](.github/workflows/ci.yml) on the release commit and publishes only `docs/`. To redeploy, select **Run workflow** on the same workflow and choose `gh-pages`.
+Open [Actions → Release latest game](https://github.com/LiamMacP/dont-get-stuffed/actions/workflows/release.yml), leave **main** selected and choose **Run workflow**. No version or other inputs are needed. Follow the run summary for links to the release PR, Pages deployment and published download.
 
-The deployment keeps the exact `Dont-Get-Stuffed.zip` that passed the browser tests. After **Verify the live game** succeeds, **Publish the verified game download** uploads that ZIP to a draft GitHub release for the deployed commit. It checks the file size and SHA-256, publishes the release and checks that [Download both modes](https://github.com/LiamMacP/dont-get-stuffed/releases/latest/download/Dont-Get-Stuffed.zip) points to it. Only this job has permission to write releases. Pull requests and pushes to `main` run tests only.
+The [release workflow](.github/workflows/release.yml) opens or reuses the PR from `main` into `gh-pages`. It runs the [same checks as CI](.github/actions/check-game/action.yml) on the proposed merge, requires both checks above and merges only the selected commit. If either branch changes during testing, start a fresh run. Releasing an already published commit reports the existing download.
+
+This uses the built-in token with **Allow GitHub Actions to create and approve pull requests** enabled under **Settings → Actions → General**. The workflow never submits a review. It runs its own PR checks because GitHub can hold a bot-created PR's automatic CI run for approval. It starts Pages explicitly after the merge and waits for the verified download.
+
+For a manual release, merge a PR from `main` into `gh-pages`. [Deploy to GitHub Pages](.github/workflows/pages.yml) reruns the [CI checks](.github/workflows/ci.yml) on the release commit and publishes only `docs/`. If the merge succeeded but deployment did not start, run **Deploy to GitHub Pages** on **gh-pages**.
+
+The deployment keeps the exact `Dont-Get-Stuffed.zip` that passed the browser tests. After **Verify the live game** succeeds, **Publish the verified game download** uploads that ZIP to a draft GitHub release for the deployed commit. It checks the file size and SHA-256, publishes the release and checks that [Download both modes](https://github.com/LiamMacP/dont-get-stuffed/releases/latest/download/Dont-Get-Stuffed.zip) points to it. Only this job in the Pages workflow has permission to write releases. Pull requests and pushes to `main` run tests only.
 
 Each new deployment gets the next available patch version in the current series, such as `v0.5.1` after `v0.5.0`. Redeploying the same commit verifies the existing download. If the upload fails, the previous release stays available. Rerun the failed publishing job within seven days to reuse the tested ZIP, or rerun the full deployment to rebuild it. A newer `gh-pages` commit prevents an old run from publishing.
 

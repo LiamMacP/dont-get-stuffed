@@ -1,0 +1,128 @@
+name: Release latest game
+
+on: workflow_dispatch
+
+permissions: {}
+
+concurrency:
+  group: release-latest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Find or open the release PR
+    if: github.repository == 'LiamMacP/dont-get-stuffed' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pull-requests: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      pr: ${{ steps.release.outputs.pr }}
+      base: ${{ steps.release.outputs.base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs prepare
+
+  # PR events from GITHUB_TOKEN can wait for human approval. Test GitHub's
+  # actual merge here with the same read-only checks as a manual release PR.
+  check:
+    # A skipped job must never report a passing required check.
+    name: ${{ needs.prepare.outputs.pr && 'Check PR into gh-pages' || 'No release to check' }}
+    needs: prepare
+    if: needs.prepare.outputs.pr != ''
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/pull/${{ needs.prepare.outputs.pr }}/merge
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Require the selected main commit and the original Pages base
+        env:
+          BASE: ${{ needs.prepare.outputs.base }}
+        run: |
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          test "$(git rev-parse HEAD^2)" = "$GITHUB_SHA"
+          git diff --exit-code --quiet HEAD^2 HEAD
+      - uses: ./.github/actions/check-game
+
+  merge:
+    name: Merge the tested release
+    needs: [prepare, check]
+    permissions:
+      checks: read
+      contents: write
+      pull-requests: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.prepare.outputs.pr }}
+          BASE: ${{ needs.prepare.outputs.base }}
+        run: node scripts/release.mjs merge
+
+  # A merge with GITHUB_TOKEN does not trigger the push workflow.
+  deploy:
+    name: Publish and verify the site and download
+    needs: merge
+    permissions:
+      actions: write
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: repos/${{ github.repository }}
+      MERGED: ${{ needs.merge.outputs.merged }}
+    steps:
+      - name: Start Pages on the merged revision
+        id: pages
+        run: |
+          test "$(gh api "$REPO/branches/gh-pages" --jq .commit.sha)" = "$MERGED"
+          run=$(gh api "$REPO/actions/workflows/pages.yml/dispatches" \
+            -H 'X-GitHub-Api-Version: 2026-03-10' -f ref=gh-pages)
+          echo "id=$(jq -er .workflow_run_id <<< "$run")" >> "$GITHUB_OUTPUT"
+          echo "[Follow the Pages deployment]($(jq -er .html_url <<< "$run"))" >> "$GITHUB_STEP_SUMMARY"
+      - name: Wait for the deployment and confirm the latest download
+        env:
+          RUN_ID: ${{ steps.pages.outputs.id }}
+        run: |
+          test -n "$RUN_ID"
+          while true; do
+            run=$(gh api "$REPO/actions/runs/$RUN_ID")
+            test "$(jq -r .head_sha <<< "$run")" = "$MERGED"
+            if [[ $(jq -r .status <<< "$run") == completed ]]; then
+              test "$(jq -r .conclusion <<< "$run")" = success
+              break
+            fi
+            sleep 15
+          done
+          latest=$(gh api "$REPO/releases/latest")
+          test "$(jq -r .target_commitish <<< "$latest")" = "$MERGED"
+          jq -r '"Published [\(.tag_name)](\(.html_url))"' <<< "$latest" >> "$GITHUB_STEP_SUMMARY"
